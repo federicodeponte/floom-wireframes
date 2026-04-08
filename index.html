@@ -1,0 +1,635 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Floom Seamless Gallery Wireframes</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<style>
+body { background: #f8f8f8; }
+.wireframe-box { border: 2px solid #999; background: white; }
+.wireframe-box-dashed { border: 2px dashed #bbb; background: #fafafa; }
+.screen-label { background: #333; color: white; font-size: 14px; padding: 6px 16px; display: inline-block; border-radius: 4px 4px 0 0; }
+.annotation { background: #fffde7; border: 1px solid #e0d97e; padding: 8px 12px; font-size: 13px; color: #666; border-radius: 4px; }
+.tab-active { border-bottom: 3px solid #333; font-weight: 700; }
+.tab-inactive { color: #999; }
+.badge { background: #e5e7eb; font-size: 11px; padding: 1px 6px; border-radius: 9999px; }
+.chip { border: 1px solid #ccc; padding: 2px 10px; border-radius: 9999px; font-size: 12px; color: #666; display: inline-block; }
+.chip-active { background: #333; color: white; border-color: #333; }
+.card { border: 2px solid #bbb; padding: 16px; border-radius: 8px; background: white; }
+.card-yours { border-left: 4px solid #3b82f6; }
+.btn-outline { border: 2px solid #333; padding: 4px 14px; border-radius: 6px; font-size: 13px; font-weight: 600; }
+.btn-filled { background: #333; color: white; padding: 4px 14px; border-radius: 6px; font-size: 13px; font-weight: 600; }
+.green-dot { width: 8px; height: 8px; background: #22c55e; border-radius: 50%; display: inline-block; }
+.flow-arrow { font-size: 24px; color: #999; }
+.flow-step { border: 2px solid #999; padding: 8px 16px; border-radius: 8px; font-size: 13px; background: white; text-align: center; }
+</style>
+</head>
+<body class="p-8 max-w-5xl mx-auto">
+
+<h1 class="text-2xl font-bold mb-1">Floom Gallery: Seamless Design Wireframes</h1>
+<p class="text-gray-500 mb-2 text-sm">One page (<code>/gallery</code>) with tabs that adapt based on auth state. No separate marketing gallery.</p>
+<div class="annotation mb-8">Same URL, same page, different content based on auth. Public apps tab IS the marketing.</div>
+
+<!-- ==================== SCREEN 1 ==================== -->
+<div class="mb-12">
+<div class="screen-label">Screen 1: Gallery — Signed OUT visitor</div>
+<div class="wireframe-box p-0 rounded-b-lg rounded-tr-lg overflow-hidden">
+
+<!-- Nav -->
+<div class="flex items-center justify-between px-6 py-3 border-b-2 border-gray-300">
+  <div class="flex items-center gap-6">
+    <span class="font-bold text-lg">[F] Floom</span>
+    <span class="font-semibold border-b-2 border-black pb-0.5">Gallery</span>
+    <span class="text-gray-400">Docs</span>
+    <span class="text-gray-400">GitHub</span>
+  </div>
+  <div class="flex items-center gap-3">
+    <span class="btn-outline">Sign up</span>
+    <span class="btn-filled">Log in</span>
+  </div>
+</div>
+
+<!-- Tabs -->
+<div class="px-6 pt-4 border-b border-gray-200">
+  <div class="flex gap-6 text-sm">
+    <span class="tab-inactive pb-2">My Apps</span>
+    <span class="tab-active pb-2">Public Apps</span>
+    <span class="tab-inactive pb-2">All</span>
+  </div>
+</div>
+
+<!-- Filters + Search -->
+<div class="px-6 pt-4 pb-2 flex items-center gap-3 flex-wrap">
+  <span class="chip chip-active">All</span>
+  <span class="chip">AI</span>
+  <span class="chip">Data</span>
+  <span class="chip">Reporting</span>
+  <span class="chip">Scraping</span>
+  <span class="chip">Email</span>
+  <div class="ml-auto">
+    <span class="wireframe-box-dashed px-3 py-1 text-sm text-gray-400 inline-block" style="min-width:180px;">Search apps...</span>
+  </div>
+</div>
+
+<!-- Grid -->
+<div class="px-6 py-4 grid grid-cols-3 gap-4">
+  <!-- Card 1 -->
+  <div class="card">
+    <div class="flex justify-between items-start mb-1">
+      <span class="font-semibold">[O] OpenSlides</span>
+      <span class="text-xs text-gray-400">v3</span>
+    </div>
+    <div class="text-sm text-gray-500 mb-2">AI pitch deck generator</div>
+    <div class="text-xs text-gray-400 mb-2">by Federico &middot; 1,247 runs</div>
+    <div class="flex items-center justify-between">
+      <div class="flex gap-1"><span class="chip">ai</span><span class="chip">reporting</span></div>
+      <span class="text-sm font-semibold">Try it &rarr;</span>
+    </div>
+  </div>
+  <!-- Card 2 -->
+  <div class="card">
+    <div class="flex justify-between items-start mb-1">
+      <span class="font-semibold">[S] ScrapeBot</span>
+      <span class="text-xs text-gray-400">v2</span>
+    </div>
+    <div class="text-sm text-gray-500 mb-2">Extract structured data from any URL</div>
+    <div class="text-xs text-gray-400 mb-2">by Maria &middot; 892 runs</div>
+    <div class="flex items-center justify-between">
+      <div class="flex gap-1"><span class="chip">scraping</span><span class="chip">data</span></div>
+      <span class="text-sm font-semibold">Try it &rarr;</span>
+    </div>
+  </div>
+  <!-- Card 3 -->
+  <div class="card">
+    <div class="flex justify-between items-start mb-1">
+      <span class="font-semibold">[M] MailDraft</span>
+      <span class="text-xs text-gray-400">v1</span>
+    </div>
+    <div class="text-sm text-gray-500 mb-2">Generate cold outreach sequences</div>
+    <div class="text-xs text-gray-400 mb-2">by Alex &middot; 3,401 runs</div>
+    <div class="flex items-center justify-between">
+      <div class="flex gap-1"><span class="chip">email</span><span class="chip">ai</span></div>
+      <span class="text-sm font-semibold">Try it &rarr;</span>
+    </div>
+  </div>
+  <!-- Card 4 -->
+  <div class="card">
+    <div class="flex justify-between items-start mb-1">
+      <span class="font-semibold">[R] ReportGen</span>
+      <span class="text-xs text-gray-400">v4</span>
+    </div>
+    <div class="text-sm text-gray-500 mb-2">Weekly KPI reports from your DB</div>
+    <div class="text-xs text-gray-400 mb-2">by Sam &middot; 560 runs</div>
+    <div class="flex items-center justify-between">
+      <div class="flex gap-1"><span class="chip">reporting</span><span class="chip">data</span></div>
+      <span class="text-sm font-semibold">Try it &rarr;</span>
+    </div>
+  </div>
+  <!-- Card 5 -->
+  <div class="card">
+    <div class="flex justify-between items-start mb-1">
+      <span class="font-semibold">[C] CSVClean</span>
+      <span class="text-xs text-gray-400">v2</span>
+    </div>
+    <div class="text-sm text-gray-500 mb-2">Normalize and deduplicate CSVs</div>
+    <div class="text-xs text-gray-400 mb-2">by Priya &middot; 2,108 runs</div>
+    <div class="flex items-center justify-between">
+      <div class="flex gap-1"><span class="chip">data</span></div>
+      <span class="text-sm font-semibold">Try it &rarr;</span>
+    </div>
+  </div>
+  <!-- Card 6 -->
+  <div class="card">
+    <div class="flex justify-between items-start mb-1">
+      <span class="font-semibold">[L] LeadScore</span>
+      <span class="text-xs text-gray-400">v1</span>
+    </div>
+    <div class="text-sm text-gray-500 mb-2">Score inbound leads with AI</div>
+    <div class="text-xs text-gray-400 mb-2">by Jordan &middot; 741 runs</div>
+    <div class="flex items-center justify-between">
+      <div class="flex gap-1"><span class="chip">ai</span><span class="chip">data</span></div>
+      <span class="text-sm font-semibold">Try it &rarr;</span>
+    </div>
+  </div>
+</div>
+
+<!-- CTA -->
+<div class="px-6 py-4 text-center border-t border-gray-200 text-sm text-gray-500">
+  Want to deploy your own? <span class="font-semibold text-black underline">Sign up free &rarr;</span>
+</div>
+
+</div>
+</div>
+
+<!-- ==================== SCREEN 1b ==================== -->
+<div class="mb-12">
+<div class="screen-label">Screen 1b: Gallery — Signed OUT, "My Apps" tab (sign-up funnel)</div>
+<div class="wireframe-box p-0 rounded-b-lg rounded-tr-lg overflow-hidden">
+
+<!-- Nav -->
+<div class="flex items-center justify-between px-6 py-3 border-b-2 border-gray-300">
+  <div class="flex items-center gap-6">
+    <span class="font-bold text-lg">[F] Floom</span>
+    <span class="font-semibold border-b-2 border-black pb-0.5">Gallery</span>
+    <span class="text-gray-400">Docs</span>
+    <span class="text-gray-400">GitHub</span>
+  </div>
+  <div class="flex items-center gap-3">
+    <span class="btn-outline">Sign up</span>
+    <span class="btn-filled">Log in</span>
+  </div>
+</div>
+
+<!-- Tabs -->
+<div class="px-6 pt-4 border-b border-gray-200">
+  <div class="flex gap-6 text-sm">
+    <span class="tab-active pb-2">My Apps</span>
+    <span class="tab-inactive pb-2">Public Apps</span>
+    <span class="tab-inactive pb-2">All</span>
+  </div>
+</div>
+
+<!-- Empty state: sign-up funnel -->
+<div class="px-6 py-12">
+  <div class="wireframe-box-dashed p-8 text-center max-w-md mx-auto">
+    <div class="text-lg mb-2 text-gray-600">Your apps will live here</div>
+    <div class="text-sm text-gray-400 mb-4">Sign up to deploy your own apps</div>
+    <span class="btn-filled">Sign up free &rarr;</span>
+  </div>
+</div>
+
+<div class="px-6 pb-3">
+  <div class="annotation">"My Apps" tab visible when signed out as a sign-up funnel touchpoint. Clicking it shows an empty state that drives registration.</div>
+</div>
+
+</div>
+</div>
+
+<!-- ==================== SCREEN 2 ==================== -->
+<div class="mb-12">
+<div class="screen-label">Screen 2: Gallery — Signed IN user (consumer), Public Apps tab</div>
+<div class="wireframe-box p-0 rounded-b-lg rounded-tr-lg overflow-hidden">
+
+<!-- Nav -->
+<div class="flex items-center justify-between px-6 py-3 border-b-2 border-gray-300">
+  <div class="flex items-center gap-6">
+    <span class="font-bold text-lg">[F] Floom</span>
+    <span class="font-semibold border-b-2 border-black pb-0.5">Gallery</span>
+    <span class="text-gray-400">Settings</span>
+    <span class="text-gray-400">Docs</span>
+    <span class="text-gray-400">GitHub</span>
+  </div>
+  <div class="flex items-center gap-3">
+    <span class="text-gray-400 text-sm">Theme</span>
+    <span class="btn-outline text-xs">Workspace &#9662;</span>
+    <span class="wireframe-box-dashed w-7 h-7 rounded-full inline-flex items-center justify-center text-xs">AV</span>
+  </div>
+</div>
+
+<!-- Tabs -->
+<div class="px-6 pt-4 border-b border-gray-200">
+  <div class="flex gap-6 text-sm">
+    <span class="tab-inactive pb-2">My Apps <span class="badge">1</span></span>
+    <span class="tab-active pb-2">Public Apps</span>
+    <span class="tab-inactive pb-2">All</span>
+  </div>
+</div>
+
+<!-- Filters -->
+<div class="px-6 pt-4 pb-2 flex items-center gap-3 flex-wrap">
+  <span class="chip chip-active">All</span>
+  <span class="chip">AI</span>
+  <span class="chip">Data</span>
+  <span class="chip">Reporting</span>
+  <span class="chip">Scraping</span>
+  <span class="chip">Email</span>
+  <div class="ml-auto">
+    <span class="wireframe-box-dashed px-3 py-1 text-sm text-gray-400 inline-block" style="min-width:180px;">Search apps...</span>
+  </div>
+</div>
+
+<!-- Grid (2 cards shown for brevity) -->
+<div class="px-6 py-4 grid grid-cols-3 gap-4">
+  <div class="card">
+    <div class="flex justify-between items-start mb-1">
+      <span class="font-semibold">[O] OpenSlides</span>
+      <span class="text-xs text-gray-400">v3</span>
+    </div>
+    <div class="text-sm text-gray-500 mb-2">AI pitch deck generator</div>
+    <div class="text-xs text-gray-400 mb-2">by Federico &middot; 1,247 runs</div>
+    <div class="flex items-center justify-between">
+      <div class="flex gap-1"><span class="chip">ai</span><span class="chip">reporting</span></div>
+      <div class="flex items-center gap-2">
+        <span class="text-xs text-gray-400" title="Fork to my workspace">&#x2442;</span>
+        <span class="text-sm font-semibold">Try it &rarr;</span>
+      </div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="flex justify-between items-start mb-1">
+      <span class="font-semibold">[S] ScrapeBot</span>
+      <span class="text-xs text-gray-400">v2</span>
+    </div>
+    <div class="text-sm text-gray-500 mb-2">Extract structured data from any URL</div>
+    <div class="text-xs text-gray-400 mb-2">by Maria &middot; 892 runs</div>
+    <div class="flex items-center justify-between">
+      <div class="flex gap-1"><span class="chip">scraping</span><span class="chip">data</span></div>
+      <div class="flex items-center gap-2">
+        <span class="text-xs text-gray-400" title="Fork to my workspace">&#x2442;</span>
+        <span class="text-sm font-semibold">Try it &rarr;</span>
+      </div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="flex justify-between items-start mb-1">
+      <span class="font-semibold">[M] MailDraft</span>
+      <span class="text-xs text-gray-400">v1</span>
+    </div>
+    <div class="text-sm text-gray-500 mb-2">Generate cold outreach sequences</div>
+    <div class="text-xs text-gray-400 mb-2">by Alex &middot; 3,401 runs</div>
+    <div class="flex items-center justify-between">
+      <div class="flex gap-1"><span class="chip">email</span><span class="chip">ai</span></div>
+      <div class="flex items-center gap-2">
+        <span class="text-xs text-gray-400" title="Fork to my workspace">&#x2442;</span>
+        <span class="text-sm font-semibold">Try it &rarr;</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="px-6 pb-3">
+  <div class="annotation">Fork icon (&#x2442;) on each card: one-click copy to your workspace. "Try it" still works for running directly.</div>
+</div>
+
+</div>
+</div>
+
+<!-- ==================== SCREEN 3 ==================== -->
+<div class="mb-12">
+<div class="screen-label">Screen 3: Gallery — Signed IN creator, "My Apps" tab</div>
+<div class="wireframe-box p-0 rounded-b-lg rounded-tr-lg overflow-hidden">
+
+<!-- Nav -->
+<div class="flex items-center justify-between px-6 py-3 border-b-2 border-gray-300">
+  <div class="flex items-center gap-6">
+    <span class="font-bold text-lg">[F] Floom</span>
+    <span class="font-semibold border-b-2 border-black pb-0.5">Gallery</span>
+    <span class="text-gray-400">Settings</span>
+    <span class="text-gray-400">Docs</span>
+    <span class="text-gray-400">GitHub</span>
+  </div>
+  <div class="flex items-center gap-3">
+    <span class="text-gray-400 text-sm">Theme</span>
+    <span class="btn-outline text-xs">Workspace &#9662;</span>
+    <span class="wireframe-box-dashed w-7 h-7 rounded-full inline-flex items-center justify-center text-xs">AV</span>
+  </div>
+</div>
+
+<!-- Tabs -->
+<div class="px-6 pt-4 border-b border-gray-200">
+  <div class="flex gap-6 text-sm">
+    <span class="tab-active pb-2">My Apps <span class="badge">3</span></span>
+    <span class="tab-inactive pb-2">Public Apps</span>
+    <span class="tab-inactive pb-2">All</span>
+  </div>
+</div>
+
+<!-- Grid -->
+<div class="px-6 py-4 grid grid-cols-3 gap-4">
+  <!-- Own app 1: public -->
+  <div class="card">
+    <div class="flex justify-between items-start mb-1">
+      <span class="font-semibold">[O] OpenSlides</span>
+      <span class="text-xs text-gray-400">v3</span>
+    </div>
+    <div class="text-sm text-gray-500 mb-2">AI pitch deck generator</div>
+    <div class="flex items-center gap-3 text-xs text-gray-500 mb-2">
+      <span><span class="green-dot"></span> Active</span>
+      <span>1,247 public runs</span>
+    </div>
+    <div class="flex items-center gap-1 mb-2">
+      <span class="chip chip-active text-xs" style="font-size:11px; background:#22c55e; color:white; border-color:#22c55e;">Public</span>
+      <span class="chip">ai</span>
+      <span class="chip">reporting</span>
+    </div>
+    <div class="flex justify-between items-center text-xs text-gray-400">
+      <span>Last run 2h ago</span>
+      <span class="text-sm font-semibold text-black">Open &rarr;</span>
+    </div>
+  </div>
+  <!-- Own app 2: private -->
+  <div class="card">
+    <div class="flex justify-between items-start mb-1">
+      <span class="font-semibold">[I] Internal Screener</span>
+      <span class="text-xs text-gray-400">v1</span>
+    </div>
+    <div class="text-sm text-gray-500 mb-2">Score resumes against criteria</div>
+    <div class="flex items-center gap-3 text-xs text-gray-500 mb-2">
+      <span><span class="green-dot"></span> Active</span>
+      <span>Private</span>
+    </div>
+    <div class="flex items-center gap-1 mb-2">
+      <span class="chip">ai</span>
+    </div>
+    <div class="flex justify-between items-center text-xs text-gray-400">
+      <span>Last run 1d ago</span>
+      <span class="text-sm font-semibold text-black">Open &rarr;</span>
+    </div>
+  </div>
+  <!-- Own app 3: draft (dashed border) -->
+  <div style="border: 2px dashed #ccc; padding: 16px; border-radius: 8px; background: #fafafa;">
+    <div class="flex justify-between items-start mb-1">
+      <span class="font-semibold text-gray-500">[?] Untitled App</span>
+      <span class="text-xs bg-yellow-100 text-yellow-700 px-1.5 py-0.5 rounded font-medium">Draft</span>
+    </div>
+    <div class="text-sm text-gray-400 mb-2">No description yet</div>
+    <div class="flex items-center gap-3 text-xs text-gray-400 mb-2">
+      <span style="width:8px;height:8px;background:#d1d5db;border-radius:50%;display:inline-block;"></span>
+      <span>Draft &middot; Not deployed</span>
+    </div>
+    <div class="flex justify-between items-center text-xs text-gray-400">
+      <span>Last test 5m ago</span>
+      <span class="text-sm font-semibold text-black">Continue editing &rarr;</span>
+    </div>
+  </div>
+</div>
+
+<!-- Empty state note -->
+<div class="px-6 pb-4">
+  <div class="wireframe-box-dashed p-4 text-center text-sm text-gray-400">
+    <strong>Empty state (if no apps):</strong> "You haven't deployed any apps yet." + deploy instructions + link to docs
+  </div>
+</div>
+
+</div>
+</div>
+
+<!-- ==================== SCREEN 4 ==================== -->
+<div class="mb-12">
+<div class="screen-label">Screen 4: Gallery — Signed IN, "All" tab</div>
+<div class="wireframe-box p-0 rounded-b-lg rounded-tr-lg overflow-hidden">
+
+<!-- Nav -->
+<div class="flex items-center justify-between px-6 py-3 border-b-2 border-gray-300">
+  <div class="flex items-center gap-6">
+    <span class="font-bold text-lg">[F] Floom</span>
+    <span class="font-semibold border-b-2 border-black pb-0.5">Gallery</span>
+    <span class="text-gray-400">Settings</span>
+    <span class="text-gray-400">Docs</span>
+    <span class="text-gray-400">GitHub</span>
+  </div>
+  <div class="flex items-center gap-3">
+    <span class="text-gray-400 text-sm">Theme</span>
+    <span class="btn-outline text-xs">Workspace &#9662;</span>
+    <span class="wireframe-box-dashed w-7 h-7 rounded-full inline-flex items-center justify-center text-xs">AV</span>
+  </div>
+</div>
+
+<!-- Tabs -->
+<div class="px-6 pt-4 border-b border-gray-200">
+  <div class="flex gap-6 text-sm">
+    <span class="tab-inactive pb-2">My Apps <span class="badge">3</span></span>
+    <span class="tab-inactive pb-2">Public Apps</span>
+    <span class="tab-active pb-2">All</span>
+  </div>
+</div>
+
+<!-- Filters -->
+<div class="px-6 pt-4 pb-2 flex items-center gap-3 flex-wrap">
+  <span class="chip chip-active">All</span>
+  <span class="chip">AI</span>
+  <span class="chip">Data</span>
+  <span class="chip">Reporting</span>
+  <span class="chip">Scraping</span>
+  <span class="chip">Email</span>
+  <div class="ml-auto">
+    <span class="wireframe-box-dashed px-3 py-1 text-sm text-gray-400 inline-block" style="min-width:180px;">Search apps...</span>
+  </div>
+</div>
+
+<!-- Grid: mix of own + others' apps -->
+<div class="px-6 py-4 grid grid-cols-3 gap-4">
+  <!-- Own app (blue left border) -->
+  <div class="card card-yours">
+    <div class="flex justify-between items-start mb-1">
+      <div class="flex items-center gap-2">
+        <span class="font-semibold">[O] OpenSlides</span>
+        <span class="text-xs bg-blue-100 text-blue-600 px-1.5 py-0.5 rounded">Your app</span>
+      </div>
+      <span class="text-xs text-gray-400">v3</span>
+    </div>
+    <div class="text-sm text-gray-500 mb-2">AI pitch deck generator</div>
+    <div class="text-xs text-gray-400 mb-2">1,247 runs</div>
+    <div class="flex items-center justify-between">
+      <div class="flex gap-1"><span class="chip">ai</span><span class="chip">reporting</span></div>
+      <span class="text-sm font-semibold">Open &rarr;</span>
+    </div>
+  </div>
+  <!-- Other's app -->
+  <div class="card">
+    <div class="flex justify-between items-start mb-1">
+      <span class="font-semibold">[S] ScrapeBot</span>
+      <span class="text-xs text-gray-400">v2</span>
+    </div>
+    <div class="text-sm text-gray-500 mb-2">Extract structured data from any URL</div>
+    <div class="text-xs text-gray-400 mb-2">by Maria &middot; 892 runs</div>
+    <div class="flex items-center justify-between">
+      <div class="flex gap-1"><span class="chip">scraping</span><span class="chip">data</span></div>
+      <div class="flex items-center gap-2">
+        <span class="text-xs text-gray-400">&#x2442;</span>
+        <span class="text-sm font-semibold">Try it &rarr;</span>
+      </div>
+    </div>
+  </div>
+  <!-- Own app (blue left border) -->
+  <div class="card card-yours">
+    <div class="flex justify-between items-start mb-1">
+      <div class="flex items-center gap-2">
+        <span class="font-semibold">[I] Internal Screener</span>
+        <span class="text-xs bg-blue-100 text-blue-600 px-1.5 py-0.5 rounded">Your app</span>
+      </div>
+      <span class="text-xs text-gray-400">v1</span>
+    </div>
+    <div class="text-sm text-gray-500 mb-2">Score resumes against criteria</div>
+    <div class="text-xs text-gray-400 mb-2">Private</div>
+    <div class="flex items-center justify-between">
+      <div class="flex gap-1"><span class="chip">ai</span></div>
+      <span class="text-sm font-semibold">Open &rarr;</span>
+    </div>
+  </div>
+  <!-- Other's app -->
+  <div class="card">
+    <div class="flex justify-between items-start mb-1">
+      <span class="font-semibold">[M] MailDraft</span>
+      <span class="text-xs text-gray-400">v1</span>
+    </div>
+    <div class="text-sm text-gray-500 mb-2">Generate cold outreach sequences</div>
+    <div class="text-xs text-gray-400 mb-2">by Alex &middot; 3,401 runs</div>
+    <div class="flex items-center justify-between">
+      <div class="flex gap-1"><span class="chip">email</span><span class="chip">ai</span></div>
+      <div class="flex items-center gap-2">
+        <span class="text-xs text-gray-400">&#x2442;</span>
+        <span class="text-sm font-semibold">Try it &rarr;</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="px-6 pb-3">
+  <div class="annotation">Blue left border + "Your app" badge distinguishes owned apps. Own apps show "Open", others show "Try it" + fork icon.</div>
+</div>
+
+</div>
+</div>
+
+<!-- ==================== SCREEN 5 ==================== -->
+<div class="mb-12">
+<div class="screen-label">Screen 5: Published app run page — /p/[slug]</div>
+<div class="wireframe-box p-0 rounded-b-lg rounded-tr-lg overflow-hidden">
+
+<!-- Nav (same gallery nav) -->
+<div class="flex items-center justify-between px-6 py-3 border-b-2 border-gray-300">
+  <div class="flex items-center gap-6">
+    <span class="font-bold text-lg">[F] Floom</span>
+    <span class="text-gray-400">Gallery</span>
+    <span class="text-gray-400">Docs</span>
+    <span class="text-gray-400">GitHub</span>
+  </div>
+  <div class="flex items-center gap-3">
+    <span class="btn-outline">Sign up</span>
+    <span class="btn-filled">Log in</span>
+  </div>
+</div>
+
+<!-- Back link -->
+<div class="px-6 pt-3 pb-2">
+  <span class="text-sm text-gray-500">&larr; Back to gallery</span>
+</div>
+
+<!-- App header -->
+<div class="px-6 py-3 border-b border-gray-200">
+  <div class="flex items-center gap-3 mb-1">
+    <span class="font-bold text-lg">[O] OpenSlides</span>
+    <span class="text-xs text-gray-400">v3</span>
+    <span class="chip">ai</span>
+    <span class="chip">reporting</span>
+  </div>
+  <div class="text-sm text-gray-500">AI pitch deck generator &middot; by Federico &middot; 1,247 runs</div>
+</div>
+
+<!-- Run area (placeholder) -->
+<div class="px-6 py-6">
+  <div class="wireframe-box-dashed p-8 text-center text-gray-400">
+    <div class="text-lg mb-2">[App Run Interface]</div>
+    <div class="text-sm">Input form, run button, output display</div>
+    <div class="text-sm">Same as current /p/[slug] run page content</div>
+  </div>
+</div>
+
+<!-- Separator -->
+<div class="px-6">
+  <hr class="border-gray-200">
+</div>
+
+<!-- Related apps -->
+<div class="px-6 py-4">
+  <div class="text-sm font-semibold mb-3 text-gray-600">More apps you might like</div>
+  <div class="grid grid-cols-3 gap-4">
+    <div class="card">
+      <div class="font-semibold text-sm mb-1">[R] ReportGen</div>
+      <div class="text-xs text-gray-500 mb-1">Weekly KPI reports from your DB</div>
+      <div class="text-xs text-gray-400">by Sam &middot; 560 runs</div>
+    </div>
+    <div class="card">
+      <div class="font-semibold text-sm mb-1">[M] MailDraft</div>
+      <div class="text-xs text-gray-500 mb-1">Generate cold outreach sequences</div>
+      <div class="text-xs text-gray-400">by Alex &middot; 3,401 runs</div>
+    </div>
+    <div class="card">
+      <div class="font-semibold text-sm mb-1">[C] CSVClean</div>
+      <div class="text-xs text-gray-500 mb-1">Normalize and deduplicate CSVs</div>
+      <div class="text-xs text-gray-400">by Priya &middot; 2,108 runs</div>
+    </div>
+  </div>
+</div>
+
+</div>
+</div>
+
+<!-- ==================== KEY ANNOTATIONS ==================== -->
+<div class="mb-12">
+<h2 class="text-lg font-bold mb-3">Key Design Decisions</h2>
+<div class="space-y-2">
+  <div class="annotation"><strong>All 3 tabs always visible:</strong> Signed out "My Apps" shows sign-up empty state (funnel touchpoint). "All" = same as Public Apps when signed out. Signed in shows full content on all tabs.</div>
+  <div class="annotation"><strong>Same URL, same page:</strong> <code>/gallery</code> always. Auth state controls what tabs and content appear.</div>
+  <div class="annotation"><strong>Consistent nav:</strong> Docs and GitHub always visible. Settings only when signed in. Signed out: [Sign up] [Log in]. Signed in: [Theme] [Workspace] [Avatar].</div>
+  <div class="annotation"><strong>Public Apps tab IS the marketing:</strong> No separate landing/gallery page needed. Visitors see the real gallery.</div>
+  <div class="annotation"><strong>Run counts everywhere:</strong> Social proof on every card. "1,247 runs" builds trust.</div>
+  <div class="annotation"><strong>Fork = one-click copy:</strong> Signed-in users see a fork icon on public apps to copy to their workspace.</div>
+  <div class="annotation"><strong>"All" tab merges everything:</strong> Own apps (blue border + badge) mixed with public apps. One unified view.</div>
+  <div class="annotation"><strong>Draft cards:</strong> Dashed border + grey dot + yellow "Draft" badge. "Continue editing" CTA instead of "Open". Visually distinct from deployed apps.</div>
+  <div class="annotation"><strong>/p/[slug] stays in ecosystem:</strong> Same nav, back-to-gallery link, related apps at bottom. No dead ends.</div>
+</div>
+</div>
+
+<!-- ==================== FLOW DIAGRAM ==================== -->
+<div class="mb-12">
+<h2 class="text-lg font-bold mb-3">User Flow</h2>
+<div class="flex items-center gap-3 flex-wrap">
+  <div class="flow-step">LinkedIn post</div>
+  <span class="flow-arrow">&rarr;</span>
+  <div class="flow-step"><strong>/p/[slug]</strong><br><span class="text-xs">try the app</span></div>
+  <span class="flow-arrow">&rarr;</span>
+  <div class="flow-step"><strong>/gallery</strong><br><span class="text-xs">browse more</span></div>
+  <span class="flow-arrow">&rarr;</span>
+  <div class="flow-step"><strong>Sign up</strong></div>
+  <span class="flow-arrow">&rarr;</span>
+  <div class="flow-step"><strong>/gallery</strong><br><span class="text-xs">My Apps tab</span></div>
+  <span class="flow-arrow">&rarr;</span>
+  <div class="flow-step"><strong>Deploy own</strong><br><span class="text-xs">or fork existing</span></div>
+</div>
+</div>
+
+</body>
+</html>
