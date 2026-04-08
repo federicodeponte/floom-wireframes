@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Floom Seamless Gallery Wireframes v3</title>
+<title>Floom Apps Wireframes v4</title>
 <script src="https://cdn.tailwindcss.com"></script>
 <style>
 body { background: #f8f8f8; }
@@ -26,27 +26,25 @@ body { background: #f8f8f8; }
 .sort-active { font-weight: 700; color: #333; text-decoration: underline; }
 .sort-inactive { color: #999; }
 .trending-badge { background: #fef3c7; color: #92400e; font-size: 10px; padding: 1px 6px; border-radius: 9999px; font-weight: 600; }
-.run-bar { height: 4px; background: #e5e7eb; border-radius: 2px; overflow: hidden; }
-.run-bar-fill { height: 100%; background: #22c55e; border-radius: 2px; }
 </style>
 </head>
 <body class="p-8 max-w-5xl mx-auto">
 
-<h1 class="text-2xl font-bold mb-1">Floom Gallery: Seamless Design Wireframes v3</h1>
-<p class="text-gray-500 mb-2 text-sm">One page (<code>/gallery</code>) with tabs that adapt based on auth state. No separate marketing gallery.</p>
+<h1 class="text-2xl font-bold mb-1">Floom Apps Wireframes v4</h1>
+<p class="text-gray-500 mb-2 text-sm">One page (<code>floom.dev/apps</code>) with tabs that adapt based on auth state. No separate marketing page.</p>
 <div class="annotation mb-2">Same URL, same page, different content based on auth. Public apps tab IS the marketing.</div>
 <div class="annotation mb-8" style="background: #e8f5e9; border-color: #81c784;"><strong>v3 improvements:</strong> Stronger signed-out "My Apps" empty state with deploy preview, search/filter on My Apps tab, embedded app run page, run counts with trending/popular sorting, refined draft card.</div>
 
 <!-- ==================== SCREEN 1 ==================== -->
 <div class="mb-12">
-<div class="screen-label">Screen 1: Gallery -- Signed OUT visitor, Public Apps tab</div>
+<div class="screen-label">Screen 1: Apps -- Signed OUT visitor, Public Apps tab</div>
 <div class="wireframe-box p-0 rounded-b-lg rounded-tr-lg overflow-hidden">
 
 <!-- Nav -->
 <div class="flex items-center justify-between px-6 py-3 border-b-2 border-gray-300">
   <div class="flex items-center gap-6">
     <span class="font-bold text-lg">[F] Floom</span>
-    <span class="font-semibold border-b-2 border-black pb-0.5">Gallery</span>
+    <span class="font-semibold border-b-2 border-black pb-0.5">Apps</span>
     <span class="text-gray-400">Docs</span>
     <span class="text-gray-400">GitHub</span>
   </div>
@@ -101,7 +99,6 @@ body { background: #f8f8f8; }
       <span>by Alex</span>
       <span>3,401 runs</span>
     </div>
-    <div class="run-bar mb-2"><div class="run-bar-fill" style="width:100%"></div></div>
     <div class="flex items-center justify-between">
       <div class="flex gap-1"><span class="chip">email</span><span class="chip">ai</span></div>
       <span class="text-sm font-semibold">Try it &rarr;</span>
@@ -121,7 +118,6 @@ body { background: #f8f8f8; }
       <span>by Priya</span>
       <span>2,108 runs</span>
     </div>
-    <div class="run-bar mb-2"><div class="run-bar-fill" style="width:62%"></div></div>
     <div class="flex items-center justify-between">
       <div class="flex gap-1"><span class="chip">data</span></div>
       <span class="text-sm font-semibold">Try it &rarr;</span>
@@ -138,7 +134,6 @@ body { background: #f8f8f8; }
       <span>by Federico</span>
       <span>1,247 runs</span>
     </div>
-    <div class="run-bar mb-2"><div class="run-bar-fill" style="width:37%"></div></div>
     <div class="flex items-center justify-between">
       <div class="flex gap-1"><span class="chip">ai</span><span class="chip">reporting</span></div>
       <span class="text-sm font-semibold">Try it &rarr;</span>
@@ -155,7 +150,6 @@ body { background: #f8f8f8; }
       <span>by Maria</span>
       <span>892 runs</span>
     </div>
-    <div class="run-bar mb-2"><div class="run-bar-fill" style="width:26%"></div></div>
     <div class="flex items-center justify-between">
       <div class="flex gap-1"><span class="chip">scraping</span><span class="chip">data</span></div>
       <span class="text-sm font-semibold">Try it &rarr;</span>
@@ -172,7 +166,6 @@ body { background: #f8f8f8; }
       <span>by Jordan</span>
       <span>741 runs</span>
     </div>
-    <div class="run-bar mb-2"><div class="run-bar-fill" style="width:22%"></div></div>
     <div class="flex items-center justify-between">
       <div class="flex gap-1"><span class="chip">ai</span><span class="chip">data</span></div>
       <span class="text-sm font-semibold">Try it &rarr;</span>
@@ -189,7 +182,6 @@ body { background: #f8f8f8; }
       <span>by Sam</span>
       <span>560 runs</span>
     </div>
-    <div class="run-bar mb-2"><div class="run-bar-fill" style="width:16%"></div></div>
     <div class="flex items-center justify-between">
       <div class="flex gap-1"><span class="chip">reporting</span><span class="chip">data</span></div>
       <span class="text-sm font-semibold">Try it &rarr;</span>
@@ -207,14 +199,14 @@ body { background: #f8f8f8; }
 
 <!-- ==================== SCREEN 1b ==================== -->
 <div class="mb-12">
-<div class="screen-label">Screen 1b: Gallery -- Signed OUT, "My Apps" tab (strong sign-up funnel with deploy preview)</div>
+<div class="screen-label">Screen 1b: Apps -- Signed OUT, "My Apps" tab (strong sign-up funnel with deploy preview)</div>
 <div class="wireframe-box p-0 rounded-b-lg rounded-tr-lg overflow-hidden">
 
 <!-- Nav -->
 <div class="flex items-center justify-between px-6 py-3 border-b-2 border-gray-300">
   <div class="flex items-center gap-6">
     <span class="font-bold text-lg">[F] Floom</span>
-    <span class="font-semibold border-b-2 border-black pb-0.5">Gallery</span>
+    <span class="font-semibold border-b-2 border-black pb-0.5">Apps</span>
     <span class="text-gray-400">Docs</span>
     <span class="text-gray-400">GitHub</span>
   </div>
@@ -263,7 +255,7 @@ body { background: #f8f8f8; }
           <div>$ floom deploy</div>
           <div class="text-gray-500 mt-1">&nbsp;</div>
           <div>Deploying my-app...</div>
-          <div class="text-green-300">Live at /p/my-app</div>
+          <div class="text-green-300">Live at /apps/my-app</div>
           <div class="text-gray-500 mt-1">&nbsp;</div>
           <div class="text-green-300">Done in 8s</div>
         </div>
@@ -301,14 +293,14 @@ body { background: #f8f8f8; }
 
 <!-- ==================== SCREEN 2 ==================== -->
 <div class="mb-12">
-<div class="screen-label">Screen 2: Gallery -- Signed IN user (consumer), Public Apps tab</div>
+<div class="screen-label">Screen 2: Apps -- Signed IN user (consumer), Public Apps tab</div>
 <div class="wireframe-box p-0 rounded-b-lg rounded-tr-lg overflow-hidden">
 
 <!-- Nav -->
 <div class="flex items-center justify-between px-6 py-3 border-b-2 border-gray-300">
   <div class="flex items-center gap-6">
     <span class="font-bold text-lg">[F] Floom</span>
-    <span class="font-semibold border-b-2 border-black pb-0.5">Gallery</span>
+    <span class="font-semibold border-b-2 border-black pb-0.5">Apps</span>
     <span class="text-gray-400">Settings</span>
     <span class="text-gray-400">Docs</span>
     <span class="text-gray-400">GitHub</span>
@@ -364,7 +356,6 @@ body { background: #f8f8f8; }
       <span>by Alex</span>
       <span>3,401 runs</span>
     </div>
-    <div class="run-bar mb-2"><div class="run-bar-fill" style="width:100%"></div></div>
     <div class="flex items-center justify-between">
       <div class="flex gap-1"><span class="chip">email</span><span class="chip">ai</span></div>
       <div class="flex items-center gap-2">
@@ -383,7 +374,6 @@ body { background: #f8f8f8; }
       <span>by Federico</span>
       <span>1,247 runs</span>
     </div>
-    <div class="run-bar mb-2"><div class="run-bar-fill" style="width:37%"></div></div>
     <div class="flex items-center justify-between">
       <div class="flex gap-1"><span class="chip">ai</span><span class="chip">reporting</span></div>
       <div class="flex items-center gap-2">
@@ -402,7 +392,6 @@ body { background: #f8f8f8; }
       <span>by Maria</span>
       <span>892 runs</span>
     </div>
-    <div class="run-bar mb-2"><div class="run-bar-fill" style="width:26%"></div></div>
     <div class="flex items-center justify-between">
       <div class="flex gap-1"><span class="chip">scraping</span><span class="chip">data</span></div>
       <div class="flex items-center gap-2">
@@ -414,7 +403,7 @@ body { background: #f8f8f8; }
 </div>
 
 <div class="px-6 pb-3">
-  <div class="annotation">Fork icon (&#x2442;) on each card: one-click copy to your workspace. Run count bar gives visual density indicator. Trending badge highlights hot apps.</div>
+  <div class="annotation">Fork icon (&#x2442;) on each card: one-click copy to your workspace. Trending badge highlights hot apps.</div>
 </div>
 
 </div>
@@ -422,14 +411,14 @@ body { background: #f8f8f8; }
 
 <!-- ==================== SCREEN 3 ==================== -->
 <div class="mb-12">
-<div class="screen-label">Screen 3: Gallery -- Signed IN creator, "My Apps" tab (with search/filter)</div>
+<div class="screen-label">Screen 3: Apps -- Signed IN creator, "My Apps" tab (with search/filter)</div>
 <div class="wireframe-box p-0 rounded-b-lg rounded-tr-lg overflow-hidden">
 
 <!-- Nav -->
 <div class="flex items-center justify-between px-6 py-3 border-b-2 border-gray-300">
   <div class="flex items-center gap-6">
     <span class="font-bold text-lg">[F] Floom</span>
-    <span class="font-semibold border-b-2 border-black pb-0.5">Gallery</span>
+    <span class="font-semibold border-b-2 border-black pb-0.5">Apps</span>
     <span class="text-gray-400">Settings</span>
     <span class="text-gray-400">Docs</span>
     <span class="text-gray-400">GitHub</span>
@@ -480,7 +469,6 @@ body { background: #f8f8f8; }
       <span>1,247 runs</span>
       <span>+38 this week</span>
     </div>
-    <div class="run-bar mb-2"><div class="run-bar-fill" style="width:100%"></div></div>
     <div class="flex items-center gap-1 mb-2">
       <span class="chip chip-active text-xs" style="font-size:11px; background:#22c55e; color:white; border-color:#22c55e;">Public</span>
       <span class="chip">ai</span>
@@ -503,7 +491,6 @@ body { background: #f8f8f8; }
       <span>Private</span>
       <span>89 runs</span>
     </div>
-    <div class="run-bar mb-2"><div class="run-bar-fill" style="width:7%"></div></div>
     <div class="flex items-center gap-1 mb-2">
       <span class="chip">ai</span>
     </div>
@@ -557,14 +544,14 @@ body { background: #f8f8f8; }
 
 <!-- ==================== SCREEN 4 ==================== -->
 <div class="mb-12">
-<div class="screen-label">Screen 4: Gallery -- Signed IN, "All" tab</div>
+<div class="screen-label">Screen 4: Apps -- Signed IN, "All" tab</div>
 <div class="wireframe-box p-0 rounded-b-lg rounded-tr-lg overflow-hidden">
 
 <!-- Nav -->
 <div class="flex items-center justify-between px-6 py-3 border-b-2 border-gray-300">
   <div class="flex items-center gap-6">
     <span class="font-bold text-lg">[F] Floom</span>
-    <span class="font-semibold border-b-2 border-black pb-0.5">Gallery</span>
+    <span class="font-semibold border-b-2 border-black pb-0.5">Apps</span>
     <span class="text-gray-400">Settings</span>
     <span class="text-gray-400">Docs</span>
     <span class="text-gray-400">GitHub</span>
@@ -621,7 +608,6 @@ body { background: #f8f8f8; }
       <span>1,247 runs</span>
       <span>+38 this week</span>
     </div>
-    <div class="run-bar mb-2"><div class="run-bar-fill" style="width:37%"></div></div>
     <div class="flex items-center justify-between">
       <div class="flex gap-1"><span class="chip">ai</span><span class="chip">reporting</span></div>
       <span class="text-sm font-semibold">Open &rarr;</span>
@@ -641,7 +627,6 @@ body { background: #f8f8f8; }
       <span>by Alex</span>
       <span>3,401 runs</span>
     </div>
-    <div class="run-bar mb-2"><div class="run-bar-fill" style="width:100%"></div></div>
     <div class="flex items-center justify-between">
       <div class="flex gap-1"><span class="chip">email</span><span class="chip">ai</span></div>
       <div class="flex items-center gap-2">
@@ -661,7 +646,6 @@ body { background: #f8f8f8; }
     </div>
     <div class="text-sm text-gray-500 mb-2">Score resumes against criteria</div>
     <div class="text-xs text-gray-400 mb-1">Private &middot; 89 runs</div>
-    <div class="run-bar mb-2"><div class="run-bar-fill" style="width:3%"></div></div>
     <div class="flex items-center justify-between">
       <div class="flex gap-1"><span class="chip">ai</span></div>
       <span class="text-sm font-semibold">Open &rarr;</span>
@@ -678,7 +662,6 @@ body { background: #f8f8f8; }
       <span>by Maria</span>
       <span>892 runs</span>
     </div>
-    <div class="run-bar mb-2"><div class="run-bar-fill" style="width:26%"></div></div>
     <div class="flex items-center justify-between">
       <div class="flex gap-1"><span class="chip">scraping</span><span class="chip">data</span></div>
       <div class="flex items-center gap-2">
@@ -690,7 +673,7 @@ body { background: #f8f8f8; }
 </div>
 
 <div class="px-6 pb-3">
-  <div class="annotation">Blue left border + "Yours" badge distinguishes owned apps. Own apps show "Open", others show "Try it" + fork icon. Run count bars provide visual density comparison.</div>
+  <div class="annotation">Blue left border + "Yours" badge distinguishes owned apps. Own apps show "Open", others show "Try it" + fork icon.</div>
 </div>
 
 </div>
@@ -698,14 +681,14 @@ body { background: #f8f8f8; }
 
 <!-- ==================== SCREEN 5 ==================== -->
 <div class="mb-12">
-<div class="screen-label">Screen 5: Published app run page -- /p/[slug] (embedded feel)</div>
+<div class="screen-label">Screen 5: Published app run page -- /apps/[slug] (embedded feel)</div>
 <div class="wireframe-box p-0 rounded-b-lg rounded-tr-lg overflow-hidden">
 
-<!-- Nav (same gallery nav, with breadcrumb context) -->
+<!-- Nav (same apps nav, with breadcrumb context) -->
 <div class="flex items-center justify-between px-6 py-3 border-b-2 border-gray-300">
   <div class="flex items-center gap-6">
     <span class="font-bold text-lg">[F] Floom</span>
-    <span class="text-gray-400">Gallery</span>
+    <span class="text-gray-400">Apps</span>
     <span class="text-gray-300">/</span>
     <span class="font-semibold">OpenSlides</span>
     <span class="text-gray-400">Docs</span>
@@ -717,7 +700,7 @@ body { background: #f8f8f8; }
   </div>
 </div>
 
-<!-- Embedded app header bar (gallery context preserved) -->
+<!-- Embedded app header bar (apps context preserved) -->
 <div class="px-6 py-3 bg-gray-50 border-b border-gray-200">
   <div class="flex items-center justify-between">
     <div class="flex items-center gap-4">
@@ -738,7 +721,7 @@ body { background: #f8f8f8; }
     <div class="flex items-center gap-3 text-xs">
       <span class="btn-outline" style="padding: 3px 10px;">&#x2442; Fork</span>
       <span class="btn-outline" style="padding: 3px 10px;">Share</span>
-      <span class="text-sm text-gray-400">&larr; Gallery</span>
+      <span class="text-sm text-gray-400">&larr; Apps</span>
     </div>
   </div>
 </div>
@@ -750,7 +733,7 @@ body { background: #f8f8f8; }
     <div class="wireframe-box-dashed p-6 text-center text-gray-400 mb-4">
       <div class="text-lg mb-2">[App Run Interface]</div>
       <div class="text-sm">Input form, run button, output display</div>
-      <div class="text-sm">Same run mechanics as current /p/[slug]</div>
+      <div class="text-sm">Same run mechanics as current /apps/[slug]</div>
     </div>
   </div>
   <!-- Sidebar: app meta + related -->
@@ -784,7 +767,7 @@ body { background: #f8f8f8; }
 </div>
 
 <div class="px-6 py-3 border-t border-gray-200">
-  <div class="annotation"><strong>v3 embedded run page:</strong> Breadcrumb nav (Gallery / OpenSlides) keeps the user oriented. App header bar with icon, stats, fork/share actions. Sidebar with stats + related apps keeps discovery alive. The run page feels like a subview of the gallery, not a disconnected page. "Gallery" link in the header acts as a contextual back button.</div>
+  <div class="annotation"><strong>v3 embedded run page:</strong> Breadcrumb nav (Apps / OpenSlides) keeps the user oriented. App header bar with icon, stats, fork/share actions. Sidebar with stats + related apps keeps discovery alive. The run page feels like a subview of floom.dev/apps, not a disconnected page. "Apps" link in the header acts as a contextual back button.</div>
 </div>
 
 </div>
@@ -792,14 +775,14 @@ body { background: #f8f8f8; }
 
 <!-- ==================== SCREEN 5b ==================== -->
 <div class="mb-12">
-<div class="screen-label">Screen 5b: Published app run page -- /p/[slug] (signed IN, owner view)</div>
+<div class="screen-label">Screen 5b: Published app run page -- /apps/[slug] (signed IN, owner view)</div>
 <div class="wireframe-box p-0 rounded-b-lg rounded-tr-lg overflow-hidden">
 
 <!-- Nav -->
 <div class="flex items-center justify-between px-6 py-3 border-b-2 border-gray-300">
   <div class="flex items-center gap-6">
     <span class="font-bold text-lg">[F] Floom</span>
-    <span class="text-gray-400">Gallery</span>
+    <span class="text-gray-400">Apps</span>
     <span class="text-gray-300">/</span>
     <span class="font-semibold">OpenSlides</span>
     <span class="text-gray-400">Settings</span>
@@ -845,7 +828,7 @@ body { background: #f8f8f8; }
 </div>
 
 <div class="px-6 py-3 border-t border-gray-200">
-  <div class="annotation">Owner view: blue tinted header, "Yours" badge, Edit config / Analytics / Share actions. Back link goes to "My Apps" instead of generic gallery. Owner always has quick access to manage their app.</div>
+  <div class="annotation">Owner view: blue tinted header, "Yours" badge, Edit config / Analytics / Share actions. Back link goes to "My Apps" instead of generic apps page. Owner always has quick access to manage their app.</div>
 </div>
 
 </div>
@@ -939,16 +922,16 @@ body { background: #f8f8f8; }
 <h2 class="text-lg font-bold mb-3">Key Design Decisions</h2>
 <div class="space-y-2">
   <div class="annotation"><strong>All 3 tabs always visible:</strong> Signed out "My Apps" shows deploy preview as conversion funnel (not a weak "sign up" CTA). "All" = same as Public Apps when signed out. Signed in shows full content on all tabs.</div>
-  <div class="annotation"><strong>Same URL, same page:</strong> <code>/gallery</code> always. Auth state controls what tabs and content appear.</div>
+  <div class="annotation"><strong>Same URL, same page:</strong> <code>floom.dev/apps</code> always. Auth state controls what tabs and content appear.</div>
   <div class="annotation"><strong>Consistent nav:</strong> Docs and GitHub always visible. Settings only when signed in. Signed out: [Sign up] [Log in]. Signed in: [Theme] [Workspace] [Avatar].</div>
-  <div class="annotation"><strong>Public Apps tab IS the marketing:</strong> No separate landing/gallery page needed. Visitors see the real gallery.</div>
-  <div class="annotation"><strong>Run counts + bars everywhere:</strong> Social proof on every card. "3,401 runs" builds trust. Green bar gives visual weight proportional to popularity.</div>
+  <div class="annotation"><strong>Public Apps tab IS the marketing:</strong> No separate landing page needed. Visitors see the real apps page.</div>
+  <div class="annotation"><strong>Run counts everywhere:</strong> Social proof on every card. "3,401 runs" builds trust.</div>
   <div class="annotation"><strong>Trending + Popular sorting:</strong> Sort bar with Trending / Popular / Newest / A-Z. "Trending" is default for visitors (discovery). "Popular" for all-time leaderboard.</div>
   <div class="annotation"><strong>Trending badge:</strong> Amber badge on cards with above-average recent growth. Drives attention to hot apps.</div>
   <div class="annotation"><strong>Fork = one-click copy:</strong> Signed-in users see a fork icon on public apps to copy to their workspace.</div>
   <div class="annotation"><strong>"All" tab merges everything:</strong> Own apps (blue border + badge) mixed with public apps. One unified view.</div>
   <div class="annotation"><strong>Draft cards with progression:</strong> Hatched background + dashed border. Setup progress dots (YAML, Inputs, Prompt, Test). Border turns green when ready. CTA evolves from "Start setup" to "Deploy now".</div>
-  <div class="annotation"><strong>Embedded run page:</strong> Breadcrumb nav (Gallery / AppName), app header bar with stats/actions, sidebar with stats + related apps. Feels like a subview of the gallery. Owner view has blue tint + management actions.</div>
+  <div class="annotation"><strong>Embedded run page:</strong> Breadcrumb nav (Apps / AppName), app header bar with stats/actions, sidebar with stats + related apps. Feels like a subview of floom.dev/apps. Owner view has blue tint + management actions.</div>
   <div class="annotation"><strong>My Apps search/filter:</strong> Status filter (All/Active/Drafts/Public/Private) + search bar + "+ New App" button. Scales for users with many apps.</div>
 </div>
 </div>
@@ -959,9 +942,9 @@ body { background: #f8f8f8; }
 <div class="flex items-center gap-3 flex-wrap mb-4">
   <div class="flow-step">LinkedIn post</div>
   <span class="flow-arrow">&rarr;</span>
-  <div class="flow-step"><strong>/p/[slug]</strong><br><span class="text-xs">embedded run page</span></div>
+  <div class="flow-step"><strong>/apps/[slug]</strong><br><span class="text-xs">embedded run page</span></div>
   <span class="flow-arrow">&rarr;</span>
-  <div class="flow-step"><strong>/gallery</strong><br><span class="text-xs">browse more (sidebar)</span></div>
+  <div class="flow-step"><strong>floom.dev/apps</strong><br><span class="text-xs">browse more (sidebar)</span></div>
   <span class="flow-arrow">&rarr;</span>
   <div class="flow-step"><strong>My Apps tab</strong><br><span class="text-xs">see deploy preview</span></div>
   <span class="flow-arrow">&rarr;</span>
@@ -969,7 +952,7 @@ body { background: #f8f8f8; }
   <span class="flow-arrow">&rarr;</span>
   <div class="flow-step"><strong>Deploy</strong><br><span class="text-xs">or fork existing</span></div>
 </div>
-<div class="annotation">The run page sidebar + related apps + gallery breadcrumb create a discovery loop. Users don't dead-end on a single app. The My Apps deploy preview shows (not tells) what the product does, closing the motivation gap for sign-up.</div>
+<div class="annotation">The run page sidebar + related apps + apps breadcrumb create a discovery loop. Users don't dead-end on a single app. The My Apps deploy preview shows (not tells) what the product does, closing the motivation gap for sign-up.</div>
 </div>
 
 <!-- ==================== CHANGELOG ==================== -->
@@ -980,7 +963,7 @@ body { background: #f8f8f8; }
   <div class="flex gap-2"><span class="font-mono text-green-600">+</span> <strong>My Apps search/filter:</strong> Status filter row (All / Active / Drafts / Public / Private), search bar, and "+ New App" button.</div>
   <div class="flex gap-2"><span class="font-mono text-green-600">+</span> <strong>Embedded run page:</strong> Breadcrumb nav, app header bar with icon/stats/actions, sidebar with stats + related apps. No longer a disconnected standalone page.</div>
   <div class="flex gap-2"><span class="font-mono text-green-600">+</span> <strong>Owner run page view:</strong> Blue-tinted header, "Yours" badge, Edit config / Analytics / Share actions, "My Apps" back link.</div>
-  <div class="flex gap-2"><span class="font-mono text-green-600">+</span> <strong>Run count bars:</strong> Visual density indicator on every card, proportional to highest-count app.</div>
+  <div class="flex gap-2"><span class="font-mono text-green-600">+</span> <strong>Run counts:</strong> Social proof on every card with run count text.</div>
   <div class="flex gap-2"><span class="font-mono text-green-600">+</span> <strong>Trending/Popular sorting:</strong> Sort bar on all public views. Trending badge on hot apps.</div>
   <div class="flex gap-2"><span class="font-mono text-green-600">+</span> <strong>Draft card progression:</strong> Setup progress dots (YAML, Inputs, Prompt, Test). Border and background evolve. CTA evolves. Three states shown: just started, partial, ready to deploy.</div>
   <div class="flex gap-2"><span class="font-mono text-green-600">+</span> <strong>Weekly run deltas:</strong> "+38 this week" on own apps for growth tracking.</div>
