@@ -1,10 +1,15 @@
 import { useCallback, useEffect, useState } from "react";
+import { ChevronDown, Plus, Settings } from "lucide-react";
 import { Dashboard } from "./pages/Dashboard";
 import { AppDetail } from "./pages/AppDetail";
 import { Secrets } from "./pages/Secrets";
 import { Login } from "./pages/Login";
 import { PublicRun } from "./pages/PublicRun";
 import { api } from "./lib/api";
+import type { Workspace } from "./lib/types";
+import { Popover, PopoverTrigger, PopoverContent } from "./components/ui/popover";
+import { Input } from "./components/ui/input";
+import { Button } from "./components/ui/button";
 
 // Dead-simple hash-based routing. No react-router dependency for v0.
 // Routes:

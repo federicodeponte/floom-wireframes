@@ -26,9 +26,24 @@ import { buildAppImage, removeAppImage } from '../services/docker.js';
 import { dispatchRun, getRun } from '../services/runner.js';
 import { mkdirSync, writeFileSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
+import { DEFAULT_WORKSPACE_ID } from '../db.js';
 import type { AppRecord, NormalizedManifest, RunRecord } from '../types.js';
 
 export const mcpRouter = new Hono();
+
+/**
+ * Resolve a workspace ID from a slug or query param. MCP clients typically
+ * can't set cookies, so workspace is passed via ?workspace=<slug>.
+ */
+function resolveWorkspaceFromSlugOrQuery(slugOrId: string | undefined): string {
+  if (!slugOrId) return DEFAULT_WORKSPACE_ID;
+  // Try by slug first, then by id.
+  const bySlug = db.prepare('SELECT id FROM workspaces WHERE slug = ?').get(slugOrId) as { id: string } | undefined;
+  if (bySlug) return bySlug.id;
+  const byId = db.prepare('SELECT id FROM workspaces WHERE id = ?').get(slugOrId) as { id: string } | undefined;
+  if (byId) return byId.id;
+  return DEFAULT_WORKSPACE_ID;
+}
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -90,7 +105,7 @@ async function waitForRun(runId: string): Promise<RunRecord> {
 // MCP server factory (stateless: one per request)
 // ---------------------------------------------------------------------------
 
-function createMcpServer(): McpServer {
+function createMcpServer(workspaceId: string): McpServer {
   const server = new McpServer({
     name: 'floom-docker',
     version: '0.0.1',
@@ -102,8 +117,8 @@ function createMcpServer(): McpServer {
     description: 'List all deployed apps with their actions, status, and run counts',
   }, async () => {
     const rows = db
-      .prepare('SELECT * FROM apps ORDER BY updated_at DESC')
-      .all() as AppRecord[];
+      .prepare('SELECT * FROM apps WHERE workspace_id = ? ORDER BY updated_at DESC')
+      .all(workspaceId) as AppRecord[];
     const apps = rows.map((row) => {
       const app = formatApp(row);
       const { count } = db
@@ -297,9 +312,9 @@ function createMcpServer(): McpServer {
     }
 
     db.prepare(
-      `INSERT INTO apps (id, name, description, manifest, status, code_path)
-       VALUES (?, ?, ?, ?, 'deploying', ?)`,
-    ).run(id, manifest.name, manifest.description, JSON.stringify(manifest), codeDir);
+      `INSERT INTO apps (id, name, description, manifest, status, code_path, workspace_id)
+       VALUES (?, ?, ?, ?, 'deploying', ?, ?)`,
+    ).run(id, manifest.name, manifest.description, JSON.stringify(manifest), codeDir, workspaceId);
 
     try {
       const { tag } = await buildAppImage(id, codeDir, manifest);
@@ -411,10 +426,25 @@ function createMcpServer(): McpServer {
 // ---------------------------------------------------------------------------
 
 mcpRouter.all('/', async (c) => {
+  const wsParam = new URL(c.req.url).searchParams.get('workspace') ?? undefined;
+  const wsId = resolveWorkspaceFromSlugOrQuery(wsParam);
   const transport = new WebStandardStreamableHTTPServerTransport({
     enableJsonResponse: true,
   });
-  const server = createMcpServer();
+  const server = createMcpServer(wsId);
+  await server.connect(transport);
+  const response = await transport.handleRequest(c.req.raw);
+  return response;
+});
+
+// Workspace-scoped MCP endpoint: /mcp/:workspaceSlug
+mcpRouter.all('/:workspaceSlug', async (c) => {
+  const slug = c.req.param('workspaceSlug');
+  const wsId = resolveWorkspaceFromSlugOrQuery(slug);
+  const transport = new WebStandardStreamableHTTPServerTransport({
+    enableJsonResponse: true,
+  });
+  const server = createMcpServer(wsId);
   await server.connect(transport);
   const response = await transport.handleRequest(c.req.raw);
   return response;

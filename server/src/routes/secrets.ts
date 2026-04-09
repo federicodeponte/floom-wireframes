@@ -1,12 +1,14 @@
 import { Hono } from 'hono';
 import { db } from '../db.js';
 import { newSecretId } from '../lib/ids.js';
+import { resolveWorkspaceId } from '../lib/workspace.js';
 import type { SecretRecord } from '../types.js';
 
 export const secretsRouter = new Hono();
 
-// POST /api/secrets -- store a secret (global or per-app)
+// POST /api/secrets -- store a secret (global or per-app, workspace-scoped)
 secretsRouter.post('/', async (c) => {
+  const workspaceId = resolveWorkspaceId(c.req.header('cookie'));
   const body = (await c.req.json().catch(() => ({}))) as {
     name?: string;
     value?: string;
@@ -35,12 +37,12 @@ secretsRouter.post('/', async (c) => {
     }
   }
 
-  // Upsert by (name, coalesced app_id).
+  // Upsert by (name, coalesced app_id) within the same workspace.
   const existing = db
     .prepare(
-      `SELECT id FROM secrets WHERE name = ? AND COALESCE(app_id, '__global__') = ?`,
+      `SELECT id FROM secrets WHERE name = ? AND COALESCE(app_id, '__global__') = ? AND COALESCE(workspace_id, '__none__') = ?`,
     )
-    .get(body.name, appId ?? '__global__') as { id: string } | undefined;
+    .get(body.name, appId ?? '__global__', appId ? '__none__' : workspaceId) as { id: string } | undefined;
 
   if (existing) {
     db.prepare('UPDATE secrets SET value = ? WHERE id = ?').run(
@@ -48,37 +50,47 @@ secretsRouter.post('/', async (c) => {
       existing.id,
     );
   } else {
+    // App-scoped secrets: workspace_id is NULL (inherited from the app).
+    // Workspace-level secrets: workspace_id is set.
+    const wsId = appId ? null : workspaceId;
     db.prepare(
-      'INSERT INTO secrets (id, name, value, app_id) VALUES (?, ?, ?, ?)',
-    ).run(newSecretId(), body.name, body.value, appId);
+      'INSERT INTO secrets (id, name, value, app_id, workspace_id) VALUES (?, ?, ?, ?, ?)',
+    ).run(newSecretId(), body.name, body.value, appId, wsId);
   }
 
   return c.json({ name: body.name, app_id: appId, ok: true });
 });
 
 // GET /api/secrets -- list names only (never returns values)
-// Optional query: ?app_id=xxx returns secrets relevant to that app (per-app + globals).
+// Optional query: ?app_id=xxx returns secrets relevant to that app (per-app + workspace-level + truly global).
+// Merge order: app-level > workspace-level > global (workspace_id IS NULL AND app_id IS NULL).
 secretsRouter.get('/', (c) => {
+  const workspaceId = resolveWorkspaceId(c.req.header('cookie'));
   const appId = c.req.query('app_id') ?? null;
 
   if (appId !== null) {
-    // Return per-app secrets for this app + all global secrets.
+    // Return per-app secrets + workspace-level secrets + truly global (legacy) secrets.
     const rows = db
       .prepare(
         `SELECT id, name, app_id, created_at FROM secrets
-         WHERE app_id = ? OR app_id IS NULL
+         WHERE app_id = ?
+            OR (app_id IS NULL AND workspace_id = ?)
+            OR (app_id IS NULL AND workspace_id IS NULL)
          ORDER BY app_id IS NULL ASC, name ASC`,
       )
-      .all(appId) as Pick<SecretRecord, 'id' | 'name' | 'app_id' | 'created_at'>[];
+      .all(appId, workspaceId) as Pick<SecretRecord, 'id' | 'name' | 'app_id' | 'created_at'>[];
     return c.json(rows);
   }
 
-  // Return all secrets.
+  // Return workspace-level secrets + truly global secrets.
   const rows = db
     .prepare(
-      'SELECT id, name, app_id, created_at FROM secrets ORDER BY name ASC, app_id IS NULL DESC',
+      `SELECT id, name, app_id, created_at FROM secrets
+       WHERE (app_id IS NULL AND workspace_id = ?)
+          OR (app_id IS NULL AND workspace_id IS NULL)
+       ORDER BY name ASC`,
     )
-    .all() as Pick<SecretRecord, 'id' | 'name' | 'app_id' | 'created_at'>[];
+    .all(workspaceId) as Pick<SecretRecord, 'id' | 'name' | 'app_id' | 'created_at'>[];
   return c.json(rows);
 });
 

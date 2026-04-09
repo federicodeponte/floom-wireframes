@@ -92,3 +92,12 @@ export type SecretSummary = {
   app_id: string | null;
   created_at: string;
 };
+
+export type Workspace = {
+  id: string;
+  name: string;
+  slug: string;
+  icon: string | null;
+  app_count: number;
+  created_at: string;
+};

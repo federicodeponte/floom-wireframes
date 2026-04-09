@@ -13,6 +13,7 @@ import { authRouter } from './routes/auth.js';
 import { publicRouter } from './routes/public.js';
 import { hooksRouter } from './routes/hooks.js';
 import { foldersRouter } from './routes/folders.js';
+import { workspacesRouter } from './routes/workspaces.js';
 import { initScheduler } from './services/scheduler.js';
 import {
   getCookieSecret,
@@ -80,6 +81,7 @@ app.use('/api/*', async (c, next) => {
   return next();
 });
 
+app.route('/api/workspaces', workspacesRouter);
 app.route('/api/apps', appsRouter);
 app.route('/api/folders', foldersRouter);
 app.route('/api/secrets', secretsRouter);

@@ -1,4 +1,4 @@
-import type { AppSummary, AppVersion, FolderSummary, RunRecord, SecretSummary } from "./types";
+import type { AppSummary, AppVersion, FolderSummary, RunRecord, SecretSummary, Workspace } from "./types";
 
 const BASE = "/api";
 
@@ -203,6 +203,27 @@ export const api = {
   removeSchedule: (appId: string) =>
     req<{ ok: true }>(`/apps/${encodeURIComponent(appId)}/schedule`, {
       method: "DELETE",
+    }),
+
+  // workspaces
+  listWorkspaces: () => req<Workspace[]>("/workspaces"),
+  createWorkspace: (name: string, icon?: string) =>
+    req<Workspace>("/workspaces", {
+      method: "POST",
+      body: JSON.stringify({ name, icon }),
+    }),
+  renameWorkspace: (id: string, name: string, icon?: string | null) =>
+    req<{ ok: true }>(`/workspaces/${encodeURIComponent(id)}`, {
+      method: "PATCH",
+      body: JSON.stringify({ name, icon }),
+    }),
+  deleteWorkspace: (id: string) =>
+    req<{ ok: true }>(`/workspaces/${encodeURIComponent(id)}`, {
+      method: "DELETE",
+    }),
+  switchWorkspace: (id: string) =>
+    req<Workspace>(`/workspaces/${encodeURIComponent(id)}/switch`, {
+      method: "POST",
     }),
 };
 

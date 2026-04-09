@@ -1,21 +1,23 @@
 import { Hono } from 'hono';
 import { db } from '../db.js';
 import { newFolderId } from '../lib/ids.js';
+import { resolveWorkspaceId } from '../lib/workspace.js';
 import type { FolderRecord } from '../types.js';
 
 export const foldersRouter = new Hono();
 
-// GET /api/folders -- list all folders with app counts
+// GET /api/folders -- list folders in the active workspace, with app counts
 foldersRouter.get('/', (c) => {
+  const workspaceId = resolveWorkspaceId(c.req.header('cookie'));
   const rows = db
-    .prepare('SELECT * FROM folders ORDER BY sort_order ASC, created_at ASC')
-    .all() as FolderRecord[];
+    .prepare('SELECT * FROM folders WHERE workspace_id = ? ORDER BY sort_order ASC, created_at ASC')
+    .all(workspaceId) as FolderRecord[];
 
   const counts = db
     .prepare(
-      `SELECT folder_id, COUNT(*) as count FROM apps WHERE folder_id IS NOT NULL GROUP BY folder_id`,
+      `SELECT folder_id, COUNT(*) as count FROM apps WHERE folder_id IS NOT NULL AND workspace_id = ? GROUP BY folder_id`,
     )
-    .all() as { folder_id: string; count: number }[];
+    .all(workspaceId) as { folder_id: string; count: number }[];
 
   const countMap = new Map(counts.map((r) => [r.folder_id, r.count]));
 
@@ -30,8 +32,9 @@ foldersRouter.get('/', (c) => {
   );
 });
 
-// POST /api/folders -- create a folder
+// POST /api/folders -- create a folder in the active workspace
 foldersRouter.post('/', async (c) => {
+  const workspaceId = resolveWorkspaceId(c.req.header('cookie'));
   const body = (await c.req.json().catch(() => ({}))) as { name?: string };
   if (!body.name || typeof body.name !== 'string' || !body.name.trim()) {
     return c.json({ error: 'name is required' }, 400);
@@ -39,13 +42,13 @@ foldersRouter.post('/', async (c) => {
 
   const id = newFolderId();
   const maxOrder = db
-    .prepare('SELECT MAX(sort_order) as m FROM folders')
-    .get() as { m: number | null };
+    .prepare('SELECT MAX(sort_order) as m FROM folders WHERE workspace_id = ?')
+    .get(workspaceId) as { m: number | null };
   const sortOrder = (maxOrder.m ?? -1) + 1;
 
   db.prepare(
-    'INSERT INTO folders (id, name, sort_order) VALUES (?, ?, ?)',
-  ).run(id, body.name.trim(), sortOrder);
+    'INSERT INTO folders (id, name, sort_order, workspace_id) VALUES (?, ?, ?, ?)',
+  ).run(id, body.name.trim(), sortOrder, workspaceId);
 
   const row = db.prepare('SELECT * FROM folders WHERE id = ?').get(id) as FolderRecord;
   return c.json(

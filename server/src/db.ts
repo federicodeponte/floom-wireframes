@@ -1,7 +1,7 @@
 import Database from 'better-sqlite3';
 import { mkdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
-import { newSecretId, newVersionId } from './lib/ids.js';
+import { newSecretId, newVersionId, newWorkspaceId } from './lib/ids.js';
 
 export const DATA_DIR = process.env.DATA_DIR || './data';
 export const APPS_DIR = join(DATA_DIR, 'apps');
@@ -240,3 +240,50 @@ try {
 } catch {
   // column already exists
 }
+
+// ---------- workspaces table + migration ----------
+export const DEFAULT_WORKSPACE_ID = 'ws_default';
+
+db.exec(`
+  CREATE TABLE IF NOT EXISTS workspaces (
+    id TEXT PRIMARY KEY,
+    name TEXT NOT NULL,
+    slug TEXT NOT NULL UNIQUE,
+    icon TEXT,
+    created_at TEXT NOT NULL DEFAULT (datetime('now'))
+  );
+`);
+
+// Ensure default workspace exists.
+{
+  const existing = db.prepare('SELECT id FROM workspaces WHERE id = ?').get(DEFAULT_WORKSPACE_ID) as { id: string } | undefined;
+  if (!existing) {
+    db.prepare(
+      'INSERT INTO workspaces (id, name, slug) VALUES (?, ?, ?)',
+    ).run(DEFAULT_WORKSPACE_ID, 'Default', 'default');
+  }
+}
+
+// Add workspace_id column to apps, secrets, folders (idempotent).
+try {
+  db.exec('ALTER TABLE apps ADD COLUMN workspace_id TEXT');
+} catch {
+  // column already exists
+}
+try {
+  db.exec('ALTER TABLE secrets ADD COLUMN workspace_id TEXT');
+} catch {
+  // column already exists
+}
+try {
+  db.exec('ALTER TABLE folders ADD COLUMN workspace_id TEXT');
+} catch {
+  // column already exists
+}
+
+// Assign existing apps and folders to default workspace.
+db.prepare('UPDATE apps SET workspace_id = ? WHERE workspace_id IS NULL').run(DEFAULT_WORKSPACE_ID);
+db.prepare('UPDATE folders SET workspace_id = ? WHERE workspace_id IS NULL').run(DEFAULT_WORKSPACE_ID);
+// Assign non-app-scoped secrets to default workspace (leave app-scoped secrets'
+// workspace_id NULL for now; they inherit from their app's workspace).
+db.prepare('UPDATE secrets SET workspace_id = ? WHERE workspace_id IS NULL AND app_id IS NULL').run(DEFAULT_WORKSPACE_ID);

@@ -9,3 +9,4 @@ export const newRunId = () => `run_${nano()}`;
 export const newSecretId = () => `sec_${nano()}`;
 export const newVersionId = () => `ver_${nano()}`;
 export const newFolderId = () => `fld_${nano()}`;
+export const newWorkspaceId = () => `ws_${nano()}`;
