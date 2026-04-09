@@ -62,10 +62,17 @@ export function OutputPanel({
       setElapsed(0);
       return;
     }
-    const start = new Date(run.started_at).getTime();
-    const interval = setInterval(() => {
-      setElapsed(Math.floor((Date.now() - start) / 1000));
-    }, 1000);
+    const start = parseServerTimestamp(run.started_at);
+    if (start === null) {
+      // started_at missing or unparseable: show 0 rather than a bogus value.
+      setElapsed(0);
+      return;
+    }
+    const tick = () => {
+      setElapsed(Math.max(0, Math.floor((Date.now() - start) / 1000)));
+    };
+    tick();
+    const interval = setInterval(tick, 1000);
     return () => clearInterval(interval);
   }, [run]);
 
@@ -311,6 +318,26 @@ function JsonOutput({ label, value }: { label: string; value: unknown }) {
   );
 }
 
+/**
+ * Stringify a table cell value safely. Objects/arrays are JSON-encoded so we
+ * never render "[object Object]". null/undefined become empty strings.
+ */
+function formatCellValue(value: unknown): string {
+  if (value === null || value === undefined) return "";
+  if (typeof value === "string") return value;
+  if (typeof value === "number" || typeof value === "boolean") {
+    return String(value);
+  }
+  if (typeof value === "object") {
+    try {
+      return JSON.stringify(value);
+    } catch {
+      return String(value);
+    }
+  }
+  return String(value);
+}
+
 function escapeHtml(text: string): string {
   return text
     .replace(/&/g, "&amp;")
@@ -526,7 +553,7 @@ function TableOutput({
                           e.currentTarget.classList.remove("expanded")
                         }
                         dangerouslySetInnerHTML={{
-                          __html: linkify(String(row[col] ?? "")),
+                          __html: linkify(formatCellValue(row[col])),
                         }}
                         onClick={(e) => {
                           if ((e.target as HTMLElement).tagName === "A") {
@@ -546,8 +573,31 @@ function TableOutput({
   );
 }
 
+/**
+ * Parse a timestamp coming from the server. SQLite's `datetime('now')`
+ * emits UTC timestamps in the shape "YYYY-MM-DD HH:MM:SS" without a timezone
+ * suffix, which `new Date()` treats as local time on some browsers (leading
+ * to ~2h offsets here in Europe). Normalize to ISO-with-Z so it is always
+ * interpreted as UTC. Falls back to null when the string is empty/invalid.
+ */
+export function parseServerTimestamp(ts: string | null | undefined): number | null {
+  if (!ts) return null;
+  let iso = ts;
+  // SQLite: "2026-04-09 12:34:56" -> "2026-04-09T12:34:56Z"
+  if (/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}/.test(iso)) {
+    iso = iso.replace(" ", "T");
+  }
+  if (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?$/.test(iso)) {
+    iso = `${iso}Z`;
+  }
+  const ms = new Date(iso).getTime();
+  return Number.isFinite(ms) ? ms : null;
+}
+
 function formatTime(ts: string): string {
-  return new Date(ts).toLocaleString("en-US", {
+  const ms = parseServerTimestamp(ts);
+  const date = ms !== null ? new Date(ms) : new Date(ts);
+  return date.toLocaleString("en-US", {
     month: "short",
     day: "numeric",
     hour: "numeric",

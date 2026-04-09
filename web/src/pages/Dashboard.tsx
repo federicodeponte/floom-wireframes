@@ -12,18 +12,31 @@ export function Dashboard() {
   const [err, setErr] = useState<string | null>(null);
   const [query, setQuery] = useState("");
 
+  // Poll the app list every 5s so lifecycle changes (deploying -> active,
+  // failed, etc.) reflect without a manual refresh. The initial load shows
+  // the "Loading..." placeholder; subsequent polls silently update in place.
   useEffect(() => {
     let alive = true;
-    api
-      .listApps()
-      .then((data) => {
-        if (alive) setApps(data);
-      })
-      .catch((e: Error) => {
-        if (alive) setErr(e.message);
-      });
+    const fetchApps = (isInitial: boolean) => {
+      api
+        .listApps()
+        .then((data) => {
+          if (!alive) return;
+          setApps(data);
+          if (isInitial) setErr(null);
+        })
+        .catch((e: Error) => {
+          if (!alive) return;
+          // Only surface errors on the initial load; a transient polling
+          // failure should not blow away the already-rendered list.
+          if (isInitial) setErr(e.message);
+        });
+    };
+    fetchApps(true);
+    const interval = setInterval(() => fetchApps(false), 5000);
     return () => {
       alive = false;
+      clearInterval(interval);
     };
   }, []);
 

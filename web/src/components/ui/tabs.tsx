@@ -15,7 +15,10 @@ function Tabs({
       data-slot="tabs"
       data-orientation={orientation}
       className={cn(
-        "group/tabs flex gap-2 data-horizontal:flex-col",
+        // Horizontal tabs stack the TabsList on top and panels below. Using
+        // the explicit attribute selector so Tailwind actually emits the
+        // rule (the shorthand `data-horizontal:` is not a built-in variant).
+        "group/tabs flex gap-2 data-[orientation=horizontal]:flex-col",
         className
       )}
       {...props}

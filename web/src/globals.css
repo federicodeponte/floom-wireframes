@@ -9,8 +9,9 @@
   --color-card-foreground: hsl(222 47% 11%);
   --color-popover: hsl(0 0% 100%);
   --color-popover-foreground: hsl(222 47% 11%);
-  --color-primary: hsl(222 47% 11%);
-  --color-primary-foreground: hsl(210 40% 98%);
+  /* Emerald-600 #059669: matches the login CTA, used for primary buttons. */
+  --color-primary: #059669;
+  --color-primary-foreground: hsl(0 0% 100%);
   --color-secondary: hsl(210 40% 96%);
   --color-secondary-foreground: hsl(222 47% 11%);
   --color-muted: hsl(210 40% 96%);
@@ -42,8 +43,9 @@
     --card-foreground: 222 47% 11%;
     --popover: 0 0% 100%;
     --popover-foreground: 222 47% 11%;
-    --primary: 222 47% 11%;
-    --primary-foreground: 210 40% 98%;
+    /* Emerald-600 in HSL so shadcn tokens resolve to the same value. */
+    --primary: 161 94% 30%;
+    --primary-foreground: 0 0% 100%;
     --secondary: 210 40% 96%;
     --secondary-foreground: 222 47% 11%;
     --muted: 210 40% 96%;
@@ -68,7 +70,7 @@
   }
 
   body {
-    background-color: hsl(var(--background));
+    background-color: #fafaf7;
     color: hsl(var(--foreground));
     font-family:
       ui-sans-serif,

@@ -181,12 +181,11 @@ export function RunForm({
                   setValues((p) => ({ ...p, [input.name]: e.target.value }))
                 }
                 rows={4}
-                maxLength={10000}
                 aria-invalid={!!errors[input.name]}
                 className="resize-y min-h-[96px] max-h-[288px]"
               />
-              <span className="absolute bottom-2 right-2 text-xs text-muted-foreground pointer-events-none">
-                {((values[input.name] as string) ?? "").length} / 10,000
+              <span className="absolute bottom-2 right-2 text-xs text-muted-foreground pointer-events-none tabular-nums">
+                {((values[input.name] as string) ?? "").length.toLocaleString()}
               </span>
             </div>
           )}
