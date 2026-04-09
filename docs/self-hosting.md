@@ -21,6 +21,7 @@ Create a `.env` file:
 ```bash
 cat > .env <<'EOF'
 AUTH_PASSWORD=your-strong-password-here
+PUBLIC_URL=https://docker.example.com
 HOST_PORT=3150
 HOST_BIND=127.0.0.1
 RUNNER_MEMORY=512m
@@ -34,6 +35,25 @@ EOF
 `HOST_BIND=127.0.0.1` keeps the server off the public internet. nginx handles external traffic with TLS.
 
 `HOST_PORT=3150` (or any free port) is the port published on the host. Pick one that does not conflict with other services.
+
+`PUBLIC_URL` is the externally-facing base URL of the instance. It is used to build OAuth callback URIs (for the Google / Slack / GitHub / Microsoft / Notion integrations on the Connections page). Set it to your real HTTPS URL before configuring any OAuth provider, otherwise the callback will not match what you registered on the provider's developer portal.
+
+### Environment Variables Reference
+
+| Variable | Default | Description |
+|----------|---------|-------------|
+| `AUTH_PASSWORD` | (required) | Shared login password. Server refuses to start without it. |
+| `PUBLIC_URL` | (unset) | Public base URL, used for OAuth callback URIs. Set in production. |
+| `HOST_PORT` | `3000` | Port published on the host |
+| `HOST_BIND` | `127.0.0.1` | Host interface to bind. `127.0.0.1` keeps it behind your reverse proxy. |
+| `BIND_HOST` | `0.0.0.0` | Interface the Hono server binds to inside the container |
+| `PORT` | `3000` | Port the server listens on inside the container |
+| `DATA_DIR` | `/data` | Where SQLite DB + app code are stored (Docker volume) |
+| `RUNNER_MEMORY` | `512m` | Memory limit per run container |
+| `RUNNER_CPUS` | `1` | CPU limit per run container |
+| `RUNNER_TIMEOUT` | `300000` | Run timeout in ms |
+| `RUNNER_NETWORK` | `bridge` | Docker network mode for run containers |
+| `BUILD_TIMEOUT` | `600000` | Docker image build timeout in ms |
 
 ## 2. Start the Container
 

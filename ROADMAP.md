@@ -2,42 +2,50 @@
 
 ## Shipped
 
-- **App deployment** -- Deploy Python apps via JSON body (single file) or zip upload (multi-file)
+- **App deployment** -- Deploy apps via JSON body (single file) or zip upload (multi-file)
+- **Python runtime** -- Apps run on `python:3.12-slim` with pip-installed dependencies declared in `python_dependencies`
+- **Node.js / TypeScript runtime** -- Apps run on `node:22-slim` with npm dependencies declared in `node_dependencies`. TypeScript loads via `--experimental-strip-types`, no build step needed inside the container.
 - **Multi-action apps** -- v2.0 manifests with multiple entry points per app (generate, refresh, etc.)
 - **9 output types** -- text, json, markdown, html, table, image, pdf, number, file, each with type-appropriate rendering and downloads
 - **8 input types** -- text, textarea, url, number, enum, boolean, date, file
-- **Real-time streaming logs** -- SSE endpoint streams container stdout/stderr during execution
-- **Session-based auth** -- Password login with HMAC-signed cookies, 30-day TTL. Server refuses to start without AUTH_PASSWORD.
+- **Smart input parsing** -- File inputs support `parse_to: "json"` or `parse_to: "text"` to convert uploaded CSV, HTML, PDF, JSON, TXT, and MD files into structured data before they reach your code
+- **Real-time streaming logs** -- SSE endpoint streams container stdout/stderr line by line during execution
+- **Streaming output** -- Partial results appear in the UI as the app produces them, via the same SSE log stream
+- **Session-based auth** -- Password login with HMAC-signed cookies, 30-day TTL. Server refuses to start without `AUTH_PASSWORD`.
+- **Branded sign-in page** -- Logo, wordmark, and styled card on the login screen. Shared single-password auth.
 - **App versioning** -- Each deploy creates a new version. Version history preserved. Instant rollback to any previous version.
-- **MCP endpoint** -- Streamable HTTP transport at `/mcp` with 5 tools (floom_list, floom_get, floom_run, floom_deploy, floom_update)
-- **Cron scheduling** -- 5-field cron expressions with deduplication (skips if previous run still active)
-- **Public sharing** -- Publish apps at `/p/:slug` URLs, accessible without auth, rate-limited to 10 runs/hour
+- **Test vs production environments** -- Redeploys land in staging by default. Production keeps running the old version until you promote staging in one click. Run a specific action against staging by passing `environment: "staging"` in the run body.
+- **Workspaces** -- Isolated multi-environment setup inside one instance. Each workspace has its own apps, folders, secrets, documents, OAuth connections, and MCP endpoint. Switch via a cookie. Default workspace always exists.
+- **Knowledge system** -- Upload documents (MD, TXT, HTML, PDF, CSV, JSON) to a workspace, up to 10 MB each. When a manifest sets `knowledge_enabled: true`, all workspace documents are auto-injected into app runs as a `_knowledge` kwarg keyed by filename.
+- **OAuth connections** -- Pre-configured providers for Google, Slack, GitHub, Microsoft, and Notion. Admin sets `client_id` / `client_secret`; users connect accounts per workspace; access tokens auto-exposed to apps as `PROVIDER_ACCESS_TOKEN` env vars. Expired tokens skipped.
+- **Feedback loops** -- Iterative refinement. Set `feedback: true` on an action; the UI shows a Refine button after a successful run; Floom re-runs with `_previous_output` (JSON string) and `_feedback` (user text) injected.
+- **MCP endpoint** -- Streamable HTTP transport at `/mcp/:workspaceSlug` with 5 tools (`floom_list`, `floom_get`, `floom_run`, `floom_deploy`, `floom_update`). Workspace-scoped so different AI agents see different apps.
+- **Cron scheduling** -- Visual schedule picker (not raw cron) with deduplication (skips if the previous run is still active)
+- **Public sharing** -- Publish apps at `/p/:slug` URLs, accessible without auth, rate-limited to 10 runs/hour, with a conversion CTA
 - **Webhooks** -- Token-authenticated trigger URLs with sync (`?wait=N`, max 30s) and async modes, rate-limited to 10/hour
-- **Global and per-app secrets** -- Stored in SQLite, injected as env vars at runtime
+- **Global and per-app secrets** -- Stored in SQLite, scoped per workspace, injected as env vars at runtime, never returned by the API
+- **Secrets management UI** -- Manage secrets from the Settings page, not just the API
 - **Labels** -- Tag apps with labels for filtering on the dashboard
 - **Folders** -- Group apps into named folders with sort ordering
-- **Feedback loops** -- Iterative refinement by feeding previous output + user feedback back to the action
-- **Secrets management UI** -- Manage secrets from the settings page, not just the API
-- **Run history** -- Every run logged with status, duration, action, inputs, outputs, trigger source
-- **Docker isolation** -- Each run in its own container with configurable memory, CPU, timeout, and network limits
+- **Run history** -- Every run logged with status, duration, action, inputs, outputs, trigger source, environment
+- **Docker isolation** -- Each run in its own container with configurable memory, CPU, timeout, and network limits. No access to the host Docker socket or host filesystem.
 - **Auto-migrating schema** -- SQLite schema updates happen automatically on startup
+- **Zero external dependencies** -- SQLite in WAL mode and Docker. No Postgres, Redis, object store, or queue.
 
 ## Next
 
-- **Node.js / TypeScript runtime** -- Support `node` apps alongside Python
-- **Streaming output** -- Progressive rendering of partial results as the app produces them
-- **Custom Dockerfiles** -- Let apps specify system packages (apt) or a full custom Dockerfile
-- **SMTP notifications** -- Email on run failure or scheduled run completion
+- **Custom Dockerfiles** -- Let apps ship their own Dockerfile (or declare apt packages) for cases that need system libraries beyond the base images
+- **SMTP notifications** -- Email on run failure and on scheduled run completion
 - **Custom domains** -- Map a domain to a published app's `/p/:slug` page
-- **Backup / restore** -- Export and import SQLite + app files as a single archive
-- **Resource monitoring** -- Container stats, disk usage, run queue visibility in the dashboard
-- **Templates gallery** -- Built-in starter apps deployable with one click
+- **Backup / restore** -- Export and import SQLite plus `/data` app files as a single archive
+- **Resource monitoring** -- Container stats, disk usage, and run queue visibility in the dashboard
+- **GPU workload support** -- Optional `--gpus` passthrough for apps that need CUDA (guarded behind a config flag)
 
 ## Out of Scope
 
-- **Multi-user / RBAC** -- Single-tenant by design. One password, one user.
+- **Multi-user / RBAC** -- Single-tenant by design. One password, one user, workspaces for organization (not access control).
 - **Postgres** -- SQLite with WAL is sufficient for single-instance use.
 - **Kubernetes / Swarm** -- Runs on a single Docker host. No orchestrator.
-- **Non-Python/Node runtimes** (Go, Rust, etc.) -- Use custom Dockerfiles for these.
+- **Non-Python/Node runtimes** (Go, Rust, etc.) -- Use a custom Dockerfile once that feature ships.
 - **AI features** (code generation, manifest generation) -- Floom runs your code, it does not write it.
 - **Billing / usage limits** -- Self-hosted, no metering.

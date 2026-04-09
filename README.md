@@ -1,6 +1,8 @@
 # Floom Docker
 
-Self-hosted platform that turns Python scripts into containerized apps with auto-generated UIs, APIs, and MCP endpoints.
+Self-hosted platform that turns Python or Node.js scripts into containerized apps with auto-generated UIs, APIs, and MCP endpoints. Runs on a single Docker host. No external services.
+
+Live demo: [https://docker.floom.dev](https://docker.floom.dev)
 
 ## Quick Start
 
@@ -15,27 +17,31 @@ Open `http://localhost:3000`. Log in with your password. Deploy your first app f
 
 ## Features
 
-- **Deploy any Python app** -- auto-generated UI + API + MCP from a manifest
-- **Multi-action apps** -- one app, multiple entry points (generate, refresh, etc.)
-- **9 output types** with type-appropriate rendering and downloads (text, json, markdown, html, table, image, pdf, number, file)
-- **8 input types** -- text, textarea, url, number, enum, boolean, date, file
-- **Real-time streaming logs** during execution via SSE
-- **Per-app and global secrets** -- injected as env vars at runtime
-- **Public sharing** with `/p/:slug` URLs, rate-limited to 10 runs/hour
-- **Webhook triggers** with token auth, sync (`?wait=N`) and async modes
-- **Cron scheduling** with deduplication (skips if previous run still active)
-- **App versioning** with instant rollback to any previous version
-- **Labels and folders** for organizing apps on the dashboard
-- **Feedback loops** -- iterative refinement by passing previous output + feedback back to the app
-- **MCP endpoint** for AI agent integration (Claude Desktop, Claude Code, Cursor)
-- **Session-based auth** with password login, HMAC-signed cookies (30-day TTL)
-- **SQLite database**, zero external dependencies beyond Docker
+- **Python and Node.js runtimes** -- deploy `app.py` or `app.ts` / `app.js` with per-runtime dependency management
+- **Auto-generated UI from a manifest** -- 8 input types (`text`, `textarea`, `url`, `number`, `enum`, `boolean`, `date`, `file`) rendered as a form, plus smart file parsing that converts uploaded CSV, HTML, PDF, JSON, TXT, and MD into structured `json` or plain `text` before your code sees them
+- **9 output types with manifest-driven downloads** -- `text`, `json`, `markdown`, `html`, `table`, `image`, `pdf`, `number`, `file`, each rendered by the UI and downloadable in the appropriate format
+- **Multi-action manifests** -- one app, multiple entry points (`generate`, `refresh`, `export`, ...), each with its own inputs and outputs
+- **Real-time streaming logs during execution** -- SSE endpoint streams container stdout/stderr line by line while the run is in progress
+- **Per-app and global secrets, scoped per workspace** -- stored in SQLite, injected as environment variables at runtime, never returned by the API
+- **Workspaces** -- isolated environments (for example Marketing / Engineering / Sales) with their own apps, secrets, folders, documents, OAuth connections, and MCP endpoint
+- **Knowledge system** -- upload documents to a workspace (MD, TXT, HTML, PDF, CSV, JSON); they are auto-injected into app runs as a `_knowledge` input when the manifest opts in
+- **OAuth connections** -- pre-configured providers for Google, Slack, GitHub, Microsoft, and Notion. Admin configures `client_id` / `client_secret`; users connect their accounts; access tokens are automatically exposed to apps as `PROVIDER_ACCESS_TOKEN` environment variables
+- **Public sharing with `/p/:slug` URLs** -- publish an app to an unauthenticated landing page with a conversion CTA, rate-limited to 10 runs/hour
+- **Webhook triggers** -- token-authenticated trigger URLs, sync (`?wait=N`, max 30s) and async modes
+- **Cron scheduling** -- visual schedule picker (not raw cron), with deduplication (skips if the previous run is still active)
+- **App versioning with staging and production** -- every redeploy creates a new version that lands in staging. Promote to production in one click. Rollback to any previous version at any time.
+- **Labels and folders** -- organize apps on the dashboard
+- **Feedback loops** -- iterative refinement by passing the previous output plus the user's feedback back into the action for a second pass
+- **MCP endpoint, workspace-scoped** -- Streamable HTTP endpoint at `/mcp/:workspaceSlug` exposing 5 tools (`floom_list`, `floom_get`, `floom_run`, `floom_deploy`, `floom_update`). Drop in to Claude Desktop, Claude Code, or Cursor.
+- **Branded sign-in page** with HMAC-signed session cookies (30-day TTL). Server refuses to start without `AUTH_PASSWORD`.
+- **Zero external dependencies** -- SQLite in WAL mode, Docker, and nothing else. No Postgres, no Redis, no object store.
 
 ## Environment Variables
 
 | Variable | Default | Description |
 |----------|---------|-------------|
 | `AUTH_PASSWORD` | (required) | Shared login password. Server refuses to start without it. |
+| `PUBLIC_URL` | (unset) | Public base URL of the instance. Used to build OAuth callback URIs. Set to `https://docker.example.com` in production. |
 | `PORT` | `3000` | Port the server listens on inside the container |
 | `HOST_PORT` | `3000` | Port published on the host |
 | `HOST_BIND` | `127.0.0.1` | Host interface to bind. Use `0.0.0.0` to expose externally. |
@@ -49,7 +55,7 @@ Open `http://localhost:3000`. Log in with your password. Deploy your first app f
 
 ## Deploy Your First App
 
-### Single-file app (JSON body)
+### Single-file Python app (JSON body)
 
 ```bash
 curl -X POST http://localhost:3000/api/apps \
@@ -78,7 +84,7 @@ curl -X POST http://localhost:3000/api/apps \
   -F 'manifest={"name":"My App","description":"Does things","actions":{"generate":{"label":"Generate","inputs":[{"name":"topic","type":"text","label":"Topic","required":true}],"outputs":[{"name":"result","type":"markdown","label":"Result"}]}},"python_dependencies":["httpx"],"secrets_needed":["API_KEY"],"manifest_version":"2.0"}'
 ```
 
-The zip must contain `app.py` (or an `app/` package) at the root. Each action in the manifest maps to a top-level function of the same name.
+The zip must contain `app.py` (or an `app/` package) at the root for Python apps, or `app.ts` / `app.js` / `index.ts` for Node.js apps. Each action in the manifest maps to a top-level function of the same name.
 
 ### Run an app
 
@@ -109,6 +115,7 @@ Runs are async. Status transitions: `pending` -> `running` -> `success` | `error
 {
   "name": "App Name",
   "description": "What it does",
+  "runtime": "python",
   "inputs": [
     {"name": "url", "type": "url", "label": "Website URL", "required": true}
   ],
@@ -121,7 +128,7 @@ Runs are async. Status transitions: `pending` -> `running` -> `success` | `error
 }
 ```
 
-v1.0 manifests are internally normalized to a single `run` action.
+v1.0 manifests are internally normalized to a single `run` action. `runtime` defaults to `python` when omitted.
 
 ### v2.0 (multi-action)
 
@@ -129,6 +136,7 @@ v1.0 manifests are internally normalized to a single `run` action.
 {
   "name": "App Name",
   "description": "What it does",
+  "runtime": "python",
   "actions": {
     "generate": {
       "label": "Generate",
@@ -145,13 +153,16 @@ v1.0 manifests are internally normalized to a single `run` action.
   },
   "python_dependencies": ["google-genai>=1.0"],
   "secrets_needed": ["GEMINI_API_KEY"],
+  "knowledge_enabled": true,
   "manifest_version": "2.0"
 }
 ```
 
+Set `"runtime": "node"` and replace `python_dependencies` with `node_dependencies` (an object of `package: version` pairs) for Node.js apps.
+
 ### Input Types
 
-| Type | Renders as | Python receives |
+| Type | Renders as | Code receives |
 |------|-----------|----------------|
 | `text` | Text input | `str` |
 | `textarea` | Multi-line text area | `str` |
@@ -160,7 +171,9 @@ v1.0 manifests are internally normalized to a single `run` action.
 | `enum` | Dropdown (requires `options` array) | `str` |
 | `boolean` | Checkbox | `bool` |
 | `date` | Date picker | `str` (ISO format) |
-| `file` | File upload | `str` (base64 or path) |
+| `file` | File upload | `str` (base64), or parsed JSON / text when `parse_to` is set |
+
+File inputs support `parse_to: "json"` or `parse_to: "text"` to have the server convert uploaded CSV, HTML, PDF, JSON, TXT, or MD files into structured data before your code runs. See [docs/writing-apps.md](docs/writing-apps.md) for details.
 
 ### Output Types
 
@@ -171,10 +184,72 @@ v1.0 manifests are internally normalized to a single `run` action.
 | `markdown` | Rendered Markdown | .md |
 | `html` | Rendered HTML | .html |
 | `table` | Data table | .csv |
-| `image` | Inline image | .png/.jpg |
+| `image` | Inline image | .png / .jpg |
 | `pdf` | PDF viewer | .pdf |
 | `number` | Large formatted number | -- |
 | `file` | Download link | original format |
+
+## Workspaces
+
+Workspaces are isolated environments inside a single Floom instance. Each workspace has its own apps, folders, secrets, documents, OAuth connections, and MCP endpoint. A typical setup might have one workspace per team: Marketing, Engineering, Sales.
+
+- Create: `POST /api/workspaces` with `{"name": "Marketing"}`
+- List: `GET /api/workspaces`
+- Switch (sets a `floom_workspace` cookie used by subsequent API calls): `POST /api/workspaces/:id/switch`
+- Rename / change icon: `PATCH /api/workspaces/:id`
+- Delete: `DELETE /api/workspaces/:id` (apps, folders, secrets, and documents move to the default workspace)
+
+Everything in the dashboard is scoped to the currently active workspace. Secrets with the same name can exist in different workspaces without colliding. The MCP endpoint at `/mcp/:workspaceSlug` is workspace-scoped, so an AI agent wired to Marketing only sees Marketing apps.
+
+The default workspace (`ws_default`, slug `default`) always exists and cannot be deleted.
+
+## Knowledge
+
+Workspace knowledge lets you upload documents that get auto-injected into app runs as context. Good for company docs, brand voice guidelines, product specs, or any reference material that multiple apps should share.
+
+- Upload: `POST /api/documents` (multipart, `file` field). Accepts MD, TXT, HTML, PDF, CSV, and JSON up to 10 MB each.
+- List: `GET /api/documents` -- returns metadata for the active workspace
+- Fetch full text: `GET /api/documents/:id`
+- Delete: `DELETE /api/documents/:id`
+
+The server extracts plain text from each upload at ingest time (HTML stripped, PDF parsed with `pdf-parse`, JSON pretty-printed, CSV kept line-by-line).
+
+To consume knowledge in an app, set `"knowledge_enabled": true` at the top level of the manifest. On every run, Floom injects a `_knowledge` input:
+
+- Python: `def generate(topic: str, _knowledge: dict = None)` -- `_knowledge` is `{filename: raw_text, ...}`
+- Node.js: `export async function generate({ topic, _knowledge }) { ... }` -- same shape
+
+If the workspace has no documents, `_knowledge` is not injected. See [docs/writing-apps.md](docs/writing-apps.md) for a worked example.
+
+## OAuth Connections
+
+Floom ships with pre-configured OAuth providers: Google, Slack, GitHub, Microsoft, and Notion. The admin sets each provider's `client_id` and `client_secret` once; users then connect their own accounts on the Connections page.
+
+**Admin setup (one-time, per provider):**
+
+1. Create an OAuth app on the provider's developer portal.
+2. Set the redirect URI to `{PUBLIC_URL}/api/oauth/callback`.
+3. Configure the provider in Floom: `PATCH /api/oauth/providers/:id` with `{"client_id": "...", "client_secret": "..."}`.
+
+`PUBLIC_URL` must be set correctly in the server env for the callback URI to match. Set it to `https://docker.example.com` in production.
+
+**User flow:**
+
+1. User clicks "Connect Google" on the Connections page.
+2. Floom redirects to the provider's OAuth consent screen.
+3. Provider redirects back to `/api/oauth/callback`; Floom exchanges the code for access + refresh tokens and stores the connection in the active workspace.
+
+**Using tokens in apps:**
+
+Every connected provider is exposed to all apps in that workspace as a `PROVIDER_ACCESS_TOKEN` environment variable (for example `GOOGLE_ACCESS_TOKEN`, `SLACK_ACCESS_TOKEN`, `GITHUB_ACCESS_TOKEN`). Expired tokens are skipped automatically. Per-app explicit secrets always take precedence over injected OAuth tokens with the same name.
+
+## Feedback Loops
+
+Feedback loops let users iteratively refine an app's output without re-running from scratch. Enable by setting `"feedback": true` on an action in the manifest.
+
+After a successful run, the UI shows a **Refine** button. The user types feedback ("make it shorter", "more formal tone", ...). Floom re-runs the same action with two extra inputs injected automatically: `_previous_output` (JSON string of the previous run's outputs) and `_feedback` (the user's text).
+
+Your action reads these and refines. See [docs/writing-apps.md](docs/writing-apps.md) for the Python and Node.js examples.
 
 ## API Reference
 
@@ -186,40 +261,73 @@ v1.0 manifests are internally normalized to a single `run` action.
 | `POST` | `/api/auth/logout` | Clear session cookie |
 | `GET` | `/api/auth/me` | Check auth status (200 or 401) |
 
+### Workspaces
+
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| `GET` | `/api/workspaces` | List workspaces with app counts |
+| `POST` | `/api/workspaces` | Create workspace. Body: `{name, icon?}` |
+| `PATCH` | `/api/workspaces/:id` | Rename or change icon |
+| `DELETE` | `/api/workspaces/:id` | Delete (moves children to default) |
+| `POST` | `/api/workspaces/:id/switch` | Set active workspace cookie |
+
 ### Apps
 
 | Method | Endpoint | Description |
 |--------|----------|-------------|
 | `POST` | `/api/apps` | Deploy new app (JSON or multipart zip) |
-| `GET` | `/api/apps` | List all apps |
+| `GET` | `/api/apps` | List apps in the active workspace |
 | `GET` | `/api/apps/:id` | Get app details + run count |
 | `PATCH` | `/api/apps/:id` | Update metadata (labels, folder, name, description) |
-| `POST` | `/api/apps/:id` | Redeploy with new code (creates new version) |
+| `POST` | `/api/apps/:id` | Redeploy with new code (lands in staging) |
 | `DELETE` | `/api/apps/:id` | Delete app, all versions, and Docker images |
 
 ### Runs
 
 | Method | Endpoint | Description |
 |--------|----------|-------------|
-| `POST` | `/api/apps/:id/run` | Run an action. Body: `{action, inputs, parent_run_id?, feedback?}` |
+| `POST` | `/api/apps/:id/run` | Run an action. Body: `{action, inputs, environment?, parent_run_id?, feedback?}` |
 | `GET` | `/api/apps/:id/runs` | List runs (default limit 50, max 200) |
 | `GET` | `/api/apps/:id/runs/:runId` | Get run result (poll for status) |
 | `GET` | `/api/stream/:id/runs/:runId/stream` | SSE stream of real-time logs |
 
-### Versions
+### Versions and Environments
 
 | Method | Endpoint | Description |
 |--------|----------|-------------|
 | `GET` | `/api/apps/:id/versions` | List all versions |
-| `POST` | `/api/apps/:id/rollback` | Rollback to version N. Body: `{"version": N}` |
+| `POST` | `/api/apps/:id/promote` | Promote the staging version to production |
+| `POST` | `/api/apps/:id/rollback` | Rollback production to version N. Body: `{"version": N}` |
+
+Runs against staging: pass `"environment": "staging"` in the run body. Default is `production`.
 
 ### Secrets
 
 | Method | Endpoint | Description |
 |--------|----------|-------------|
-| `POST` | `/api/secrets` | Store secret. Body: `{name, value, app_id?}` |
-| `GET` | `/api/secrets` | List secret names (values never returned). `?app_id=X` filters. |
+| `POST` | `/api/secrets` | Store secret. Body: `{name, value, app_id?}`. Scoped to active workspace. |
+| `GET` | `/api/secrets` | List secret names for the active workspace (values never returned). `?app_id=X` filters. |
 | `DELETE` | `/api/secrets/:name` | Delete secret. `?app_id=X` for per-app secret. |
+
+### Documents (Knowledge)
+
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| `POST` | `/api/documents` | Upload a document (multipart `file` field). Max 10 MB. |
+| `GET` | `/api/documents` | List documents in the active workspace |
+| `GET` | `/api/documents/:id` | Get a document with full extracted text |
+| `DELETE` | `/api/documents/:id` | Delete a document |
+
+### OAuth
+
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| `GET` | `/api/oauth/providers` | List providers (admin view, shows configured status) |
+| `PATCH` | `/api/oauth/providers/:id` | Configure `client_id` / `client_secret` |
+| `GET` | `/api/oauth/:slug/connect` | Get the provider's authorize URL |
+| `GET` | `/api/oauth/callback` | OAuth2 callback, exchanges code for tokens |
+| `GET` | `/api/oauth/connections` | List connections in the active workspace |
+| `DELETE` | `/api/oauth/connections/:id` | Disconnect an account |
 
 ### Folders
 
@@ -260,7 +368,8 @@ v1.0 manifests are internally normalized to a single `run` action.
 
 | Method | Endpoint | Description |
 |--------|----------|-------------|
-| `*` | `/mcp` | MCP Streamable HTTP endpoint (5 tools: floom_list, floom_get, floom_run, floom_deploy, floom_update) |
+| `*` | `/mcp/:workspaceSlug` | Workspace-scoped MCP Streamable HTTP endpoint (5 tools: `floom_list`, `floom_get`, `floom_run`, `floom_deploy`, `floom_update`) |
+| `*` | `/mcp?workspace=<slug>` | Same, with workspace passed as a query param (for clients that can't include it in the path) |
 
 ### Health
 
@@ -270,7 +379,7 @@ v1.0 manifests are internally normalized to a single `run` action.
 
 ## MCP Integration
 
-Floom Docker exposes an MCP endpoint at `/mcp` with 5 tools: `floom_list`, `floom_get`, `floom_run`, `floom_deploy`, `floom_update`. AI agents can deploy apps, run them, and read results.
+Floom Docker exposes a workspace-scoped MCP endpoint at `/mcp/:workspaceSlug` with 5 tools: `floom_list`, `floom_get`, `floom_run`, `floom_deploy`, `floom_update`. AI agents can deploy apps, run them, and read results in a specific workspace.
 
 ### Claude Desktop
 
@@ -279,8 +388,8 @@ Add to `~/Library/Application Support/Claude/claude_desktop_config.json`:
 ```json
 {
   "mcpServers": {
-    "floom": {
-      "url": "http://localhost:3000/mcp"
+    "floom-marketing": {
+      "url": "https://docker.floom.dev/mcp/marketing"
     }
   }
 }
@@ -293,8 +402,8 @@ Add to `.claude/settings.json`:
 ```json
 {
   "mcpServers": {
-    "floom": {
-      "url": "http://localhost:3000/mcp"
+    "floom-marketing": {
+      "url": "https://docker.floom.dev/mcp/marketing"
     }
   }
 }
@@ -307,12 +416,14 @@ Add to MCP settings:
 ```json
 {
   "mcpServers": {
-    "floom": {
-      "url": "http://localhost:3000/mcp"
+    "floom-marketing": {
+      "url": "https://docker.floom.dev/mcp/marketing"
     }
   }
 }
 ```
+
+Point different AI agents at different workspaces to keep their tool surfaces scoped.
 
 ## Self-Hosting
 
@@ -332,14 +443,14 @@ See [docs/self-hosting.md](docs/self-hosting.md) for a step-by-step guide to dep
   [Docker daemon]
         |
   ┌─────┴─────┐
-  │ App image  │  python:3.12-slim + user code + deps
+  │ App image  │  python:3.12-slim OR node:22-slim + user code + deps
   │ (per app)  │  runs as isolated container with resource limits
   └────────────┘
 ```
 
 - **Server**: Hono on Node.js 20, compiled from TypeScript
 - **Database**: better-sqlite3 with WAL mode, auto-migrating schema
-- **Execution**: Each app is a Docker image built from `python:3.12-slim`. Runs are isolated containers with configurable memory, CPU, timeout, and network limits. Secrets injected as env vars.
+- **Execution**: Each app is a Docker image built from `python:3.12-slim` or `node:22-slim`. Runs are isolated containers with configurable memory, CPU, timeout, and network limits. Secrets and OAuth tokens are injected as env vars.
 - **Frontend**: React + Vite SPA, served as static files by the Hono server
 - **Auth**: Password-based login with HMAC-signed session cookies. Public routes, webhooks, and MCP are exempt from auth.
 
