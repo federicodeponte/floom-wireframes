@@ -11,18 +11,20 @@
   },
   "dependencies": {
     "@hono/node-server": "1.13.7",
+    "@modelcontextprotocol/sdk": "^1.12.0",
     "adm-zip": "0.5.16",
     "better-sqlite3": "11.5.0",
     "dockerode": "4.0.2",
     "hono": "4.6.12",
-    "@modelcontextprotocol/sdk": "^1.12.0",
-    "nanoid": "5.0.9"
+    "nanoid": "5.0.9",
+    "node-cron": "^4.2.1"
   },
   "devDependencies": {
     "@types/adm-zip": "0.5.7",
     "@types/better-sqlite3": "7.6.12",
     "@types/dockerode": "3.3.32",
     "@types/node": "20.17.9",
+    "@types/node-cron": "^3.0.11",
     "tsx": "4.19.2",
     "typescript": "5.7.2",
     "vitest": "2.1.8"
