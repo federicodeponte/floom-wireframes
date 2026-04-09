@@ -6,3 +6,4 @@ const nano = customAlphabet(alphabet, 10);
 
 export const newAppId = () => `app_${nano()}`;
 export const newRunId = () => `run_${nano()}`;
+export const newSecretId = () => `sec_${nano()}`;

@@ -1,16 +1,19 @@
 import { useEffect, useState, useCallback, useMemo } from "react";
 import { api } from "@/lib/api";
-import type { AppSummary, RunRecord } from "@/lib/types";
+import type { AppSummary, RunRecord, SecretSummary } from "@/lib/types";
 import { RunForm } from "@/components/RunForm";
 import { OutputPanel, OutputBlock, type RunViewModel } from "@/components/OutputPanel";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { StatusDot } from "@/components/ui/StatusDot";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
-import { ArrowLeft, Trash2, ChevronDown, ChevronRight, History } from "lucide-react";
+import { ArrowLeft, Trash2, ChevronDown, ChevronRight, History, KeyRound } from "lucide-react";
 
 const HISTORY_TAB = "__history__";
+const SECRETS_TAB = "__secrets__";
 
 // Emerald primary button styling, matches the login page CTA.
 const EMERALD_BUTTON_CLASS =
@@ -201,6 +204,10 @@ export function AppDetail({ appId }: { appId: string }) {
                 {app.manifest.actions[name].label}
               </TabsTrigger>
             ))}
+            <TabsTrigger value={SECRETS_TAB}>
+              <KeyRound className="size-3.5" />
+              Secrets
+            </TabsTrigger>
             <TabsTrigger value={HISTORY_TAB}>
               <History className="size-3.5" />
               History
@@ -268,6 +275,10 @@ export function AppDetail({ appId }: { appId: string }) {
             );
           })}
 
+          <TabsContent value={SECRETS_TAB} className="pt-6">
+            <AppSecrets appId={appId} secretsNeeded={app.manifest.secrets_needed} />
+          </TabsContent>
+
           <TabsContent value={HISTORY_TAB} className="pt-6">
             <div className="mb-5">
               <h2
@@ -284,6 +295,192 @@ export function AppDetail({ appId }: { appId: string }) {
             <HistoryList runs={history} app={app} />
           </TabsContent>
         </Tabs>
+      )}
+    </div>
+  );
+}
+
+function AppSecrets({
+  appId,
+  secretsNeeded,
+}: {
+  appId: string;
+  secretsNeeded: string[];
+}) {
+  const [secrets, setSecrets] = useState<SecretSummary[]>([]);
+  const [name, setName] = useState("");
+  const [value, setValue] = useState("");
+  const [err, setErr] = useState<string | null>(null);
+
+  const load = useCallback(() => {
+    api
+      .listSecrets(appId)
+      .then(setSecrets)
+      .catch((e: Error) => setErr(e.message));
+  }, [appId]);
+
+  useEffect(load, [load]);
+
+  const appSecrets = secrets.filter((s) => s.app_id === appId);
+  const globalSecrets = secrets.filter((s) => s.app_id === null);
+
+  // Names that have per-app overrides.
+  const appSecretNames = new Set(appSecrets.map((s) => s.name));
+
+  // Secrets the manifest needs but are not provided by either scope.
+  const allProvidedNames = new Set(secrets.map((s) => s.name));
+  const missingSecrets = secretsNeeded.filter((n) => !allProvidedNames.has(n));
+
+  async function handleSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    setErr(null);
+    try {
+      await api.setSecret(name.trim(), value, appId);
+      setName("");
+      setValue("");
+      load();
+    } catch (e) {
+      setErr((e as Error).message);
+    }
+  }
+
+  async function handleDelete(s: SecretSummary) {
+    if (!confirm(`Delete per-app secret ${s.name}?`)) return;
+    try {
+      await api.deleteSecret(s.name, appId);
+      load();
+    } catch (e) {
+      setErr((e as Error).message);
+    }
+  }
+
+  return (
+    <div className="space-y-6 max-w-2xl">
+      <div className="mb-5">
+        <h2
+          className="text-xl font-semibold tracking-tight"
+          style={{ color: "#161512" }}
+        >
+          Secrets
+        </h2>
+        <p className="text-sm text-muted-foreground mt-1">
+          Per-app secrets override global secrets with the same name at runtime.
+        </p>
+      </div>
+
+      {missingSecrets.length > 0 && (
+        <div className="rounded-lg border border-amber-500/30 bg-amber-50/50 dark:bg-amber-950/20 p-3">
+          <p className="text-xs font-medium text-amber-700 dark:text-amber-400 mb-1">
+            Missing secrets declared by manifest:
+          </p>
+          <div className="flex flex-wrap gap-1.5">
+            {missingSecrets.map((n) => (
+              <Badge
+                key={n}
+                variant="outline"
+                className="text-[10px] border-amber-500/40 text-amber-700 dark:text-amber-400"
+              >
+                {n}
+              </Badge>
+            ))}
+          </div>
+        </div>
+      )}
+
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-sm">Add per-app secret</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <form onSubmit={handleSubmit} className="space-y-3">
+            <div className="space-y-1.5">
+              <Label>Name (UPPER_SNAKE_CASE)</Label>
+              <Input
+                value={name}
+                onChange={(e) => setName(e.target.value.toUpperCase())}
+                placeholder="GEMINI_API_KEY"
+                required
+              />
+            </div>
+            <div className="space-y-1.5">
+              <Label>Value</Label>
+              <Input
+                type="password"
+                value={value}
+                onChange={(e) => setValue(e.target.value)}
+                placeholder="sk-..."
+                required
+              />
+            </div>
+            {err && <p className="text-xs text-destructive">{err}</p>}
+            <Button type="submit" disabled={!name || !value}>
+              Save
+            </Button>
+          </form>
+        </CardContent>
+      </Card>
+
+      {appSecrets.length > 0 && (
+        <div>
+          <h3 className="text-sm font-medium mb-2">
+            Per-app ({appSecrets.length})
+          </h3>
+          <div className="rounded-lg border border-border bg-card">
+            {appSecrets.map((s) => (
+              <div
+                key={s.id}
+                className="flex items-center justify-between px-3 py-2 border-b border-border last:border-b-0"
+              >
+                <div>
+                  <p className="font-mono text-xs">{s.name}</p>
+                  <p className="text-[10px] text-muted-foreground">
+                    added {new Date(s.created_at).toLocaleString()}
+                  </p>
+                </div>
+                <Button
+                  variant="ghost"
+                  size="icon-sm"
+                  onClick={() => handleDelete(s)}
+                >
+                  <Trash2 className="size-3" />
+                </Button>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {globalSecrets.length > 0 && (
+        <div>
+          <h3 className="text-sm font-medium mb-2">
+            Inherited from global ({globalSecrets.length})
+          </h3>
+          <div className="rounded-lg border border-border bg-card opacity-60">
+            {globalSecrets.map((s) => (
+              <div
+                key={s.id}
+                className="flex items-center justify-between px-3 py-2 border-b border-border last:border-b-0"
+              >
+                <div className="flex items-center gap-2">
+                  <div>
+                    <p className="font-mono text-xs">{s.name}</p>
+                    <p className="text-[10px] text-muted-foreground">
+                      added {new Date(s.created_at).toLocaleString()}
+                    </p>
+                  </div>
+                  <Badge variant="outline" className="text-[10px]">
+                    Global
+                  </Badge>
+                  {appSecretNames.has(s.name) && (
+                    <Badge variant="secondary" className="text-[10px]">
+                      Overridden
+                    </Badge>
+                  )}
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
       )}
     </div>
   );

@@ -1,6 +1,7 @@
 import Database from 'better-sqlite3';
 import { mkdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
+import { newSecretId } from './lib/ids.js';
 
 export const DATA_DIR = process.env.DATA_DIR || './data';
 export const APPS_DIR = join(DATA_DIR, 'apps');
@@ -43,10 +44,56 @@ db.exec(`
 
   CREATE INDEX IF NOT EXISTS idx_runs_app_id ON runs(app_id);
   CREATE INDEX IF NOT EXISTS idx_runs_started_at ON runs(started_at DESC);
-
-  CREATE TABLE IF NOT EXISTS secrets (
-    name TEXT PRIMARY KEY,
-    value TEXT NOT NULL,
-    created_at TEXT NOT NULL DEFAULT (datetime('now'))
-  );
 `);
+
+// ---------- secrets table migration ----------
+// Old schema: (name TEXT PRIMARY KEY, value TEXT, created_at TEXT)
+// New schema: (id TEXT PRIMARY KEY, name TEXT, value TEXT, app_id TEXT, created_at TEXT)
+// Detect old schema by checking if 'app_id' column exists.
+const secretsCols = db
+  .prepare("PRAGMA table_info(secrets)")
+  .all() as { name: string }[];
+const hasAppId = secretsCols.some((c) => c.name === 'app_id');
+
+if (secretsCols.length === 0) {
+  // Table doesn't exist yet -- create with new schema.
+  db.exec(`
+    CREATE TABLE secrets (
+      id TEXT PRIMARY KEY,
+      name TEXT NOT NULL,
+      value TEXT NOT NULL,
+      app_id TEXT,
+      created_at TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+    CREATE UNIQUE INDEX idx_secrets_unique ON secrets(name, COALESCE(app_id, '__global__'));
+  `);
+} else if (!hasAppId) {
+  // Migrate from old schema to new schema.
+  const oldRows = db.prepare('SELECT name, value, created_at FROM secrets').all() as {
+    name: string;
+    value: string;
+    created_at: string;
+  }[];
+  db.exec('DROP TABLE secrets');
+  db.exec(`
+    CREATE TABLE secrets (
+      id TEXT PRIMARY KEY,
+      name TEXT NOT NULL,
+      value TEXT NOT NULL,
+      app_id TEXT,
+      created_at TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+    CREATE UNIQUE INDEX idx_secrets_unique ON secrets(name, COALESCE(app_id, '__global__'));
+  `);
+  const insert = db.prepare(
+    'INSERT INTO secrets (id, name, value, app_id, created_at) VALUES (?, ?, ?, NULL, ?)',
+  );
+  for (const row of oldRows) {
+    insert.run(newSecretId(), row.name, row.value, row.created_at);
+  }
+} else {
+  // New schema already in place. Ensure the unique index exists.
+  db.exec(
+    'CREATE UNIQUE INDEX IF NOT EXISTS idx_secrets_unique ON secrets(name, COALESCE(app_id, \'__global__\'))',
+  );
+}

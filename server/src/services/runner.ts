@@ -110,15 +110,24 @@ export function dispatchRun(
   inputs: Record<string, unknown>,
 ): void {
   // Load secrets fresh at dispatch time.
-  const secretRows = db.prepare('SELECT name, value FROM secrets').all() as {
+  // 1. Global secrets (app_id IS NULL)
+  const globalRows = db.prepare('SELECT name, value FROM secrets WHERE app_id IS NULL').all() as {
     name: string;
     value: string;
   }[];
-  const allSecrets = Object.fromEntries(secretRows.map((r) => [r.name, r.value]));
+  // 2. Per-app secrets (app_id = this app)
+  const appRows = db.prepare('SELECT name, value FROM secrets WHERE app_id = ?').all(app.id) as {
+    name: string;
+    value: string;
+  }[];
+  // Merge: start with globals, per-app overrides same name.
+  const mergedSecrets: Record<string, string> = {};
+  for (const row of globalRows) mergedSecrets[row.name] = row.value;
+  for (const row of appRows) mergedSecrets[row.name] = row.value;
   // Only inject secrets the manifest asks for.
   const secrets: Record<string, string> = {};
   for (const name of manifest.secrets_needed || []) {
-    if (allSecrets[name]) secrets[name] = allSecrets[name];
+    if (mergedSecrets[name]) secrets[name] = mergedSecrets[name];
   }
 
   updateRun(runId, { status: 'running' });

@@ -52,4 +52,9 @@ export type RunRecord = {
   finished_at: string | null;
 };
 
-export type SecretSummary = { name: string; created_at: string };
+export type SecretSummary = {
+  id: string;
+  name: string;
+  app_id: string | null;
+  created_at: string;
+};

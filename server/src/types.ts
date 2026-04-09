@@ -122,7 +122,9 @@ export interface RunRecord {
 }
 
 export interface SecretRecord {
+  id: string;
   name: string;
   value: string;
+  app_id: string | null; // NULL = global, else references apps(id)
   created_at: string;
 }

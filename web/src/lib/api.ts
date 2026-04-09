@@ -103,14 +103,18 @@ export const api = {
     ),
 
   // secrets
-  listSecrets: () => req<SecretSummary[]>("/secrets"),
-  setSecret: (name: string, value: string) =>
-    req<{ name: string; ok: true }>("/secrets", {
+  listSecrets: (appId?: string) =>
+    req<SecretSummary[]>(
+      appId ? `/secrets?app_id=${encodeURIComponent(appId)}` : "/secrets",
+    ),
+  setSecret: (name: string, value: string, appId?: string | null) =>
+    req<{ name: string; app_id: string | null; ok: true }>("/secrets", {
       method: "POST",
-      body: JSON.stringify({ name, value }),
+      body: JSON.stringify({ name, value, app_id: appId ?? null }),
     }),
-  deleteSecret: (name: string) =>
-    req<{ ok: true }>(`/secrets/${encodeURIComponent(name)}`, {
-      method: "DELETE",
-    }),
+  deleteSecret: (name: string, appId?: string | null) =>
+    req<{ ok: true }>(
+      `/secrets/${encodeURIComponent(name)}${appId ? `?app_id=${encodeURIComponent(appId)}` : ""}`,
+      { method: "DELETE" },
+    ),
 };
