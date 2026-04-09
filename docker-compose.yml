@@ -1,0 +1,27 @@
+services:
+  floom:
+    build: .
+    image: floomhq/floom-docker:latest
+    container_name: floom-docker
+    restart: unless-stopped
+    # HOST_BIND controls which host interface publishes the port.
+    # Default 127.0.0.1 so the server is only reachable from localhost.
+    # Set HOST_BIND=0.0.0.0 to expose it externally (do so only if you trust the network).
+    ports:
+      - "${HOST_BIND:-127.0.0.1}:3000:3000"
+    environment:
+      # Inside the container, bind to all interfaces so the published port works.
+      - BIND_HOST=0.0.0.0
+      - PORT=3000
+      - DATA_DIR=/data
+      - RUNNER_MEMORY=${RUNNER_MEMORY:-512m}
+      - RUNNER_CPUS=${RUNNER_CPUS:-1}
+      - RUNNER_TIMEOUT=${RUNNER_TIMEOUT:-300000}
+      - RUNNER_NETWORK=${RUNNER_NETWORK:-bridge}
+      - BUILD_TIMEOUT=${BUILD_TIMEOUT:-600000}
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - floom-data:/data
+
+volumes:
+  floom-data:

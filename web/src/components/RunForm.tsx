@@ -1,0 +1,390 @@
+import { useState, useRef } from "react";
+import { Play, Loader2, X } from "lucide-react";
+import { cn } from "@/lib/utils";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { Label } from "@/components/ui/label";
+import { Button } from "@/components/ui/button";
+import {
+  Select,
+  SelectTrigger,
+  SelectValue,
+  SelectContent,
+  SelectItem,
+} from "@/components/ui/select";
+import { Switch } from "@/components/ui/switch";
+
+export type ManifestInput = {
+  name: string;
+  label: string;
+  type: "text" | "textarea" | "url" | "file" | "number" | "enum" | "boolean" | "date";
+  description?: string;
+  required?: boolean;
+  default?: unknown;
+  options?: string[];
+  accept?: string;
+  min?: number;
+  max?: number;
+  placeholder?: string;
+};
+
+// Auto-generated form for a single action's inputs. Unlike the cloud Floom
+// version, this one is self-contained: file inputs are base64-encoded in the
+// browser and shipped as part of the values payload (no separate upload).
+export function RunForm({
+  inputs,
+  onSubmit,
+  isRunning = false,
+  submitLabel = "Run Now",
+}: {
+  inputs: ManifestInput[];
+  onSubmit: (values: Record<string, unknown>) => void | Promise<void>;
+  isRunning?: boolean;
+  submitLabel?: string;
+}) {
+  const [values, setValues] = useState<Record<string, unknown>>(() => {
+    const initial: Record<string, unknown> = {};
+    for (const input of inputs) {
+      if (input.type === "boolean") {
+        initial[input.name] = (input.default as boolean) ?? false;
+      }
+      if (input.default !== undefined && input.type !== "boolean") {
+        initial[input.name] = input.default;
+      }
+    }
+    return initial;
+  });
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  const [running, setRunning] = useState(false);
+  const [fileStates, setFileStates] = useState<
+    Record<string, "idle" | "reading" | "ready" | "error">
+  >({});
+  const [fileNames, setFileNames] = useState<Record<string, string>>({});
+
+  function validate(): boolean {
+    const newErrors: Record<string, string> = {};
+    for (const input of inputs) {
+      const value = values[input.name];
+      const isRequired = input.required !== false;
+      if (isRequired && input.type !== "boolean") {
+        if (value === undefined || value === null || value === "") {
+          newErrors[input.name] = "Required";
+        }
+      }
+      if (input.type === "url" && value) {
+        try {
+          new URL(value as string);
+        } catch {
+          newErrors[input.name] = "Must be a valid URL";
+        }
+      }
+    }
+    setErrors(newErrors);
+    return Object.keys(newErrors).length === 0;
+  }
+
+  async function handleSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    if (!validate()) return;
+    setRunning(true);
+    try {
+      await onSubmit(values);
+    } finally {
+      setRunning(false);
+    }
+  }
+
+  async function handleFileRead(input: ManifestInput, file: File) {
+    setFileStates((p) => ({ ...p, [input.name]: "reading" }));
+    setFileNames((p) => ({ ...p, [input.name]: file.name }));
+    try {
+      const buffer = await file.arrayBuffer();
+      // Convert to base64 in manageable chunks to avoid call stack overflow.
+      const bytes = new Uint8Array(buffer);
+      let binary = "";
+      const chunk = 0x8000;
+      for (let i = 0; i < bytes.length; i += chunk) {
+        binary += String.fromCharCode.apply(
+          null,
+          Array.from(bytes.subarray(i, i + chunk)),
+        );
+      }
+      const base64 = btoa(binary);
+      setValues((p) => ({
+        ...p,
+        [input.name]: {
+          filename: file.name,
+          content_type: file.type || "application/octet-stream",
+          base64,
+        },
+      }));
+      setFileStates((p) => ({ ...p, [input.name]: "ready" }));
+    } catch {
+      setFileStates((p) => ({ ...p, [input.name]: "error" }));
+    }
+  }
+
+  if (inputs.length === 0) {
+    return (
+      <div className="p-6 flex flex-col items-center justify-center min-h-[160px] text-muted-foreground">
+        <p className="text-sm">No inputs required.</p>
+        <Button
+          onClick={() => onSubmit({})}
+          disabled={running || isRunning}
+          className="mt-4"
+        >
+          {running || isRunning ? (
+            <Loader2 className="size-4 animate-spin" />
+          ) : (
+            <Play className="size-4" />
+          )}
+          {running || isRunning ? "Running..." : submitLabel}
+        </Button>
+      </div>
+    );
+  }
+
+  return (
+    <form onSubmit={handleSubmit} className="p-4 space-y-4">
+      {inputs.map((input) => (
+        <div key={input.name} className="space-y-1.5">
+          <Label>
+            {input.label}
+            {input.required !== false && (
+              <span className="text-destructive ml-1">*</span>
+            )}
+          </Label>
+          {input.description && (
+            <p className="text-xs text-muted-foreground">{input.description}</p>
+          )}
+
+          {input.type === "text" && (
+            <Input
+              type="text"
+              value={(values[input.name] as string) ?? ""}
+              placeholder={input.placeholder}
+              onChange={(e) =>
+                setValues((p) => ({ ...p, [input.name]: e.target.value }))
+              }
+              aria-invalid={!!errors[input.name]}
+            />
+          )}
+
+          {input.type === "textarea" && (
+            <div className="relative">
+              <Textarea
+                value={(values[input.name] as string) ?? ""}
+                placeholder={input.placeholder}
+                onChange={(e) =>
+                  setValues((p) => ({ ...p, [input.name]: e.target.value }))
+                }
+                rows={4}
+                maxLength={10000}
+                aria-invalid={!!errors[input.name]}
+                className="resize-y min-h-[96px] max-h-[288px]"
+              />
+              <span className="absolute bottom-2 right-2 text-xs text-muted-foreground pointer-events-none">
+                {((values[input.name] as string) ?? "").length} / 10,000
+              </span>
+            </div>
+          )}
+
+          {input.type === "url" && (
+            <Input
+              type="url"
+              value={(values[input.name] as string) ?? ""}
+              onChange={(e) =>
+                setValues((p) => ({ ...p, [input.name]: e.target.value }))
+              }
+              placeholder="https://"
+              aria-invalid={!!errors[input.name]}
+            />
+          )}
+
+          {input.type === "number" && (
+            <Input
+              type="number"
+              value={
+                (values[input.name] as number) ??
+                (input.default as number) ??
+                ""
+              }
+              onChange={(e) =>
+                setValues((p) => ({
+                  ...p,
+                  [input.name]:
+                    e.target.value === "" ? undefined : parseFloat(e.target.value),
+                }))
+              }
+              step="any"
+              min={input.min}
+              max={input.max}
+              aria-invalid={!!errors[input.name]}
+              className="w-32"
+            />
+          )}
+
+          {input.type === "enum" && (
+            <Select
+              value={
+                (values[input.name] as string) ??
+                (input.default as string) ??
+                ""
+              }
+              onValueChange={(val) =>
+                setValues((p) => ({ ...p, [input.name]: val }))
+              }
+            >
+              <SelectTrigger
+                aria-invalid={!!errors[input.name]}
+                className="w-full"
+              >
+                <SelectValue placeholder="Select..." />
+              </SelectTrigger>
+              <SelectContent>
+                {input.options?.map((opt) => (
+                  <SelectItem key={opt} value={opt}>
+                    {opt}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          )}
+
+          {input.type === "boolean" && (
+            <Switch
+              checked={
+                (values[input.name] as boolean) ??
+                (input.default as boolean) ??
+                false
+              }
+              onCheckedChange={(checked) =>
+                setValues((p) => ({ ...p, [input.name]: checked }))
+              }
+            />
+          )}
+
+          {input.type === "date" && (
+            <Input
+              type="date"
+              value={
+                (values[input.name] as string) ??
+                (input.default as string) ??
+                ""
+              }
+              onChange={(e) =>
+                setValues((p) => ({ ...p, [input.name]: e.target.value }))
+              }
+              className="w-48"
+            />
+          )}
+
+          {input.type === "file" && (
+            <FileDropzone
+              input={input}
+              state={fileStates[input.name] ?? "idle"}
+              fileName={fileNames[input.name]}
+              onFile={(file) => handleFileRead(input, file)}
+              onClear={() => {
+                setValues((p) => ({ ...p, [input.name]: undefined }));
+                setFileStates((p) => ({ ...p, [input.name]: "idle" }));
+                setFileNames((p) => ({ ...p, [input.name]: "" }));
+              }}
+            />
+          )}
+
+          {errors[input.name] && (
+            <p className="text-xs text-destructive">{errors[input.name]}</p>
+          )}
+        </div>
+      ))}
+
+      <Button type="submit" disabled={running || isRunning} className="w-full">
+        {running || isRunning ? (
+          <Loader2 className="size-4 animate-spin" />
+        ) : (
+          <Play className="size-4" />
+        )}
+        {running || isRunning ? "Running..." : submitLabel}
+      </Button>
+    </form>
+  );
+}
+
+function FileDropzone({
+  input,
+  state,
+  fileName,
+  onFile,
+  onClear,
+}: {
+  input: ManifestInput;
+  state: "idle" | "reading" | "ready" | "error";
+  fileName?: string;
+  onFile: (file: File) => void;
+  onClear: () => void;
+}) {
+  const ref = useRef<HTMLInputElement>(null);
+
+  return (
+    <div
+      className={cn(
+        "rounded-lg border-2 border-dashed p-4 text-center cursor-pointer transition-colors",
+        state === "idle" && "border-border hover:border-ring",
+        state === "ready" && "border-emerald-400 bg-emerald-50 dark:bg-emerald-950/20",
+        state === "error" && "border-destructive bg-destructive/5",
+        state === "reading" && "border-ring bg-ring/5",
+      )}
+      onClick={() => state === "idle" && ref.current?.click()}
+      onDrop={(e) => {
+        e.preventDefault();
+        const file = e.dataTransfer.files[0];
+        if (file) onFile(file);
+      }}
+      onDragOver={(e) => e.preventDefault()}
+    >
+      <input
+        ref={ref}
+        type="file"
+        className="hidden"
+        accept={input.accept}
+        onChange={(e) => {
+          const file = e.target.files?.[0];
+          if (file) onFile(file);
+        }}
+      />
+      {state === "idle" && (
+        <p className="text-sm text-muted-foreground">
+          Drop file here or click to upload
+          {input.accept && (
+            <span className="block text-xs mt-1 text-muted-foreground/60">
+              Accepts: {input.accept}
+            </span>
+          )}
+        </p>
+      )}
+      {state === "reading" && (
+        <p className="text-sm text-primary">Reading file...</p>
+      )}
+      {state === "ready" && (
+        <div className="flex items-center justify-center gap-2 text-sm text-emerald-700 dark:text-emerald-400">
+          <span>{fileName} ready</span>
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon-xs"
+            onClick={(e) => {
+              e.stopPropagation();
+              onClear();
+            }}
+          >
+            <X className="size-3" />
+          </Button>
+        </div>
+      )}
+      {state === "error" && (
+        <p className="text-sm text-destructive">Read failed, try again</p>
+      )}
+    </div>
+  );
+}

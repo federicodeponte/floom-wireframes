@@ -1,0 +1,55 @@
+// Types that mirror the server's wire format. Kept in sync by hand for v0.
+
+import type { ManifestInput } from "@/components/RunForm";
+import type {
+  RunStatus,
+  ErrorType,
+  ManifestOutput,
+} from "@/components/OutputPanel";
+
+export type { ManifestInput, ManifestOutput, RunStatus, ErrorType };
+
+export type ActionSpec = {
+  label: string;
+  description?: string;
+  inputs: ManifestInput[];
+  outputs: ManifestOutput[];
+};
+
+export type NormalizedManifest = {
+  name: string;
+  description: string;
+  actions: Record<string, ActionSpec>;
+  python_dependencies: string[];
+  secrets_needed: string[];
+  manifest_version: "1.0" | "2.0";
+};
+
+export type AppSummary = {
+  id: string;
+  name: string;
+  description: string;
+  manifest: NormalizedManifest;
+  status: "active" | "deploying" | "failed";
+  docker_image: string | null;
+  created_at: string;
+  updated_at: string;
+  run_count?: number;
+};
+
+export type RunRecord = {
+  id: string;
+  app_id: string;
+  action: string;
+  inputs: Record<string, unknown> | null;
+  outputs: Record<string, unknown> | null;
+  logs: string;
+  status: RunStatus;
+  error: string | null;
+  error_type: ErrorType;
+  duration_ms: number | null;
+  started_at: string;
+  finished_at: string | null;
+};
+
+export type SecretSummary = { name: string; created_at: string };

@@ -1,0 +1,126 @@
+// Shared types for manifests, apps, and runs.
+// The normalized shape is v2.0 (multi-action). v1.0 manifests are normalized
+// on the way in so the rest of the server only deals with one shape.
+
+export type InputType =
+  | 'text'
+  | 'textarea'
+  | 'url'
+  | 'number'
+  | 'enum'
+  | 'boolean'
+  | 'date'
+  | 'file';
+
+export type OutputType =
+  | 'text'
+  | 'json'
+  | 'table'
+  | 'number'
+  | 'html'
+  | 'pdf'
+  | 'image';
+
+export interface InputSpec {
+  name: string;
+  type: InputType;
+  label: string;
+  required?: boolean;
+  default?: unknown;
+  options?: string[]; // for enum
+  placeholder?: string;
+  description?: string;
+}
+
+export interface OutputSpec {
+  name: string;
+  type: OutputType;
+  label: string;
+  description?: string;
+}
+
+export interface ActionSpec {
+  label: string;
+  description?: string;
+  inputs: InputSpec[];
+  outputs: OutputSpec[];
+}
+
+// v1.0 manifest (single-action, flat inputs/outputs)
+export interface ManifestV1 {
+  name: string;
+  description: string;
+  inputs: InputSpec[];
+  outputs: OutputSpec[];
+  python_dependencies?: string[];
+  secrets_needed?: string[];
+  manifest_version: '1.0';
+}
+
+// v2.0 manifest (multi-action)
+export interface ManifestV2 {
+  name: string;
+  description: string;
+  actions: Record<string, ActionSpec>;
+  python_dependencies?: string[];
+  secrets_needed?: string[];
+  manifest_version: '2.0';
+}
+
+export type Manifest = ManifestV1 | ManifestV2;
+
+// Internal normalized shape -- always v2 plus metadata about which format
+// the user originally sent. `originalVersion` is used so single-action v1.0
+// apps still run with `action = "run"` as the default.
+export interface NormalizedManifest {
+  name: string;
+  description: string;
+  actions: Record<string, ActionSpec>;
+  python_dependencies: string[];
+  secrets_needed: string[];
+  manifest_version: '1.0' | '2.0';
+}
+
+export interface AppRecord {
+  id: string;
+  name: string;
+  description: string;
+  manifest: string; // JSON-stringified NormalizedManifest
+  status: 'active' | 'deploying' | 'failed';
+  docker_image: string | null;
+  code_path: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export type RunStatus = 'pending' | 'running' | 'success' | 'error' | 'timeout';
+
+export type ErrorType =
+  | 'timeout'
+  | 'syntax_error'
+  | 'runtime_error'
+  | 'missing_secret'
+  | 'oom'
+  | 'invalid_action'
+  | 'build_error';
+
+export interface RunRecord {
+  id: string;
+  app_id: string;
+  action: string;
+  inputs: string | null; // JSON string
+  outputs: string | null; // JSON string
+  logs: string;
+  status: RunStatus;
+  error: string | null;
+  error_type: ErrorType | null;
+  duration_ms: number | null;
+  started_at: string;
+  finished_at: string | null;
+}
+
+export interface SecretRecord {
+  name: string;
+  value: string;
+  created_at: string;
+}

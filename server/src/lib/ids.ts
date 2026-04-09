@@ -1,0 +1,8 @@
+import { customAlphabet } from 'nanoid';
+
+// URL-friendly alphabet, no look-alikes.
+const alphabet = '23456789abcdefghjkmnpqrstuvwxyz';
+const nano = customAlphabet(alphabet, 10);
+
+export const newAppId = () => `app_${nano()}`;
+export const newRunId = () => `run_${nano()}`;
