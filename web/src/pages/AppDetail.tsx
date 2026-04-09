@@ -272,6 +272,7 @@ export function AppDetail({ appId }: { appId: string }) {
                       <OutputPanel
                         run={currentRun ? toViewModel(currentRun) : null}
                         outputSchema={action.outputs}
+                        appId={appId}
                       />
                     </CardContent>
                   </Card>

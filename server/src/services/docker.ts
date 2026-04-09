@@ -142,6 +142,7 @@ export async function runAppContainer(opts: {
   memory?: string;
   cpus?: number;
   network?: string;
+  onOutput?: (chunk: string, stream: 'stdout' | 'stderr') => void;
 }): Promise<RunResult> {
   const timeoutMs = opts.timeoutMs ?? RUNNER_TIMEOUT;
   const memoryBytes = parseMemory(opts.memory ?? RUNNER_MEMORY);
@@ -176,8 +177,16 @@ export async function runAppContainer(opts: {
   const stderrStream = new PassThrough();
   const stdoutChunks: Buffer[] = [];
   const stderrChunks: Buffer[] = [];
-  stdoutStream.on('data', (c) => stdoutChunks.push(Buffer.from(c)));
-  stderrStream.on('data', (c) => stderrChunks.push(Buffer.from(c)));
+  stdoutStream.on('data', (c) => {
+    const buf = Buffer.from(c);
+    stdoutChunks.push(buf);
+    if (opts.onOutput) opts.onOutput(buf.toString('utf8'), 'stdout');
+  });
+  stderrStream.on('data', (c) => {
+    const buf = Buffer.from(c);
+    stderrChunks.push(buf);
+    if (opts.onOutput) opts.onOutput(buf.toString('utf8'), 'stderr');
+  });
 
   const attachStream = await container.attach({
     stream: true,

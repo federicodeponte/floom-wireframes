@@ -8,6 +8,7 @@ import { healthRouter } from './routes/health.js';
 import { mcpRouter } from './routes/mcp.js';
 import { appsRouter } from './routes/apps.js';
 import { secretsRouter } from './routes/secrets.js';
+import { streamRouter } from './routes/stream.js';
 import { authRouter } from './routes/auth.js';
 import { publicRouter } from './routes/public.js';
 import {
@@ -77,6 +78,7 @@ app.use('/api/*', async (c, next) => {
 
 app.route('/api/apps', appsRouter);
 app.route('/api/secrets', secretsRouter);
+app.route('/api/stream', streamRouter);
 
 // ----- static web serving -----
 // In dev: ../web/dist ; in prod (dist/index.js): ../../web/dist

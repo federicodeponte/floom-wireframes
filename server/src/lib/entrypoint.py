@@ -53,6 +53,7 @@ def main() -> int:
     inputs = config.get("inputs") or {}
 
     # Import the user's module.
+    print("Importing app module...", flush=True)
     try:
         import app  # noqa: F401  -- user module
     except SyntaxError as exc:
@@ -91,6 +92,7 @@ def main() -> int:
         return 1
 
     # Run the action.
+    print(f"Running action '{action}'...", flush=True)
     try:
         result = func(**inputs)
     except KeyError as exc:

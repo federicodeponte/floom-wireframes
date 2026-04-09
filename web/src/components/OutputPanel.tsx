@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect, useMemo, useRef } from "react";
 import {
   Download,
   Clock,
@@ -137,9 +137,11 @@ function PrintButton({ label, onClick }: { label: string; onClick: () => void })
 export function OutputPanel({
   run,
   outputSchema = [],
+  appId,
 }: {
   run: RunViewModel | null;
   outputSchema?: ManifestOutput[];
+  appId?: string;
 }) {
   const [elapsed, setElapsed] = useState(0);
 
@@ -174,8 +176,8 @@ export function OutputPanel({
 
   if (run.status === "pending" || run.status === "running") {
     return (
-      <div className="flex flex-col items-center justify-center min-h-[260px] p-8">
-        <div className="space-y-3 text-center">
+      <div className="flex flex-col min-h-[260px] p-8">
+        <div className="space-y-3 text-center flex flex-col items-center">
           <StatusDot status="running" size="sm" />
           <p className="text-sm text-foreground font-medium">
             {run.status === "pending" ? "Queued..." : "Running..."}
@@ -183,12 +185,16 @@ export function OutputPanel({
           {run.status === "running" && (
             <p className="text-xs text-muted-foreground">{elapsed}s elapsed</p>
           )}
-          <div className="mt-4 space-y-2 w-48">
+        </div>
+        {run.status === "running" && appId ? (
+          <StreamingLogs appId={appId} runId={run.id} />
+        ) : (
+          <div className="mt-4 space-y-2 w-48 mx-auto">
             <Skeleton className="h-3 w-full" />
             <Skeleton className="h-3 w-3/4" />
             <Skeleton className="h-3 w-1/2" />
           </div>
-        </div>
+        )}
       </div>
     );
   }
@@ -213,6 +219,61 @@ export function OutputPanel({
   }
 
   return <SuccessOutput run={run} outputSchema={outputSchema} />;
+}
+
+function StreamingLogs({ appId, runId }: { appId: string; runId: string }) {
+  const [lines, setLines] = useState<
+    Array<{ line: string; stream: string; timestamp: number }>
+  >([]);
+  const scrollRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const es = new EventSource(
+      `/api/stream/${encodeURIComponent(appId)}/runs/${encodeURIComponent(runId)}/stream`,
+    );
+
+    es.addEventListener("log", (e) => {
+      const entry = JSON.parse(e.data);
+      setLines((prev) => [...prev, entry]);
+    });
+
+    es.addEventListener("done", () => {
+      es.close();
+    });
+
+    es.onerror = () => {
+      es.close();
+    };
+
+    return () => es.close();
+  }, [appId, runId]);
+
+  // Auto-scroll to bottom
+  useEffect(() => {
+    scrollRef.current?.scrollTo(0, scrollRef.current.scrollHeight);
+  }, [lines]);
+
+  if (lines.length === 0) return null;
+
+  return (
+    <div
+      ref={scrollRef}
+      className="mt-4 max-h-[300px] overflow-y-auto bg-muted rounded-lg p-3 font-mono text-xs"
+    >
+      {lines.map((l, i) => (
+        <div
+          key={i}
+          className={
+            l.stream === "stderr"
+              ? "text-amber-600"
+              : "text-muted-foreground"
+          }
+        >
+          {l.line}
+        </div>
+      ))}
+    </div>
+  );
 }
 
 function ErrorOutput({ run }: { run: RunViewModel }) {

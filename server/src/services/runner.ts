@@ -1,5 +1,6 @@
 import { db } from '../db.js';
 import { runAppContainer } from './docker.js';
+import { getOrCreateStream, finishStream } from '../lib/log-stream.js';
 import type { AppRecord, ErrorType, NormalizedManifest, RunRecord, RunStatus } from '../types.js';
 
 interface UpdateRunArgs {
@@ -149,6 +150,8 @@ async function runActionWorker(opts: {
   inputs: Record<string, unknown>;
   secrets: Record<string, string>;
 }): Promise<void> {
+  const logStream = getOrCreateStream(opts.runId);
+
   try {
     const result = await runAppContainer({
       appId: opts.appId,
@@ -156,6 +159,13 @@ async function runActionWorker(opts: {
       action: opts.action,
       inputs: opts.inputs,
       secrets: opts.secrets,
+      onOutput: (chunk, stream) => {
+        // Split into lines so each SSE event is one line
+        const lines = chunk.split('\n');
+        for (const line of lines) {
+          if (line) logStream.append(line, stream);
+        }
+      },
     });
 
     const parsed = parseEntrypointOutput(result.stdout);
@@ -229,6 +239,8 @@ async function runActionWorker(opts: {
       logs: e.stack || '',
       finished: true,
     });
+  } finally {
+    finishStream(opts.runId);
   }
 }
 
