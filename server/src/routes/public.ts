@@ -1,6 +1,7 @@
 import { Hono } from 'hono';
 import { db } from '../db.js';
 import { newRunId } from '../lib/ids.js';
+import { getStream } from '../lib/log-stream.js';
 import { ManifestError, validateInputs } from '../services/manifest.js';
 import { dispatchRun, getRun } from '../services/runner.js';
 import type { AppRecord, NormalizedManifest, RunRecord } from '../types.js';
@@ -165,4 +166,93 @@ publicRouter.get('/:slug/runs/:runId', (c) => {
   }
 
   return c.json(rowToRun(row));
+});
+
+// GET /api/public/:slug/runs/:runId/stream -- SSE stream for public (published) runs
+publicRouter.get('/:slug/runs/:runId/stream', (c) => {
+  const slug = c.req.param('slug');
+  const runId = c.req.param('runId');
+
+  // Verify the app is public
+  const app = db
+    .prepare('SELECT id FROM apps WHERE published_slug = ? AND public_access = 1')
+    .get(slug) as { id: string } | undefined;
+  if (!app) return c.json({ error: 'App not found' }, 404);
+
+  // Verify the run belongs to this app and was triggered via the public route
+  const run = db
+    .prepare('SELECT id, status, app_id, triggered_by FROM runs WHERE id = ?')
+    .get(runId) as Pick<RunRecord, 'id' | 'status' | 'app_id' | 'triggered_by'> | undefined;
+  if (!run || run.app_id !== app.id || run.triggered_by !== 'published') {
+    return c.json({ error: 'Run not found' }, 404);
+  }
+
+  // If already finished, return final logs as a batch (not SSE)
+  if (run.status === 'success' || run.status === 'error' || run.status === 'timeout') {
+    const logStream = getStream(runId);
+    const lines = logStream ? logStream.getLines() : [];
+    return c.json({ finished: true, lines });
+  }
+
+  // Stream SSE
+  const stream = getStream(runId);
+  if (!stream) {
+    return c.json({ finished: false, lines: [] });
+  }
+
+  return new Response(
+    new ReadableStream({
+      start(controller) {
+        const encoder = new TextEncoder();
+        const send = (event: string, data: string) => {
+          controller.enqueue(encoder.encode(`event: ${event}\ndata: ${data}\n\n`));
+        };
+
+        // Replay existing lines
+        for (const entry of stream.getLines()) {
+          send('log', JSON.stringify(entry));
+        }
+
+        // Send new lines as they arrive
+        const unsub = stream.onLine((entry) => {
+          try {
+            send('log', JSON.stringify(entry));
+          } catch {
+            unsub();
+          }
+        });
+
+        // When run finishes, send done event and close
+        const unsubFinish = stream.onFinish(() => {
+          try {
+            send('done', JSON.stringify({ finished: true }));
+            controller.close();
+          } catch {
+            // already closed
+          }
+          unsub();
+          unsubFinish();
+        });
+
+        // If stream already finished by now (race condition)
+        if (stream.isFinished()) {
+          try {
+            send('done', JSON.stringify({ finished: true }));
+            controller.close();
+          } catch {
+            // already closed
+          }
+          unsub();
+          unsubFinish();
+        }
+      },
+    }),
+    {
+      headers: {
+        'Content-Type': 'text/event-stream',
+        'Cache-Control': 'no-cache',
+        Connection: 'keep-alive',
+      },
+    },
+  );
 });

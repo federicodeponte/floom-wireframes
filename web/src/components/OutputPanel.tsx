@@ -139,12 +139,15 @@ export function OutputPanel({
   run,
   outputSchema = [],
   appId,
+  streamUrl,
   feedbackEnabled,
   onRefine,
 }: {
   run: RunViewModel | null;
   outputSchema?: ManifestOutput[];
   appId?: string;
+  /** Override the SSE stream URL. When set, used instead of the default /api/stream/:appId/... path. */
+  streamUrl?: string;
   feedbackEnabled?: boolean;
   onRefine?: (parentRunId: string, feedback: string) => void;
 }) {
@@ -191,8 +194,8 @@ export function OutputPanel({
             <p className="text-xs text-muted-foreground">{elapsed}s elapsed</p>
           )}
         </div>
-        {run.status === "running" && appId ? (
-          <StreamingLogs appId={appId} runId={run.id} />
+        {run.status === "running" && (appId || streamUrl) ? (
+          <StreamingLogs appId={appId} runId={run.id} streamUrl={streamUrl} />
         ) : (
           <div className="mt-4 space-y-2 w-48 mx-auto">
             <Skeleton className="h-3 w-full" />
@@ -278,16 +281,16 @@ function FeedbackSection({
   );
 }
 
-function StreamingLogs({ appId, runId }: { appId: string; runId: string }) {
+function StreamingLogs({ appId, runId, streamUrl }: { appId?: string; runId: string; streamUrl?: string }) {
   const [lines, setLines] = useState<
     Array<{ line: string; stream: string; timestamp: number }>
   >([]);
   const scrollRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    const es = new EventSource(
-      `/api/stream/${encodeURIComponent(appId)}/runs/${encodeURIComponent(runId)}/stream`,
-    );
+    const url = streamUrl
+      ?? `/api/stream/${encodeURIComponent(appId!)}/runs/${encodeURIComponent(runId)}/stream`;
+    const es = new EventSource(url);
 
     es.addEventListener("log", (e) => {
       const entry = JSON.parse(e.data);
