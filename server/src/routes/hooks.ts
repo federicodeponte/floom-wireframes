@@ -22,6 +22,7 @@ function rowToRun(row: RunRecord): Record<string, unknown> {
     duration_ms: row.duration_ms,
     started_at: row.started_at,
     finished_at: row.finished_at,
+    triggered_by: row.triggered_by ?? 'webhook',
   };
 }
 
