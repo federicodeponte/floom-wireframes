@@ -134,10 +134,11 @@ workspacesRouter.delete('/:id', (c) => {
   const row = db.prepare('SELECT * FROM workspaces WHERE id = ?').get(id) as WorkspaceRecord | undefined;
   if (!row) return c.json({ error: 'Workspace not found' }, 404);
 
-  // Move all apps, folders, and workspace-level secrets to default workspace.
+  // Move all apps, folders, workspace-level secrets, and documents to default workspace.
   db.prepare('UPDATE apps SET workspace_id = ? WHERE workspace_id = ?').run(DEFAULT_WORKSPACE_ID, id);
   db.prepare('UPDATE folders SET workspace_id = ? WHERE workspace_id = ?').run(DEFAULT_WORKSPACE_ID, id);
   db.prepare('UPDATE secrets SET workspace_id = ? WHERE workspace_id = ?').run(DEFAULT_WORKSPACE_ID, id);
+  db.prepare('UPDATE documents SET workspace_id = ? WHERE workspace_id = ?').run(DEFAULT_WORKSPACE_ID, id);
 
   db.prepare('DELETE FROM workspaces WHERE id = ?').run(id);
 

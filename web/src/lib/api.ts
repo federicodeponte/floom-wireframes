@@ -1,4 +1,4 @@
-import type { AppSummary, AppVersion, FolderSummary, RunRecord, SecretSummary, Workspace } from "./types";
+import type { AppSummary, AppVersion, DocumentDetail, DocumentSummary, FolderSummary, OAuthConnection, OAuthProvider, RunRecord, SecretSummary, Workspace } from "./types";
 
 const BASE = "/api";
 
@@ -224,6 +224,49 @@ export const api = {
   switchWorkspace: (id: string) =>
     req<Workspace>(`/workspaces/${encodeURIComponent(id)}/switch`, {
       method: "POST",
+    }),
+
+  // documents (knowledge)
+  listDocuments: () => req<DocumentSummary[]>("/documents"),
+  getDocument: (id: string) =>
+    req<DocumentDetail>(`/documents/${encodeURIComponent(id)}`),
+  uploadDocument: (file: File): Promise<DocumentSummary> => {
+    const formData = new FormData();
+    formData.append("file", file);
+    return fetch(`${BASE}/documents`, {
+      method: "POST",
+      body: formData,
+      credentials: "include",
+    }).then(async (r) => {
+      const text = await r.text();
+      const data = text ? JSON.parse(text) : null;
+      if (!r.ok) {
+        if (r.status === 401) handleUnauthorized();
+        throw new Error(
+          (data as { error?: string })?.error || `HTTP ${r.status}`,
+        );
+      }
+      return data as DocumentSummary;
+    });
+  },
+  deleteDocument: (id: string) =>
+    req<{ ok: true }>(`/documents/${encodeURIComponent(id)}`, {
+      method: "DELETE",
+    }),
+
+  // oauth
+  listProviders: () => req<OAuthProvider[]>("/oauth/providers"),
+  configureProvider: (id: string, clientId: string, clientSecret: string) =>
+    req<{ ok: true }>(`/oauth/providers/${encodeURIComponent(id)}`, {
+      method: "PATCH",
+      body: JSON.stringify({ client_id: clientId, client_secret: clientSecret }),
+    }),
+  initiateOAuth: (slug: string) =>
+    req<{ redirect_url: string }>(`/oauth/${encodeURIComponent(slug)}/connect`),
+  listConnections: () => req<OAuthConnection[]>("/oauth/connections"),
+  deleteConnection: (id: string) =>
+    req<{ ok: true }>(`/oauth/connections/${encodeURIComponent(id)}`, {
+      method: "DELETE",
     }),
 };
 

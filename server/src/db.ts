@@ -287,3 +287,72 @@ db.prepare('UPDATE folders SET workspace_id = ? WHERE workspace_id IS NULL').run
 // Assign non-app-scoped secrets to default workspace (leave app-scoped secrets'
 // workspace_id NULL for now; they inherit from their app's workspace).
 db.prepare('UPDATE secrets SET workspace_id = ? WHERE workspace_id IS NULL AND app_id IS NULL').run(DEFAULT_WORKSPACE_ID);
+
+// Update the secrets unique index to include workspace_id, so different
+// workspaces can each have a secret with the same name.
+db.exec('DROP INDEX IF EXISTS idx_secrets_unique');
+db.exec(
+  "CREATE UNIQUE INDEX IF NOT EXISTS idx_secrets_unique ON secrets(name, COALESCE(app_id, '__global__'), COALESCE(workspace_id, '__none__'))",
+);
+
+// ---------- documents table (knowledge/context) ----------
+db.exec(`
+  CREATE TABLE IF NOT EXISTS documents (
+    id TEXT PRIMARY KEY,
+    workspace_id TEXT NOT NULL,
+    name TEXT NOT NULL,
+    content_type TEXT NOT NULL,
+    raw_text TEXT NOT NULL,
+    file_size INTEGER,
+    created_at TEXT NOT NULL DEFAULT (datetime('now'))
+  );
+  CREATE INDEX IF NOT EXISTS idx_docs_workspace ON documents(workspace_id);
+`);
+
+// ---------- oauth tables ----------
+db.exec(`
+  CREATE TABLE IF NOT EXISTS oauth_providers (
+    id TEXT PRIMARY KEY,
+    name TEXT NOT NULL,
+    slug TEXT NOT NULL UNIQUE,
+    client_id TEXT,
+    client_secret TEXT,
+    auth_url TEXT NOT NULL,
+    token_url TEXT NOT NULL,
+    scopes TEXT NOT NULL DEFAULT '',
+    icon TEXT,
+    created_at TEXT NOT NULL DEFAULT (datetime('now'))
+  );
+
+  CREATE TABLE IF NOT EXISTS oauth_connections (
+    id TEXT PRIMARY KEY,
+    workspace_id TEXT NOT NULL,
+    provider_id TEXT NOT NULL REFERENCES oauth_providers(id),
+    access_token TEXT NOT NULL,
+    refresh_token TEXT,
+    expires_at TEXT,
+    token_scopes TEXT,
+    account_label TEXT,
+    created_at TEXT NOT NULL DEFAULT (datetime('now'))
+  );
+  CREATE INDEX IF NOT EXISTS idx_oauth_conn_workspace ON oauth_connections(workspace_id);
+`);
+
+// Seed pre-configured OAuth providers.
+{
+  const providers = [
+    { slug: 'google', name: 'Google', auth_url: 'https://accounts.google.com/o/oauth2/v2/auth', token_url: 'https://oauth2.googleapis.com/token', scopes: 'openid email profile', icon: 'G' },
+    { slug: 'slack', name: 'Slack', auth_url: 'https://slack.com/oauth/v2/authorize', token_url: 'https://slack.com/api/oauth.v2.access', scopes: 'chat:write channels:read', icon: 'S' },
+    { slug: 'github', name: 'GitHub', auth_url: 'https://github.com/login/oauth/authorize', token_url: 'https://github.com/login/oauth/access_token', scopes: 'repo read:user', icon: 'GH' },
+    { slug: 'microsoft', name: 'Microsoft', auth_url: 'https://login.microsoftonline.com/common/oauth2/v2.0/authorize', token_url: 'https://login.microsoftonline.com/common/oauth2/v2.0/token', scopes: 'openid email Mail.Read', icon: 'M' },
+    { slug: 'notion', name: 'Notion', auth_url: 'https://api.notion.com/v1/oauth/authorize', token_url: 'https://api.notion.com/v1/oauth/token', scopes: '', icon: 'N' },
+  ];
+
+  const insert = db.prepare(
+    `INSERT OR IGNORE INTO oauth_providers (id, name, slug, auth_url, token_url, scopes, icon)
+     VALUES (?, ?, ?, ?, ?, ?, ?)`,
+  );
+  for (const p of providers) {
+    insert.run(`oap_${p.slug}`, p.name, p.slug, p.auth_url, p.token_url, p.scopes, p.icon);
+  }
+}

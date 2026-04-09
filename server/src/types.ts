@@ -86,6 +86,7 @@ export interface NormalizedManifest {
   node_dependencies: Record<string, string>;
   secrets_needed: string[];
   manifest_version: '1.0' | '2.0';
+  knowledge_enabled?: boolean;
 }
 
 export interface AppRecord {
@@ -180,5 +181,40 @@ export interface WorkspaceRecord {
   name: string;
   slug: string;
   icon: string | null;
+  created_at: string;
+}
+
+export interface OAuthProviderRecord {
+  id: string;
+  name: string;
+  slug: string;
+  client_id: string | null;
+  client_secret: string | null;
+  auth_url: string;
+  token_url: string;
+  scopes: string;
+  icon: string | null;
+  created_at: string;
+}
+
+export interface OAuthConnectionRecord {
+  id: string;
+  workspace_id: string;
+  provider_id: string;
+  access_token: string;
+  refresh_token: string | null;
+  expires_at: string | null;
+  token_scopes: string | null;
+  account_label: string | null;
+  created_at: string;
+}
+
+export interface DocumentRecord {
+  id: string;
+  workspace_id: string;
+  name: string;
+  content_type: string;
+  raw_text: string;
+  file_size: number | null;
   created_at: string;
 }

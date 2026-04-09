@@ -14,7 +14,10 @@ import { publicRouter } from './routes/public.js';
 import { hooksRouter } from './routes/hooks.js';
 import { foldersRouter } from './routes/folders.js';
 import { workspacesRouter } from './routes/workspaces.js';
+import { documentsRouter } from './routes/documents.js';
 import { initScheduler } from './services/scheduler.js';
+import { startTokenRefresher } from './services/token-refresher.js';
+import { oauthRouter } from './routes/oauth.js';
 import {
   getCookieSecret,
   getPassword,
@@ -71,7 +74,7 @@ app.route('/mcp', mcpRouter);
 // renders the login page when it returns 401.
 app.use('/api/*', async (c, next) => {
   const path = new URL(c.req.url).pathname;
-  if (path === '/api/health' || path.startsWith('/api/auth/') || path.startsWith('/api/public/') || path.startsWith('/api/hooks/')) {
+  if (path === '/api/health' || path.startsWith('/api/auth/') || path.startsWith('/api/public/') || path.startsWith('/api/hooks/') || path === '/api/oauth/callback') {
     return next();
   }
   const session = readSessionCookie(c.req.header('cookie'));
@@ -85,6 +88,8 @@ app.route('/api/workspaces', workspacesRouter);
 app.route('/api/apps', appsRouter);
 app.route('/api/folders', foldersRouter);
 app.route('/api/secrets', secretsRouter);
+app.route('/api/documents', documentsRouter);
+app.route('/api/oauth', oauthRouter);
 app.route('/api/stream', streamRouter);
 
 // ----- static web serving -----
@@ -152,4 +157,5 @@ const host = process.env.BIND_HOST || '127.0.0.1';
 serve({ fetch: app.fetch, port, hostname: host }, (info) => {
   console.log(`[floom] listening on http://${info.address}:${info.port}`);
   initScheduler();
+  startTokenRefresher();
 });

@@ -295,6 +295,17 @@ export function normalizeManifest(raw: unknown): NormalizedManifest {
     }
   }
 
+  let knowledge_enabled: boolean | undefined;
+  if (raw.knowledge_enabled !== undefined) {
+    if (typeof raw.knowledge_enabled !== 'boolean') {
+      throw new ManifestError(
+        'knowledge_enabled must be a boolean',
+        'knowledge_enabled',
+      );
+    }
+    knowledge_enabled = raw.knowledge_enabled;
+  }
+
   return {
     name: raw.name,
     description: raw.description,
@@ -304,6 +315,7 @@ export function normalizeManifest(raw: unknown): NormalizedManifest {
     node_dependencies,
     secrets_needed,
     manifest_version: version as '1.0' | '2.0',
+    ...(knowledge_enabled !== undefined && { knowledge_enabled }),
   };
 }
 

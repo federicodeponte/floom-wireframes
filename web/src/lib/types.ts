@@ -26,6 +26,7 @@ export type NormalizedManifest = {
   node_dependencies: Record<string, string>;
   secrets_needed: string[];
   manifest_version: "1.0" | "2.0";
+  knowledge_enabled?: boolean;
 };
 
 export type AppSummary = {
@@ -99,5 +100,40 @@ export type Workspace = {
   slug: string;
   icon: string | null;
   app_count: number;
+  created_at: string;
+};
+
+export type DocumentSummary = {
+  id: string;
+  name: string;
+  content_type: string;
+  file_size: number;
+  created_at: string;
+};
+
+export type DocumentDetail = DocumentSummary & {
+  raw_text: string;
+};
+
+export type OAuthProvider = {
+  id: string;
+  name: string;
+  slug: string;
+  icon: string;
+  configured: boolean;
+  scopes: string;
+  auth_url: string;
+  token_url: string;
+  created_at: string;
+};
+
+export type OAuthConnection = {
+  id: string;
+  provider_slug: string;
+  provider_name: string;
+  provider_icon: string | null;
+  account_label: string | null;
+  expires_at: string | null;
+  token_scopes: string | null;
   created_at: string;
 };

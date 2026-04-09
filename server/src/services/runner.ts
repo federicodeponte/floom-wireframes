@@ -1,7 +1,7 @@
 import { db } from '../db.js';
 import { runAppContainer } from './docker.js';
 import { getOrCreateStream, finishStream } from '../lib/log-stream.js';
-import type { AppRecord, AppVersionRecord, Environment, ErrorType, NormalizedManifest, RunRecord, RunStatus } from '../types.js';
+import type { AppRecord, AppVersionRecord, DocumentRecord, Environment, ErrorType, NormalizedManifest, OAuthConnectionRecord, OAuthProviderRecord, RunRecord, RunStatus } from '../types.js';
 
 interface UpdateRunArgs {
   status?: RunStatus;
@@ -147,6 +147,43 @@ export function dispatchRun(
   const secrets: Record<string, string> = {};
   for (const name of manifest.secrets_needed || []) {
     if (mergedSecrets[name]) secrets[name] = mergedSecrets[name];
+  }
+
+  // Inject OAuth tokens from workspace connections as env vars.
+  // E.g., google -> GOOGLE_ACCESS_TOKEN, slack -> SLACK_ACCESS_TOKEN.
+  if (app.workspace_id) {
+    const oauthConns = db
+      .prepare(
+        `SELECT c.access_token, c.expires_at, p.slug
+         FROM oauth_connections c
+         JOIN oauth_providers p ON p.id = c.provider_id
+         WHERE c.workspace_id = ?`,
+      )
+      .all(app.workspace_id) as { access_token: string; expires_at: string | null; slug: string }[];
+
+    for (const conn of oauthConns) {
+      // Skip expired tokens.
+      if (conn.expires_at && new Date(conn.expires_at) <= new Date()) continue;
+      const envName = `${conn.slug.toUpperCase()}_ACCESS_TOKEN`;
+      // Don't override an explicit secret with the same name.
+      if (!secrets[envName]) {
+        secrets[envName] = conn.access_token;
+      }
+    }
+  }
+
+  // Inject workspace knowledge if the manifest opts in.
+  if (manifest.knowledge_enabled && app.workspace_id) {
+    const docs = db
+      .prepare('SELECT name, raw_text FROM documents WHERE workspace_id = ?')
+      .all(app.workspace_id) as Pick<DocumentRecord, 'name' | 'raw_text'>[];
+    if (docs.length > 0) {
+      const knowledge: Record<string, string> = {};
+      for (const doc of docs) {
+        knowledge[doc.name] = doc.raw_text;
+      }
+      inputs._knowledge = knowledge;
+    }
   }
 
   // Resolve the Docker image for the requested environment.

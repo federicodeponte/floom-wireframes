@@ -10,3 +10,6 @@ export const newSecretId = () => `sec_${nano()}`;
 export const newVersionId = () => `ver_${nano()}`;
 export const newFolderId = () => `fld_${nano()}`;
 export const newWorkspaceId = () => `ws_${nano()}`;
+export const newDocumentId = () => `doc_${nano()}`;
+export const newOAuthProviderId = () => `oap_${nano()}`;
+export const newOAuthConnectionId = () => `oac_${nano()}`;

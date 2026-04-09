@@ -1742,7 +1742,7 @@ function RunDetail({ run, app }: { run: RunRecord; app: AppSummary }) {
   const actionSpec = app.manifest.actions[run.action];
   const inputEntries = run.inputs
     ? Object.entries(run.inputs).filter(
-        ([key]) => key !== "_previous_output" && key !== "_feedback",
+        ([key]) => key !== "_previous_output" && key !== "_feedback" && key !== "_knowledge",
       )
     : [];
 

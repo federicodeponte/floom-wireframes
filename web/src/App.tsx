@@ -3,6 +3,8 @@ import { ChevronDown, Plus, Settings } from "lucide-react";
 import { Dashboard } from "./pages/Dashboard";
 import { AppDetail } from "./pages/AppDetail";
 import { Secrets } from "./pages/Secrets";
+import { Documents } from "./pages/Documents";
+import { Connections } from "./pages/Connections";
 import { Login } from "./pages/Login";
 import { PublicRun } from "./pages/PublicRun";
 import { api } from "./lib/api";
@@ -17,10 +19,13 @@ import { Button } from "./components/ui/button";
 //   #/apps/:id      -> AppDetail
 //   #/secrets       -> Secrets
 //   #/p/:slug       -> PublicRun (no auth required)
-function parseHash(hash: string): { name: "dashboard" | "app" | "secrets" | "public"; id?: string; slug?: string } {
-  const clean = hash.replace(/^#/, "").replace(/^\//, "");
+function parseHash(hash: string): { name: "dashboard" | "app" | "secrets" | "documents" | "connections" | "workspaces" | "public"; id?: string; slug?: string } {
+  const clean = hash.replace(/^#/, "").replace(/^\//, "").split("?")[0];
   if (clean === "" || clean === "/") return { name: "dashboard" };
   if (clean === "secrets") return { name: "secrets" };
+  if (clean === "documents") return { name: "documents" };
+  if (clean === "connections") return { name: "connections" };
+  if (clean === "workspaces") return { name: "workspaces" };
   const publicMatch = clean.match(/^p\/([^/]+)/);
   if (publicMatch) return { name: "public", slug: publicMatch[1] };
   const match = clean.match(/^apps\/([^/]+)/);
@@ -33,11 +38,30 @@ type AuthState = "loading" | "authed" | "anon";
 export function App() {
   const [route, setRoute] = useState(() => parseHash(window.location.hash));
   const [auth, setAuth] = useState<AuthState>("loading");
+  const [workspaces, setWorkspaces] = useState<Workspace[]>([]);
+  const [activeWorkspace, setActiveWorkspace] = useState<Workspace | null>(null);
+  const [wsKey, setWsKey] = useState(0); // bump to force child re-render on workspace switch
 
   useEffect(() => {
     const onChange = () => setRoute(parseHash(window.location.hash));
     window.addEventListener("hashchange", onChange);
     return () => window.removeEventListener("hashchange", onChange);
+  }, []);
+
+  const loadWorkspaces = useCallback(() => {
+    api.listWorkspaces().then((ws) => {
+      setWorkspaces(ws);
+      // The server resolves the active workspace from the cookie.
+      // We don't know the cookie value from JS (HttpOnly), but we can infer:
+      // If we haven't set an active workspace yet, default to the first one.
+      setActiveWorkspace((prev) => {
+        if (prev) {
+          const still = ws.find((w) => w.id === prev.id);
+          return still ?? ws[0] ?? null;
+        }
+        return ws[0] ?? null;
+      });
+    }).catch(() => {});
   }, []);
 
   const checkAuth = useCallback(() => {
@@ -55,6 +79,18 @@ export function App() {
   useEffect(() => {
     checkAuth();
   }, [checkAuth]);
+
+  useEffect(() => {
+    if (auth === "authed") loadWorkspaces();
+  }, [auth, loadWorkspaces]);
+
+  async function handleSwitchWorkspace(ws: Workspace) {
+    await api.switchWorkspace(ws.id);
+    setActiveWorkspace(ws);
+    setWsKey((k) => k + 1);
+    // Navigate to dashboard on workspace switch
+    window.location.hash = "#/";
+  }
 
   async function handleLogout() {
     try {
@@ -91,25 +127,35 @@ export function App() {
     >
       <header className="border-b border-border" style={{ backgroundColor: "#ffffff" }}>
         <div className="max-w-6xl mx-auto px-6 py-4 flex items-center justify-between">
-          <a
-            href="#/"
-            className="font-semibold text-lg tracking-tight hover:opacity-70 transition-opacity flex items-center gap-2"
-          >
-            <svg
-              className="h-5 w-5"
-              viewBox="0 0 48 48"
-              xmlns="http://www.w3.org/2000/svg"
-              aria-hidden="true"
+          <div className="flex items-center gap-3">
+            <a
+              href="#/"
+              className="font-semibold text-lg tracking-tight hover:opacity-70 transition-opacity flex items-center gap-2"
             >
-              <path
-                d="M10 6 Q4 6 4 12 L4 36 Q4 42 10 42 L28 42 L44 24 L28 6 Z"
-                fill="currentColor"
+              <svg
+                className="h-5 w-5"
+                viewBox="0 0 48 48"
+                xmlns="http://www.w3.org/2000/svg"
+                aria-hidden="true"
+              >
+                <path
+                  d="M10 6 Q4 6 4 12 L4 36 Q4 42 10 42 L28 42 L44 24 L28 6 Z"
+                  fill="currentColor"
+                />
+              </svg>
+              <span>
+                Floom<span className="text-muted-foreground"> Docker</span>
+              </span>
+            </a>
+            {workspaces.length > 1 && activeWorkspace && (
+              <WorkspaceSwitcher
+                workspaces={workspaces}
+                active={activeWorkspace}
+                onSwitch={handleSwitchWorkspace}
+                onCreated={loadWorkspaces}
               />
-            </svg>
-            <span>
-              Floom<span className="text-muted-foreground"> Docker</span>
-            </span>
-          </a>
+            )}
+          </div>
           <nav className="flex items-center gap-5 text-sm">
             <a
               href="#/"
@@ -132,6 +178,26 @@ export function App() {
               Secrets
             </a>
             <a
+              href="#/documents"
+              className={
+                route.name === "documents"
+                  ? "font-medium"
+                  : "text-muted-foreground hover:text-foreground"
+              }
+            >
+              Knowledge
+            </a>
+            <a
+              href="#/workspaces"
+              className={
+                route.name === "workspaces"
+                  ? "font-medium"
+                  : "text-muted-foreground hover:text-foreground"
+              }
+            >
+              Workspaces
+            </a>
+            <a
               href="https://github.com/floomhq/floom-docker"
               target="_blank"
               rel="noreferrer"
@@ -150,10 +216,279 @@ export function App() {
         </div>
       </header>
       <main className="max-w-6xl mx-auto px-6 py-8">
-        {route.name === "dashboard" && <Dashboard />}
+        {route.name === "dashboard" && <Dashboard key={wsKey} />}
         {route.name === "app" && route.id && <AppDetail appId={route.id} />}
-        {route.name === "secrets" && <Secrets />}
+        {route.name === "secrets" && <Secrets key={wsKey} />}
+        {route.name === "documents" && <Documents key={wsKey} />}
+        {route.name === "workspaces" && (
+          <WorkspaceSettings
+            workspaces={workspaces}
+            active={activeWorkspace}
+            onSwitch={handleSwitchWorkspace}
+            onChanged={loadWorkspaces}
+          />
+        )}
       </main>
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Workspace Switcher (header dropdown)
+// ---------------------------------------------------------------------------
+
+function WorkspaceSwitcher({
+  workspaces,
+  active,
+  onSwitch,
+  onCreated,
+}: {
+  workspaces: Workspace[];
+  active: Workspace;
+  onSwitch: (ws: Workspace) => void;
+  onCreated: () => void;
+}) {
+  const [newName, setNewName] = useState("");
+  const [creating, setCreating] = useState(false);
+
+  async function handleCreate() {
+    const name = newName.trim();
+    if (!name) return;
+    setCreating(true);
+    try {
+      const ws = await api.createWorkspace(name);
+      setNewName("");
+      onCreated();
+      onSwitch(ws);
+    } catch {
+      // non-fatal
+    } finally {
+      setCreating(false);
+    }
+  }
+
+  return (
+    <Popover>
+      <PopoverTrigger
+        render={
+          <button
+            type="button"
+            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border border-border text-sm font-medium hover:bg-muted transition-colors"
+          >
+            {active.icon && <span>{active.icon}</span>}
+            <span className="max-w-[120px] truncate">{active.name}</span>
+            <ChevronDown className="size-3.5 text-muted-foreground" />
+          </button>
+        }
+      />
+      <PopoverContent align="start" className="w-56 p-1" showCloseButton={false}>
+        <p className="px-2 py-1.5 text-xs font-medium text-muted-foreground">
+          Workspaces
+        </p>
+        {workspaces.map((ws) => (
+          <button
+            key={ws.id}
+            type="button"
+            onClick={() => onSwitch(ws)}
+            className={`w-full text-left px-2 py-1.5 text-sm rounded-md transition-colors flex items-center gap-2 ${
+              ws.id === active.id
+                ? "bg-muted font-medium"
+                : "hover:bg-muted"
+            }`}
+          >
+            <span className="w-5 text-center shrink-0">
+              {ws.icon || ws.name.charAt(0).toUpperCase()}
+            </span>
+            <span className="truncate">{ws.name}</span>
+            <span className="ml-auto text-xs text-muted-foreground">
+              {ws.app_count}
+            </span>
+          </button>
+        ))}
+        <div className="border-t border-border mt-1 pt-1">
+          <div className="flex items-center gap-1 px-1">
+            <Input
+              value={newName}
+              onChange={(e) => setNewName(e.target.value)}
+              placeholder="New workspace..."
+              className="h-7 text-xs"
+              onKeyDown={(e) => {
+                if (e.key === "Enter") handleCreate();
+              }}
+            />
+            <Button
+              size="sm"
+              variant="ghost"
+              className="h-7 px-1.5 shrink-0"
+              disabled={!newName.trim() || creating}
+              onClick={handleCreate}
+            >
+              <Plus className="size-3.5" />
+            </Button>
+          </div>
+        </div>
+      </PopoverContent>
+    </Popover>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Workspace Settings page
+// ---------------------------------------------------------------------------
+
+function WorkspaceSettings({
+  workspaces,
+  active,
+  onSwitch,
+  onChanged,
+}: {
+  workspaces: Workspace[];
+  active: Workspace | null;
+  onSwitch: (ws: Workspace) => void;
+  onChanged: () => void;
+}) {
+  const [newName, setNewName] = useState("");
+  const [creating, setCreating] = useState(false);
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [editName, setEditName] = useState("");
+
+  async function handleCreate() {
+    const name = newName.trim();
+    if (!name) return;
+    setCreating(true);
+    try {
+      await api.createWorkspace(name);
+      setNewName("");
+      onChanged();
+    } catch {
+      // non-fatal
+    } finally {
+      setCreating(false);
+    }
+  }
+
+  async function handleRename(id: string) {
+    const name = editName.trim();
+    if (!name) return;
+    try {
+      await api.renameWorkspace(id, name);
+      setEditingId(null);
+      setEditName("");
+      onChanged();
+    } catch {
+      // non-fatal
+    }
+  }
+
+  async function handleDelete(id: string) {
+    if (!confirm("Delete this workspace? Apps will be moved to the Default workspace.")) return;
+    try {
+      await api.deleteWorkspace(id);
+      onChanged();
+      if (active?.id === id) {
+        const def = workspaces.find((w) => w.slug === "default");
+        if (def) onSwitch(def);
+      }
+    } catch {
+      // non-fatal
+    }
+  }
+
+  return (
+    <div>
+      <h1 className="text-2xl font-semibold tracking-tight mb-6">Workspaces</h1>
+
+      <div className="space-y-2 mb-6">
+        {workspaces.map((ws) => (
+          <div
+            key={ws.id}
+            className={`flex items-center gap-3 px-4 py-3 rounded-lg border transition-colors ${
+              active?.id === ws.id
+                ? "border-foreground/20 bg-card"
+                : "border-border bg-card/50"
+            }`}
+          >
+            <span className="text-lg w-7 text-center shrink-0">
+              {ws.icon || ws.name.charAt(0).toUpperCase()}
+            </span>
+            {editingId === ws.id ? (
+              <Input
+                value={editName}
+                onChange={(e) => setEditName(e.target.value)}
+                className="h-8 text-sm max-w-xs"
+                autoFocus
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") handleRename(ws.id);
+                  if (e.key === "Escape") { setEditingId(null); setEditName(""); }
+                }}
+              />
+            ) : (
+              <div className="flex-1 min-w-0">
+                <span className="font-medium text-sm">{ws.name}</span>
+                <span className="text-xs text-muted-foreground ml-2">
+                  {ws.app_count} {ws.app_count === 1 ? "app" : "apps"}
+                </span>
+              </div>
+            )}
+            <div className="flex items-center gap-2 ml-auto shrink-0">
+              {active?.id === ws.id && (
+                <span className="text-xs text-muted-foreground">Active</span>
+              )}
+              {active?.id !== ws.id && (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="h-7 text-xs"
+                  onClick={() => onSwitch(ws)}
+                >
+                  Switch
+                </Button>
+              )}
+              <Button
+                variant="ghost"
+                size="sm"
+                className="h-7 text-xs"
+                onClick={() => {
+                  setEditingId(ws.id);
+                  setEditName(ws.name);
+                }}
+              >
+                <Settings className="size-3" />
+              </Button>
+              {ws.slug !== "default" && (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="h-7 text-xs text-destructive hover:text-destructive"
+                  onClick={() => handleDelete(ws.id)}
+                >
+                  Delete
+                </Button>
+              )}
+            </div>
+          </div>
+        ))}
+      </div>
+
+      <div className="flex items-center gap-2 max-w-md">
+        <Input
+          value={newName}
+          onChange={(e) => setNewName(e.target.value)}
+          placeholder="New workspace name..."
+          className="h-9"
+          onKeyDown={(e) => {
+            if (e.key === "Enter") handleCreate();
+          }}
+        />
+        <Button
+          size="sm"
+          className="h-9"
+          disabled={!newName.trim() || creating}
+          onClick={handleCreate}
+        >
+          Create
+        </Button>
+      </div>
     </div>
   );
 }
