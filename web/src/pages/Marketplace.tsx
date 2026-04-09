@@ -257,17 +257,15 @@ function HubCard({
                   No login required — the app is already deployed and
                   published in the shared hub-demos workspace. Secondary
                   action is "Deploy to my instance" to fork it. */}
-              <a
-                href={entry.try_url}
-                target="_blank"
-                rel="noreferrer"
-                className="inline-flex items-center justify-center gap-1.5 h-8 px-3 rounded-md bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-medium flex-1 transition-colors"
-                onClick={(e) => e.stopPropagation()}
+              <button
+                type="button"
+                onClick={(e) => { e.stopPropagation(); window.open(entry.try_url, '_blank'); }}
+                className="inline-flex items-center justify-center gap-1.5 h-8 px-3 rounded-md bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-medium flex-1 transition-colors cursor-pointer"
                 title="Run this app (no deploy needed)"
               >
                 <Play className="size-3.5" />
                 Run
-              </a>
+              </button>
               <Button
                 size="sm"
                 variant="outline"

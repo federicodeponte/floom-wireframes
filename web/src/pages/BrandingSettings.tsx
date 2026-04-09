@@ -45,7 +45,7 @@ export function BrandingSettings() {
     <div>
       <div className="flex items-baseline justify-between mb-6">
         <h1 className="text-2xl font-semibold tracking-tight">Branding</h1>
-        <p className="text-sm text-muted-foreground">Customize the look of your instance</p>
+        <p className="text-sm text-muted-foreground hidden sm:block">Customize the look of your instance</p>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">

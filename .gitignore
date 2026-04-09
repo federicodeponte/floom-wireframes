@@ -9,3 +9,5 @@ data/
 *.tsbuildinfo
 .vite/
 coverage/
+scripts/discovered-repos.json
+scripts/staging/
