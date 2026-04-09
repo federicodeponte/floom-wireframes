@@ -1,13 +1,16 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { Search } from "lucide-react";
 import { api } from "@/lib/api";
 import type { AppSummary } from "@/lib/types";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { StatusDot } from "@/components/ui/StatusDot";
 import { Badge } from "@/components/ui/badge";
+import { Input } from "@/components/ui/input";
 
 export function Dashboard() {
   const [apps, setApps] = useState<AppSummary[] | null>(null);
   const [err, setErr] = useState<string | null>(null);
+  const [query, setQuery] = useState("");
 
   useEffect(() => {
     let alive = true;
@@ -24,6 +27,17 @@ export function Dashboard() {
     };
   }, []);
 
+  const filteredApps = useMemo(() => {
+    if (apps === null) return null;
+    const q = query.trim().toLowerCase();
+    if (!q) return apps;
+    return apps.filter((app) => {
+      const name = app.name?.toLowerCase() ?? "";
+      const description = app.description?.toLowerCase() ?? "";
+      return name.includes(q) || description.includes(q);
+    });
+  }, [apps, query]);
+
   if (err) {
     return (
       <div className="rounded-lg border border-destructive/30 bg-destructive/5 p-4 text-sm text-destructive">
@@ -32,7 +46,7 @@ export function Dashboard() {
     );
   }
 
-  if (apps === null) {
+  if (apps === null || filteredApps === null) {
     return <div className="text-sm text-muted-foreground">Loading...</div>;
   }
 
@@ -42,53 +56,74 @@ export function Dashboard() {
 
   return (
     <div>
-      <div className="flex items-baseline justify-between mb-6">
+      <div className="flex items-baseline justify-between mb-4">
         <h1 className="text-2xl font-semibold tracking-tight">Apps</h1>
         <p className="text-sm text-muted-foreground">
-          {apps.length} deployed
+          {query.trim()
+            ? `${filteredApps.length} of ${apps.length}`
+            : `${apps.length} deployed`}
         </p>
       </div>
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-        {apps.map((app) => (
-          <a key={app.id} href={`#/apps/${app.id}`} className="block group">
-            <Card className="h-full transition-colors group-hover:ring-foreground/20">
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <StatusDot
-                    status={
-                      app.status === "active"
-                        ? "success"
-                        : app.status === "failed"
-                          ? "error"
-                          : "running"
-                    }
-                    size="sm"
-                  />
-                  {app.name}
-                </CardTitle>
-                <CardDescription className="line-clamp-2">
-                  {app.description}
-                </CardDescription>
-              </CardHeader>
-              <CardContent>
-                <div className="flex flex-wrap items-center gap-1.5">
-                  {Object.keys(app.manifest.actions).map((name) => (
-                    <Badge key={name} variant="outline" className="text-[10px]">
-                      {name}
-                    </Badge>
-                  ))}
-                  {app.manifest.secrets_needed.length > 0 && (
-                    <Badge variant="ghost" className="text-[10px]">
-                      {app.manifest.secrets_needed.length} secret
-                      {app.manifest.secrets_needed.length > 1 ? "s" : ""}
-                    </Badge>
-                  )}
-                </div>
-              </CardContent>
-            </Card>
-          </a>
-        ))}
+      <div className="mb-6 relative max-w-md">
+        <Search className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground pointer-events-none" />
+        <Input
+          type="search"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          placeholder="Search apps by name or description..."
+          aria-label="Search apps"
+          className="pl-9"
+        />
       </div>
+      {filteredApps.length === 0 ? (
+        <div className="rounded-lg border border-dashed border-border bg-card/50 p-8 text-center">
+          <p className="text-sm text-muted-foreground">
+            No apps match &ldquo;{query}&rdquo;.
+          </p>
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          {filteredApps.map((app) => (
+            <a key={app.id} href={`#/apps/${app.id}`} className="block group">
+              <Card className="h-full transition-colors group-hover:ring-foreground/20">
+                <CardHeader>
+                  <CardTitle className="flex items-center gap-2">
+                    <StatusDot
+                      status={
+                        app.status === "active"
+                          ? "success"
+                          : app.status === "failed"
+                            ? "error"
+                            : "running"
+                      }
+                      size="sm"
+                    />
+                    {app.name}
+                  </CardTitle>
+                  <CardDescription className="line-clamp-2">
+                    {app.description}
+                  </CardDescription>
+                </CardHeader>
+                <CardContent>
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    {Object.keys(app.manifest.actions).map((name) => (
+                      <Badge key={name} variant="outline" className="text-[10px]">
+                        {name}
+                      </Badge>
+                    ))}
+                    {app.manifest.secrets_needed.length > 0 && (
+                      <Badge variant="ghost" className="text-[10px]">
+                        {app.manifest.secrets_needed.length} secret
+                        {app.manifest.secrets_needed.length > 1 ? "s" : ""}
+                      </Badge>
+                    )}
+                  </div>
+                </CardContent>
+              </Card>
+            </a>
+          ))}
+        </div>
+      )}
     </div>
   );
 }

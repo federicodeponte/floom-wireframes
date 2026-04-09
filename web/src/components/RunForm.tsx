@@ -36,11 +36,13 @@ export function RunForm({
   onSubmit,
   isRunning = false,
   submitLabel = "Run Now",
+  submitClassName,
 }: {
   inputs: ManifestInput[];
   onSubmit: (values: Record<string, unknown>) => void | Promise<void>;
   isRunning?: boolean;
   submitLabel?: string;
+  submitClassName?: string;
 }) {
   const [values, setValues] = useState<Record<string, unknown>>(() => {
     const initial: Record<string, unknown> = {};
@@ -131,7 +133,7 @@ export function RunForm({
         <Button
           onClick={() => onSubmit({})}
           disabled={running || isRunning}
-          className="mt-4"
+          className={cn("mt-4", submitClassName)}
         >
           {running || isRunning ? (
             <Loader2 className="size-4 animate-spin" />
@@ -299,7 +301,11 @@ export function RunForm({
         </div>
       ))}
 
-      <Button type="submit" disabled={running || isRunning} className="w-full">
+      <Button
+        type="submit"
+        disabled={running || isRunning}
+        className={cn("w-full", submitClassName)}
+      >
         {running || isRunning ? (
           <Loader2 className="size-4 animate-spin" />
         ) : (
