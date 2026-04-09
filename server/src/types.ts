@@ -32,6 +32,8 @@ export interface InputSpec {
   options?: string[]; // for enum
   placeholder?: string;
   description?: string;
+  accept?: string;     // file extension filter, e.g. ".csv,.json,.html"
+  parse_to?: 'json' | 'text'; // for file inputs: convert before passing to app
 }
 
 export interface OutputSpec {
@@ -107,6 +109,7 @@ export interface AppRecord {
   schedule_inputs: string | null; // JSON string
   labels: string; // JSON array of strings, e.g. '["ai","data"]'
   folder_id: string | null;
+  workspace_id: string | null;
   created_at: string;
   updated_at: string;
 }
@@ -159,6 +162,7 @@ export interface FolderRecord {
   id: string;
   name: string;
   sort_order: number;
+  workspace_id: string | null;
   created_at: string;
 }
 
@@ -167,5 +171,14 @@ export interface SecretRecord {
   name: string;
   value: string;
   app_id: string | null; // NULL = global, else references apps(id)
+  workspace_id: string | null;
+  created_at: string;
+}
+
+export interface WorkspaceRecord {
+  id: string;
+  name: string;
+  slug: string;
+  icon: string | null;
   created_at: string;
 }

@@ -1,5 +1,5 @@
 import { useState, useRef } from "react";
-import { Play, Loader2, X } from "lucide-react";
+import { Play, Loader2, X, Upload } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -23,6 +23,7 @@ export type ManifestInput = {
   default?: unknown;
   options?: string[];
   accept?: string;
+  parse_to?: "json" | "text";
   min?: number;
   max?: number;
   placeholder?: string;
@@ -62,6 +63,7 @@ export function RunForm({
     Record<string, "idle" | "reading" | "ready" | "error">
   >({});
   const [fileNames, setFileNames] = useState<Record<string, string>>({});
+  const [fileSizes, setFileSizes] = useState<Record<string, number>>({});
 
   function validate(): boolean {
     const newErrors: Record<string, string> = {};
@@ -99,6 +101,7 @@ export function RunForm({
   async function handleFileRead(input: ManifestInput, file: File) {
     setFileStates((p) => ({ ...p, [input.name]: "reading" }));
     setFileNames((p) => ({ ...p, [input.name]: file.name }));
+    setFileSizes((p) => ({ ...p, [input.name]: file.size }));
     try {
       const buffer = await file.arrayBuffer();
       // Convert to base64 in manageable chunks to avoid call stack overflow.
@@ -285,11 +288,17 @@ export function RunForm({
               input={input}
               state={fileStates[input.name] ?? "idle"}
               fileName={fileNames[input.name]}
+              fileSize={fileSizes[input.name]}
               onFile={(file) => handleFileRead(input, file)}
               onClear={() => {
                 setValues((p) => ({ ...p, [input.name]: undefined }));
                 setFileStates((p) => ({ ...p, [input.name]: "idle" }));
                 setFileNames((p) => ({ ...p, [input.name]: "" }));
+                setFileSizes((p) => {
+                  const next = { ...p };
+                  delete next[input.name];
+                  return next;
+                });
               }}
             />
           )}
@@ -316,79 +325,114 @@ export function RunForm({
   );
 }
 
+function formatFileSize(bytes: number): string {
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+}
+
 function FileDropzone({
   input,
   state,
   fileName,
+  fileSize,
   onFile,
   onClear,
 }: {
   input: ManifestInput;
   state: "idle" | "reading" | "ready" | "error";
   fileName?: string;
+  fileSize?: number;
   onFile: (file: File) => void;
   onClear: () => void;
 }) {
   const ref = useRef<HTMLInputElement>(null);
+  const [dragging, setDragging] = useState(false);
 
   return (
-    <div
-      className={cn(
-        "rounded-lg border-2 border-dashed p-4 text-center cursor-pointer transition-colors",
-        state === "idle" && "border-border hover:border-ring",
-        state === "ready" && "border-emerald-400 bg-emerald-50 dark:bg-emerald-950/20",
-        state === "error" && "border-destructive bg-destructive/5",
-        state === "reading" && "border-ring bg-ring/5",
-      )}
-      onClick={() => state === "idle" && ref.current?.click()}
-      onDrop={(e) => {
-        e.preventDefault();
-        const file = e.dataTransfer.files[0];
-        if (file) onFile(file);
-      }}
-      onDragOver={(e) => e.preventDefault()}
-    >
-      <input
-        ref={ref}
-        type="file"
-        className="hidden"
-        accept={input.accept}
-        onChange={(e) => {
-          const file = e.target.files?.[0];
+    <div className="space-y-1.5">
+      <div
+        className={cn(
+          "rounded-lg border-2 border-dashed p-4 text-center cursor-pointer transition-colors",
+          dragging && state === "idle" && "border-ring bg-ring/5",
+          !dragging && state === "idle" && "border-border hover:border-ring",
+          state === "ready" && "border-emerald-400 bg-emerald-50 dark:bg-emerald-950/20",
+          state === "error" && "border-destructive bg-destructive/5",
+          state === "reading" && "border-ring bg-ring/5",
+        )}
+        onClick={() => (state === "idle" || state === "error") && ref.current?.click()}
+        onDrop={(e) => {
+          e.preventDefault();
+          setDragging(false);
+          const file = e.dataTransfer.files[0];
           if (file) onFile(file);
         }}
-      />
-      {state === "idle" && (
-        <p className="text-sm text-muted-foreground">
-          Drop file here or click to upload
-          {input.accept && (
-            <span className="block text-xs mt-1 text-muted-foreground/60">
-              Accepts: {input.accept}
+        onDragOver={(e) => {
+          e.preventDefault();
+          setDragging(true);
+        }}
+        onDragLeave={() => setDragging(false)}
+      >
+        <input
+          ref={ref}
+          type="file"
+          className="hidden"
+          accept={input.accept}
+          onChange={(e) => {
+            const file = e.target.files?.[0];
+            if (file) onFile(file);
+          }}
+        />
+        {state === "idle" && (
+          <div className="flex flex-col items-center gap-1.5">
+            <Upload className="size-5 text-muted-foreground/60" />
+            <p className="text-sm text-muted-foreground">
+              Drop file here or click to upload
+            </p>
+            {input.accept && (
+              <span className="text-xs text-muted-foreground/60">
+                Accepts: {input.accept}
+              </span>
+            )}
+          </div>
+        )}
+        {state === "reading" && (
+          <div className="flex items-center justify-center gap-2">
+            <Loader2 className="size-4 animate-spin text-primary" />
+            <p className="text-sm text-primary">Reading file...</p>
+          </div>
+        )}
+        {state === "ready" && (
+          <div className="flex items-center justify-center gap-2 text-sm text-emerald-700 dark:text-emerald-400">
+            <span>
+              {fileName}
+              {fileSize !== undefined && (
+                <span className="text-xs ml-1 text-emerald-600/60 dark:text-emerald-400/60">
+                  ({formatFileSize(fileSize)})
+                </span>
+              )}
             </span>
-          )}
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon-xs"
+              onClick={(e) => {
+                e.stopPropagation();
+                onClear();
+              }}
+            >
+              <X className="size-3" />
+            </Button>
+          </div>
+        )}
+        {state === "error" && (
+          <p className="text-sm text-destructive">Read failed, click to try again</p>
+        )}
+      </div>
+      {input.parse_to && (
+        <p className="text-xs text-muted-foreground/70">
+          File will be converted to {input.parse_to === "json" ? "structured JSON" : "plain text"} before processing
         </p>
-      )}
-      {state === "reading" && (
-        <p className="text-sm text-primary">Reading file...</p>
-      )}
-      {state === "ready" && (
-        <div className="flex items-center justify-center gap-2 text-sm text-emerald-700 dark:text-emerald-400">
-          <span>{fileName} ready</span>
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon-xs"
-            onClick={(e) => {
-              e.stopPropagation();
-              onClear();
-            }}
-          >
-            <X className="size-3" />
-          </Button>
-        </div>
-      )}
-      {state === "error" && (
-        <p className="text-sm text-destructive">Read failed, try again</p>
       )}
     </div>
   );

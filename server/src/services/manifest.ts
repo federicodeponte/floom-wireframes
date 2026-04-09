@@ -103,6 +103,23 @@ function validateInput(raw: unknown, prefix: string): InputSpec {
     }
     spec.options = raw.options as string[];
   }
+  if (spec.type === 'file') {
+    if (raw.accept !== undefined) {
+      if (typeof raw.accept !== 'string') {
+        throw new ManifestError(`${prefix}.accept must be a string`, `${prefix}.accept`);
+      }
+      spec.accept = raw.accept;
+    }
+    if (raw.parse_to !== undefined) {
+      if (raw.parse_to !== 'json' && raw.parse_to !== 'text') {
+        throw new ManifestError(
+          `${prefix}.parse_to must be "json" or "text"`,
+          `${prefix}.parse_to`,
+        );
+      }
+      spec.parse_to = raw.parse_to;
+    }
+  }
   return spec;
 }
 

@@ -14,9 +14,11 @@ import AdmZip from 'adm-zip';
 import { db, APPS_DIR } from '../db.js';
 import { newAppId, newRunId, newVersionId } from '../lib/ids.js';
 import { ManifestError, normalizeManifest, validateInputs } from '../services/manifest.js';
+import { parseFile } from '../lib/file-parser.js';
 import { buildAppImage, removeAppImage, removeAppImages } from '../services/docker.js';
 import { dispatchRun, getRun } from '../services/runner.js';
 import { refreshJob, removeJob } from '../services/scheduler.js';
+import { resolveWorkspaceId } from '../lib/workspace.js';
 import type { AppRecord, AppVersionRecord, Environment, NormalizedManifest, RunRecord } from '../types.js';
 
 export const appsRouter = new Hono();
@@ -170,6 +172,7 @@ function ensureAppModule(dir: string): void {
 
 // POST /api/apps -- deploy new app
 appsRouter.post('/', async (c) => {
+  const workspaceId = resolveWorkspaceId(c.req.header('cookie'));
   const id = newAppId();
   const version = 1;
   const codeDir = join(APPS_DIR, id, `v${version}`);
@@ -195,9 +198,9 @@ appsRouter.post('/', async (c) => {
   }
 
   db.prepare(
-    `INSERT INTO apps (id, name, description, manifest, status, code_path, current_version)
-     VALUES (?, ?, ?, ?, 'deploying', ?, ?)`,
-  ).run(id, manifest.name, manifest.description, JSON.stringify(manifest), codeDir, version);
+    `INSERT INTO apps (id, name, description, manifest, status, code_path, current_version, workspace_id)
+     VALUES (?, ?, ?, ?, 'deploying', ?, ?, ?)`,
+  ).run(id, manifest.name, manifest.description, JSON.stringify(manifest), codeDir, version, workspaceId);
 
   try {
     const { tag } = await buildAppImage(id, codeDir, manifest, version);
@@ -228,11 +231,12 @@ appsRouter.post('/', async (c) => {
   return c.json(rowToApp(row), 201);
 });
 
-// GET /api/apps -- list apps
+// GET /api/apps -- list apps (workspace-scoped)
 appsRouter.get('/', (c) => {
+  const workspaceId = resolveWorkspaceId(c.req.header('cookie'));
   const rows = db
-    .prepare('SELECT * FROM apps ORDER BY updated_at DESC')
-    .all() as AppRecord[];
+    .prepare('SELECT * FROM apps WHERE workspace_id = ? ORDER BY updated_at DESC')
+    .all(workspaceId) as AppRecord[];
   return c.json(rows.map(rowToApp));
 });
 
@@ -458,6 +462,22 @@ appsRouter.post('/:id/run', async (c) => {
   } catch (err) {
     const e = err as ManifestError;
     return c.json({ error: e.message, field: e.field }, 400);
+  }
+
+  // Parse file inputs that have `parse_to` set in the manifest.
+  for (const spec of action.inputs) {
+    if (spec.type !== 'file' || !spec.parse_to) continue;
+    const val = inputs[spec.name];
+    if (!val || typeof val !== 'object') continue;
+    const fileObj = val as { filename?: string; base64?: string };
+    if (!fileObj.filename || !fileObj.base64) continue;
+    try {
+      const buf = Buffer.from(fileObj.base64, 'base64');
+      inputs[spec.name] = await parseFile(buf, fileObj.filename, spec.parse_to);
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'File parsing failed';
+      return c.json({ error: `Failed to parse ${spec.name}: ${msg}`, field: spec.name }, 400);
+    }
   }
 
   // Feedback loop: inject _previous_output + _feedback when refining a parent run.
