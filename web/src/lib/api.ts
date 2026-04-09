@@ -1,4 +1,4 @@
-import type { AppSummary, RunRecord, SecretSummary } from "./types";
+import type { AppSummary, AppVersion, FolderSummary, RunRecord, SecretSummary } from "./types";
 
 const BASE = "/api";
 
@@ -85,11 +85,41 @@ export const api = {
     }),
   deleteApp: (id: string) =>
     req<{ ok: true }>(`/apps/${encodeURIComponent(id)}`, { method: "DELETE" }),
+  updateApp: (
+    id: string,
+    body: {
+      labels?: string[];
+      folder_id?: string | null;
+      name?: string;
+      description?: string;
+    },
+  ) =>
+    req<AppSummary>(`/apps/${encodeURIComponent(id)}`, {
+      method: "PATCH",
+      body: JSON.stringify(body),
+    }),
+
+  // folders
+  listFolders: () => req<FolderSummary[]>("/folders"),
+  createFolder: (name: string) =>
+    req<FolderSummary>("/folders", {
+      method: "POST",
+      body: JSON.stringify({ name }),
+    }),
+  renameFolder: (id: string, name: string) =>
+    req<{ ok: true }>(`/folders/${encodeURIComponent(id)}`, {
+      method: "PATCH",
+      body: JSON.stringify({ name }),
+    }),
+  deleteFolder: (id: string) =>
+    req<{ ok: true }>(`/folders/${encodeURIComponent(id)}`, {
+      method: "DELETE",
+    }),
 
   // runs
   runAction: (
     appId: string,
-    body: { action?: string; inputs: Record<string, unknown> },
+    body: { action?: string; inputs: Record<string, unknown>; parent_run_id?: string; feedback?: string },
   ) =>
     req<RunRecord>(`/apps/${encodeURIComponent(appId)}/run`, {
       method: "POST",
@@ -101,6 +131,15 @@ export const api = {
     req<RunRecord>(
       `/apps/${encodeURIComponent(appId)}/runs/${encodeURIComponent(runId)}`,
     ),
+
+  // versions
+  listVersions: (appId: string) =>
+    req<AppVersion[]>(`/apps/${encodeURIComponent(appId)}/versions`),
+  rollback: (appId: string, version: number) =>
+    req<AppSummary>(`/apps/${encodeURIComponent(appId)}/rollback`, {
+      method: "POST",
+      body: JSON.stringify({ version }),
+    }),
 
   // secrets
   listSecrets: (appId?: string) =>
@@ -202,7 +241,7 @@ export const publicApi = {
 
   runApp: (
     slug: string,
-    body: { action?: string; inputs: Record<string, unknown> },
+    body: { action?: string; inputs: Record<string, unknown>; parent_run_id?: string; feedback?: string },
   ) =>
     publicReq<import("./types").RunRecord>(
       `/public/${encodeURIComponent(slug)}/run`,

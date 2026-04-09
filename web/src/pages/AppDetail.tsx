@@ -1,6 +1,7 @@
 import { useEffect, useState, useCallback, useMemo } from "react";
 import { api } from "@/lib/api";
-import type { AppSummary, RunRecord, SecretSummary } from "@/lib/types";
+import type { AppSummary, AppVersion, FolderSummary, RunRecord, SecretSummary } from "@/lib/types";
+import { getLabelColor, SUGGESTED_LABELS } from "@/lib/label-colors";
 import { RunForm } from "@/components/RunForm";
 import { OutputPanel, OutputBlock, type RunViewModel } from "@/components/OutputPanel";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -20,12 +21,13 @@ import {
   SelectContent,
   SelectItem,
 } from "@/components/ui/select";
-import { ArrowLeft, Trash2, ChevronDown, ChevronRight, History, KeyRound, Share2, Copy, Check, Link, Clock, Webhook, RefreshCw, AlertTriangle } from "lucide-react";
+import { ArrowLeft, Trash2, ChevronDown, ChevronRight, History, KeyRound, Share2, Copy, Check, Link, Clock, Webhook, RefreshCw, AlertTriangle, Plus, X, FolderOpen, GitBranch, RotateCcw } from "lucide-react";
 
 const HISTORY_TAB = "__history__";
 const SECRETS_TAB = "__secrets__";
 const SCHEDULE_TAB = "__schedule__";
 const WEBHOOK_TAB = "__webhook__";
+const VERSIONS_TAB = "__versions__";
 
 // Emerald primary button styling, matches the login page CTA.
 const EMERALD_BUTTON_CLASS =
@@ -63,7 +65,7 @@ export function AppDetail({ appId }: { appId: string }) {
         setApp(data);
         const actionNames = Object.keys(data.manifest.actions);
         setActiveTab((prev) => {
-          if (prev === HISTORY_TAB || prev === SECRETS_TAB || prev === SCHEDULE_TAB || prev === WEBHOOK_TAB) return prev;
+          if (prev === HISTORY_TAB || prev === SECRETS_TAB || prev === SCHEDULE_TAB || prev === WEBHOOK_TAB || prev === VERSIONS_TAB) return prev;
           if (prev && data.manifest.actions[prev]) return prev;
           return actionNames[0] ?? null;
         });
@@ -139,6 +141,23 @@ export function AppDetail({ appId }: { appId: string }) {
     }
   }
 
+  async function handleRefine(action: string, parentRunId: string, feedback: string) {
+    try {
+      // Load the parent run's original inputs to re-send them.
+      const parentRun = currentRunByAction[action];
+      const originalInputs = parentRun?.inputs ?? {};
+      const run = await api.runAction(appId, {
+        action,
+        inputs: originalInputs,
+        parent_run_id: parentRunId,
+        feedback,
+      });
+      setCurrentRunByAction((prev) => ({ ...prev, [action]: run }));
+    } catch (e) {
+      setErr((e as Error).message);
+    }
+  }
+
   async function handleDelete() {
     if (!confirm(`Delete ${app?.name}? This removes the image and all runs.`))
       return;
@@ -189,6 +208,8 @@ export function AppDetail({ appId }: { appId: string }) {
             {app.name}
           </h1>
           <p className="text-sm text-muted-foreground mt-1">{app.description}</p>
+          <LabelsEditor app={app} onUpdate={loadApp} />
+          <FolderSelector app={app} onUpdate={loadApp} />
           {app.manifest.secrets_needed.length > 0 && (
             <div className="mt-3 flex flex-wrap gap-1.5">
               <span className="text-[10px] text-muted-foreground uppercase tracking-wider">
@@ -246,6 +267,15 @@ export function AppDetail({ appId }: { appId: string }) {
                 </span>
               )}
             </TabsTrigger>
+            <TabsTrigger value={VERSIONS_TAB}>
+              <GitBranch className="size-3.5" />
+              Versions
+              {(app.current_version ?? 1) > 1 && (
+                <span className="ml-1 text-[10px] text-muted-foreground tabular-nums">
+                  v{app.current_version}
+                </span>
+              )}
+            </TabsTrigger>
           </TabsList>
 
           {actionNames.map((name) => {
@@ -297,6 +327,8 @@ export function AppDetail({ appId }: { appId: string }) {
                         run={currentRun ? toViewModel(currentRun) : null}
                         outputSchema={action.outputs}
                         appId={appId}
+                        feedbackEnabled={action.feedback === true}
+                        onRefine={(parentRunId, feedback) => handleRefine(name, parentRunId, feedback)}
                       />
                     </CardContent>
                   </Card>
@@ -331,6 +363,10 @@ export function AppDetail({ appId }: { appId: string }) {
               </p>
             </div>
             <HistoryList runs={history} app={app} />
+          </TabsContent>
+
+          <TabsContent value={VERSIONS_TAB} className="pt-6">
+            <AppVersions appId={appId} currentVersion={app.current_version ?? 1} onRollback={loadApp} />
           </TabsContent>
         </Tabs>
       )}
@@ -1103,6 +1139,7 @@ function HistoryList({ runs, app }: { runs: RunRecord[]; app: AppSummary }) {
       {sorted.map((run) => {
         const isOpen = expanded === run.id;
         const actionSpec = app.manifest.actions[run.action];
+        const isFeedbackRun = !!run.parent_run_id;
         return (
           <div
             key={run.id}
@@ -1111,7 +1148,7 @@ function HistoryList({ runs, app }: { runs: RunRecord[]; app: AppSummary }) {
             <button
               type="button"
               onClick={() => setExpanded(isOpen ? null : run.id)}
-              className="w-full text-left flex items-center gap-3 px-3 py-2 text-sm transition-colors hover:bg-muted/50"
+              className={`w-full text-left flex items-center gap-3 py-2 text-sm transition-colors hover:bg-muted/50 ${isFeedbackRun ? "pl-8 pr-3" : "px-3"}`}
               aria-expanded={isOpen}
             >
               {isOpen ? (
@@ -1131,6 +1168,12 @@ function HistoryList({ runs, app }: { runs: RunRecord[]; app: AppSummary }) {
                 }
                 size="sm"
               />
+              {isFeedbackRun && (
+                <Badge variant="secondary" className="text-[10px] gap-1">
+                  <RefreshCw className="size-2.5" />
+                  Refined
+                </Badge>
+              )}
               <span className="font-mono text-xs">
                 {actionSpec?.label ?? run.action}
               </span>
@@ -1158,10 +1201,33 @@ function HistoryList({ runs, app }: { runs: RunRecord[]; app: AppSummary }) {
 
 function RunDetail({ run, app }: { run: RunRecord; app: AppSummary }) {
   const actionSpec = app.manifest.actions[run.action];
-  const inputEntries = run.inputs ? Object.entries(run.inputs) : [];
+  const inputEntries = run.inputs
+    ? Object.entries(run.inputs).filter(
+        ([key]) => key !== "_previous_output" && key !== "_feedback",
+      )
+    : [];
 
   return (
     <div className="border-t border-border bg-muted/20 px-4 py-4 space-y-4">
+      {run.parent_run_id && (
+        <div className="flex items-center gap-2 text-xs text-muted-foreground">
+          <RefreshCw className="size-3" />
+          <span>
+            Refined from run{" "}
+            <code className="font-mono">
+              {run.parent_run_id.slice(0, 12)}
+            </code>
+          </span>
+        </div>
+      )}
+      {run.feedback && (
+        <div className="rounded-md bg-emerald-50/50 dark:bg-emerald-950/20 border border-emerald-200/50 dark:border-emerald-800/30 p-2.5">
+          <p className="text-[10px] font-semibold uppercase tracking-wider text-emerald-700 dark:text-emerald-400 mb-1">
+            Feedback
+          </p>
+          <p className="text-xs text-foreground">{run.feedback}</p>
+        </div>
+      )}
       <div>
         <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-2">
           Inputs
@@ -1216,6 +1282,158 @@ function RunDetail({ run, app }: { run: RunRecord; app: AppSummary }) {
   );
 }
 
+function LabelsEditor({
+  app,
+  onUpdate,
+}: {
+  app: AppSummary;
+  onUpdate: () => void;
+}) {
+  const [showInput, setShowInput] = useState(false);
+  const [inputValue, setInputValue] = useState("");
+  const labels = app.labels ?? [];
+
+  const suggestions = useMemo(() => {
+    const current = new Set(labels);
+    const all = new Set<string>([...SUGGESTED_LABELS]);
+    return Array.from(all).filter((l) => !current.has(l));
+  }, [labels]);
+
+  const filteredSuggestions = useMemo(() => {
+    const q = inputValue.trim().toLowerCase();
+    if (!q) return suggestions.slice(0, 8);
+    return suggestions.filter((s) => s.includes(q)).slice(0, 8);
+  }, [inputValue, suggestions]);
+
+  async function addLabel(label: string) {
+    const trimmed = label.trim().toLowerCase();
+    if (!trimmed || labels.includes(trimmed)) return;
+    await api.updateApp(app.id, { labels: [...labels, trimmed] });
+    setInputValue("");
+    setShowInput(false);
+    onUpdate();
+  }
+
+  async function removeLabel(label: string) {
+    await api.updateApp(app.id, { labels: labels.filter((l) => l !== label) });
+    onUpdate();
+  }
+
+  return (
+    <div className="mt-2 flex flex-wrap items-center gap-1.5">
+      {labels.map((label) => {
+        const colors = getLabelColor(label);
+        return (
+          <span
+            key={label}
+            className={`inline-flex items-center gap-1 h-5 pl-2 pr-1 rounded-full text-[11px] font-medium ${colors.bg} ${colors.text}`}
+          >
+            {label}
+            <button
+              type="button"
+              onClick={() => removeLabel(label)}
+              className="inline-flex items-center justify-center size-3.5 rounded-full hover:bg-black/10 dark:hover:bg-white/10 transition-colors"
+            >
+              <X className="size-2.5" />
+            </button>
+          </span>
+        );
+      })}
+      {showInput ? (
+        <div className="relative">
+          <Input
+            value={inputValue}
+            onChange={(e) => setInputValue(e.target.value)}
+            placeholder="Add label..."
+            className="h-6 text-xs w-32 px-2"
+            autoFocus
+            onKeyDown={(e) => {
+              if (e.key === "Enter" && inputValue.trim()) {
+                addLabel(inputValue);
+              }
+              if (e.key === "Escape") {
+                setShowInput(false);
+                setInputValue("");
+              }
+            }}
+            onBlur={() => {
+              setTimeout(() => { setShowInput(false); setInputValue(""); }, 150);
+            }}
+          />
+          {filteredSuggestions.length > 0 && (
+            <div className="absolute top-full left-0 mt-1 z-20 w-40 rounded-md border border-border bg-popover py-1 shadow-md">
+              {filteredSuggestions.map((s) => (
+                <button
+                  key={s}
+                  type="button"
+                  onMouseDown={(e) => { e.preventDefault(); addLabel(s); }}
+                  className="w-full text-left px-2 py-1 text-xs hover:bg-muted transition-colors"
+                >
+                  {s}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+      ) : (
+        <button
+          type="button"
+          onClick={() => setShowInput(true)}
+          className="inline-flex items-center justify-center size-5 rounded-full border border-dashed border-border text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
+          title="Add label"
+        >
+          <Plus className="size-3" />
+        </button>
+      )}
+    </div>
+  );
+}
+
+function FolderSelector({
+  app,
+  onUpdate,
+}: {
+  app: AppSummary;
+  onUpdate: () => void;
+}) {
+  const [folders, setFolders] = useState<FolderSummary[]>([]);
+
+  useEffect(() => {
+    api.listFolders().then(setFolders).catch(() => {});
+  }, []);
+
+  async function handleChange(folderId: string | null) {
+    const value = !folderId || folderId === "__none__" ? null : folderId;
+    await api.updateApp(app.id, { folder_id: value });
+    onUpdate();
+  }
+
+  if (folders.length === 0) return null;
+
+  return (
+    <div className="mt-2 flex items-center gap-2">
+      <FolderOpen className="size-3.5 text-muted-foreground" />
+      <Select
+        value={app.folder_id ?? "__none__"}
+        onValueChange={handleChange}
+      >
+        <SelectTrigger className="h-7 text-xs w-auto min-w-[120px]">
+          <SelectValue placeholder="No folder" />
+        </SelectTrigger>
+        <SelectContent>
+          <SelectItem value="__none__">No folder</SelectItem>
+          {folders.map((f) => (
+            <SelectItem key={f.id} value={f.id}>
+              {f.name}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+    </div>
+  );
+}
+
+
 function formatInputValue(value: unknown): string {
   if (value === null || value === undefined) return "—";
   if (typeof value === "string") {
@@ -1234,4 +1452,139 @@ function formatInputValue(value: unknown): string {
   } catch {
     return String(value);
   }
+}
+
+
+
+function AppVersions({
+  appId,
+  currentVersion,
+  onRollback,
+}: {
+  appId: string;
+  currentVersion: number;
+  onRollback: () => void;
+}) {
+  const [versions, setVersions] = useState<AppVersion[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [rolling, setRolling] = useState<number | null>(null);
+  const [err, setErr] = useState<string | null>(null);
+
+  const load = useCallback(() => {
+    setLoading(true);
+    api
+      .listVersions(appId)
+      .then((v) => {
+        setVersions(v);
+        setLoading(false);
+      })
+      .catch((e: Error) => {
+        setErr(e.message);
+        setLoading(false);
+      });
+  }, [appId]);
+
+  useEffect(load, [load]);
+
+  async function handleRollback(version: number) {
+    if (
+      !confirm(
+        `This will switch the app to version ${version}. Existing runs are preserved.`,
+      )
+    )
+      return;
+    setRolling(version);
+    setErr(null);
+    try {
+      await api.rollback(appId, version);
+      onRollback();
+      load();
+    } catch (e) {
+      setErr((e as Error).message);
+    } finally {
+      setRolling(null);
+    }
+  }
+
+  return (
+    <div className="space-y-6 max-w-2xl">
+      <div className="mb-5">
+        <h2
+          className="text-xl font-semibold tracking-tight"
+          style={{ color: "#161512" }}
+        >
+          Versions
+        </h2>
+        <p className="text-sm text-muted-foreground mt-1">
+          Each deploy creates an immutable version. Rollback to any previous
+          version without rebuilding.
+        </p>
+      </div>
+
+      {err && (
+        <div className="rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-xs text-destructive">
+          {err}
+        </div>
+      )}
+
+      {loading ? (
+        <div className="text-sm text-muted-foreground">Loading versions...</div>
+      ) : versions.length === 0 ? (
+        <div className="rounded-lg border border-dashed border-border bg-card/50 p-8 text-center">
+          <p className="text-sm text-muted-foreground">
+            No version history. This app was deployed before versioning was
+            enabled.
+          </p>
+        </div>
+      ) : (
+        <div className="rounded-lg border border-border bg-card overflow-hidden">
+          {versions.map((v) => {
+            const isCurrent = v.version === currentVersion;
+            return (
+              <div
+                key={v.id}
+                className="flex items-center justify-between gap-3 px-4 py-3 border-b border-border last:border-b-0"
+              >
+                <div className="flex items-center gap-3 min-w-0">
+                  <span className="font-mono text-sm font-medium tabular-nums shrink-0">
+                    v{v.version}
+                  </span>
+                  {isCurrent && (
+                    <Badge className="bg-emerald-600 text-white text-[10px] shrink-0">
+                      Current
+                    </Badge>
+                  )}
+                  {v.change_note && (
+                    <span className="text-sm text-muted-foreground truncate">
+                      {v.change_note}
+                    </span>
+                  )}
+                </div>
+                <div className="flex items-center gap-3 shrink-0">
+                  <span className="text-xs text-muted-foreground font-mono">
+                    {v.docker_image.split(":").pop()}
+                  </span>
+                  <span className="text-xs text-muted-foreground">
+                    {new Date(v.created_at).toLocaleString()}
+                  </span>
+                  {!isCurrent && (
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="h-7 text-xs"
+                      disabled={rolling !== null}
+                      onClick={() => handleRollback(v.version)}
+                    >
+                      <RotateCcw className="size-3 mr-1" />
+                      {rolling === v.version ? "Rolling back..." : "Rollback"}
+                    </Button>
+                  )}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
 }

@@ -137,6 +137,26 @@ try {
   // column already exists
 }
 
+// ---------- app versioning migration ----------
+try {
+  db.exec('ALTER TABLE apps ADD COLUMN current_version INTEGER DEFAULT 1');
+} catch {
+  // column already exists
+}
+
+db.exec(`
+  CREATE TABLE IF NOT EXISTS app_versions (
+    id TEXT PRIMARY KEY,
+    app_id TEXT NOT NULL REFERENCES apps(id) ON DELETE CASCADE,
+    version INTEGER NOT NULL,
+    code_path TEXT NOT NULL,
+    docker_image TEXT NOT NULL,
+    change_note TEXT,
+    created_at TEXT NOT NULL DEFAULT (datetime('now'))
+  );
+  CREATE INDEX IF NOT EXISTS idx_versions_app ON app_versions(app_id, version DESC);
+`);
+
 // ---------- schedule columns migration ----------
 try {
   db.exec('ALTER TABLE apps ADD COLUMN schedule TEXT');
@@ -155,6 +175,39 @@ try {
 }
 try {
   db.exec('ALTER TABLE apps ADD COLUMN schedule_inputs TEXT');
+} catch {
+  // column already exists
+}
+
+// ---------- labels + folders migration ----------
+try {
+  db.exec("ALTER TABLE apps ADD COLUMN labels TEXT DEFAULT '[]'");
+} catch {
+  // column already exists
+}
+try {
+  db.exec('ALTER TABLE apps ADD COLUMN folder_id TEXT');
+} catch {
+  // column already exists
+}
+
+db.exec(`
+  CREATE TABLE IF NOT EXISTS folders (
+    id TEXT PRIMARY KEY,
+    name TEXT NOT NULL,
+    sort_order INTEGER DEFAULT 0,
+    created_at TEXT NOT NULL DEFAULT (datetime('now'))
+  );
+`);
+
+// ---------- feedback loop columns migration ----------
+try {
+  db.exec('ALTER TABLE runs ADD COLUMN parent_run_id TEXT');
+} catch {
+  // column already exists
+}
+try {
+  db.exec('ALTER TABLE runs ADD COLUMN feedback TEXT');
 } catch {
   // column already exists
 }

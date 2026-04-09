@@ -112,6 +112,22 @@ export function PublicRun({ slug }: { slug: string }) {
     }
   }
 
+  async function handleRefine(action: string, parentRunId: string, feedback: string) {
+    try {
+      const parentRun = currentRunByAction[action];
+      const originalInputs = parentRun?.inputs ?? {};
+      const run = await publicApi.runApp(slug, {
+        action,
+        inputs: originalInputs,
+        parent_run_id: parentRunId,
+        feedback,
+      });
+      setCurrentRunByAction((prev) => ({ ...prev, [action]: run }));
+    } catch (e) {
+      setErr((e as Error).message);
+    }
+  }
+
   if (err) {
     return (
       <div
@@ -244,6 +260,8 @@ export function PublicRun({ slug }: { slug: string }) {
                         <OutputPanel
                           run={currentRun ? toViewModel(currentRun) : null}
                           outputSchema={action.outputs}
+                          feedbackEnabled={action.feedback === true}
+                          onRefine={(parentRunId, feedback) => handleRefine(name, parentRunId, feedback)}
                         />
                       </CardContent>
                     </Card>

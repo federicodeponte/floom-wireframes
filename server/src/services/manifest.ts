@@ -160,6 +160,15 @@ function validateAction(raw: unknown, actionName: string): ActionSpec {
     }
     action.description = raw.description;
   }
+  if (raw.feedback !== undefined) {
+    if (typeof raw.feedback !== 'boolean') {
+      throw new ManifestError(
+        `actions.${actionName}.feedback must be a boolean`,
+        `actions.${actionName}.feedback`,
+      );
+    }
+    action.feedback = raw.feedback;
+  }
   return action;
 }
 

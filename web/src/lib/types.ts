@@ -12,6 +12,7 @@ export type { ManifestInput, ManifestOutput, RunStatus, ErrorType };
 export type ActionSpec = {
   label: string;
   description?: string;
+  feedback?: boolean;
   inputs: ManifestInput[];
   outputs: ManifestOutput[];
 };
@@ -40,9 +41,20 @@ export type AppSummary = {
   schedule_enabled: number;
   schedule_action: string | null;
   schedule_inputs: Record<string, unknown> | null;
+  labels: string[];
+  folder_id: string | null;
+  current_version: number;
   created_at: string;
   updated_at: string;
   run_count?: number;
+};
+
+export type FolderSummary = {
+  id: string;
+  name: string;
+  sort_order: number;
+  app_count: number;
+  created_at: string;
 };
 
 export type RunRecord = {
@@ -58,6 +70,16 @@ export type RunRecord = {
   duration_ms: number | null;
   started_at: string;
   finished_at: string | null;
+  parent_run_id: string | null;
+  feedback: string | null;
+};
+
+export type AppVersion = {
+  id: string;
+  version: number;
+  change_note: string | null;
+  docker_image: string;
+  created_at: string;
 };
 
 export type SecretSummary = {

@@ -44,6 +44,7 @@ export interface OutputSpec {
 export interface ActionSpec {
   label: string;
   description?: string;
+  feedback?: boolean;
   inputs: InputSpec[];
   outputs: OutputSpec[];
 }
@@ -91,6 +92,7 @@ export interface AppRecord {
   status: 'active' | 'deploying' | 'failed';
   docker_image: string | null;
   code_path: string;
+  current_version: number;
   published_slug: string | null;
   public_access: number; // 0 or 1
   webhook_enabled: number; // 0 or 1
@@ -100,8 +102,20 @@ export interface AppRecord {
   schedule_enabled: number; // 0 or 1
   schedule_action: string | null;
   schedule_inputs: string | null; // JSON string
+  labels: string; // JSON array of strings, e.g. '["ai","data"]'
+  folder_id: string | null;
   created_at: string;
   updated_at: string;
+}
+
+export interface AppVersionRecord {
+  id: string;
+  app_id: string;
+  version: number;
+  code_path: string;
+  docker_image: string;
+  change_note: string | null;
+  created_at: string;
 }
 
 export type RunStatus = 'pending' | 'running' | 'success' | 'error' | 'timeout';
@@ -131,6 +145,15 @@ export interface RunRecord {
   started_at: string;
   finished_at: string | null;
   triggered_by: TriggeredBy;
+  parent_run_id: string | null;
+  feedback: string | null;
+}
+
+export interface FolderRecord {
+  id: string;
+  name: string;
+  sort_order: number;
+  created_at: string;
 }
 
 export interface SecretRecord {

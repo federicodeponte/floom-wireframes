@@ -21,6 +21,8 @@ function rowToRun(row: RunRecord): Record<string, unknown> {
     duration_ms: row.duration_ms,
     started_at: row.started_at,
     finished_at: row.finished_at,
+    parent_run_id: row.parent_run_id ?? null,
+    feedback: row.feedback ?? null,
   };
 }
 
@@ -75,6 +77,8 @@ publicRouter.post('/:slug/run', async (c) => {
   const body = (await c.req.json().catch(() => ({}))) as {
     action?: string;
     inputs?: Record<string, unknown>;
+    parent_run_id?: string;
+    feedback?: string;
   };
 
   const actionNames = Object.keys(manifest.actions);
@@ -111,10 +115,28 @@ publicRouter.post('/:slug/run', async (c) => {
     return c.json({ error: e.message, field: e.field }, 400);
   }
 
+  // Feedback loop: inject _previous_output + _feedback when refining a parent run.
+  let parentRunId: string | null = null;
+  let feedbackText: string | null = null;
+  if (body.parent_run_id && body.feedback) {
+    const parentRun = db.prepare('SELECT * FROM runs WHERE id = ? AND app_id = ?').get(body.parent_run_id, row.id) as RunRecord | undefined;
+    if (!parentRun) {
+      return c.json({ error: 'Parent run not found' }, 404);
+    }
+    if (parentRun.status !== 'success') {
+      return c.json({ error: 'Parent run must have status "success" to refine' }, 400);
+    }
+    parentRunId = body.parent_run_id;
+    feedbackText = body.feedback;
+    const parentOutputs = parentRun.outputs ? JSON.parse(parentRun.outputs) : {};
+    inputs._previous_output = JSON.stringify(parentOutputs);
+    inputs._feedback = feedbackText;
+  }
+
   const runId = newRunId();
   db.prepare(
-    `INSERT INTO runs (id, app_id, action, inputs, status, triggered_by) VALUES (?, ?, ?, ?, 'pending', 'published')`,
-  ).run(runId, row.id, actionName, JSON.stringify(inputs));
+    `INSERT INTO runs (id, app_id, action, inputs, status, triggered_by, parent_run_id, feedback) VALUES (?, ?, ?, ?, 'pending', 'published', ?, ?)`,
+  ).run(runId, row.id, actionName, JSON.stringify(inputs), parentRunId, feedbackText);
 
   dispatchRun(row, manifest, runId, actionName, inputs);
 

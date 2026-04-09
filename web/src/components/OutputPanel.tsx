@@ -13,6 +13,7 @@ import {
   File,
   Maximize2,
   Image as ImageIcon,
+  RefreshCw,
 } from "lucide-react";
 import { StatusDot } from "@/components/ui/StatusDot";
 import { detectImageFormat } from "@/lib/detectImageFormat";
@@ -138,10 +139,14 @@ export function OutputPanel({
   run,
   outputSchema = [],
   appId,
+  feedbackEnabled,
+  onRefine,
 }: {
   run: RunViewModel | null;
   outputSchema?: ManifestOutput[];
   appId?: string;
+  feedbackEnabled?: boolean;
+  onRefine?: (parentRunId: string, feedback: string) => void;
 }) {
   const [elapsed, setElapsed] = useState(0);
 
@@ -218,7 +223,59 @@ export function OutputPanel({
     return <ErrorOutput run={run} />;
   }
 
-  return <SuccessOutput run={run} outputSchema={outputSchema} />;
+  return (
+    <>
+      <SuccessOutput run={run} outputSchema={outputSchema} />
+      {feedbackEnabled && onRefine && (
+        <FeedbackSection runId={run.id} onRefine={onRefine} />
+      )}
+    </>
+  );
+}
+
+function FeedbackSection({
+  runId,
+  onRefine,
+}: {
+  runId: string;
+  onRefine: (parentRunId: string, feedback: string) => void;
+}) {
+  const [feedback, setFeedback] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+
+  function handleRefine() {
+    if (!feedback.trim()) return;
+    setSubmitting(true);
+    onRefine(runId, feedback.trim());
+    // Reset after dispatching; the parent will show the new run.
+    setFeedback("");
+    setSubmitting(false);
+  }
+
+  return (
+    <div className="border-t border-border mx-4 pt-4 pb-2 space-y-3">
+      <label className="text-xs font-medium text-muted-foreground" htmlFor={`feedback-${runId}`}>
+        How should this be improved?
+      </label>
+      <textarea
+        id={`feedback-${runId}`}
+        className="w-full rounded-md border border-border bg-background px-3 py-2 text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-emerald-500/40 min-h-[72px] resize-y"
+        placeholder="Make it shorter, focus on pricing, add more examples..."
+        value={feedback}
+        onChange={(e) => setFeedback(e.target.value)}
+        rows={3}
+      />
+      <button
+        type="button"
+        disabled={!feedback.trim() || submitting}
+        onClick={handleRefine}
+        className="inline-flex items-center gap-1.5 rounded-md bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-medium px-3 py-1.5 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+      >
+        <RefreshCw className="size-3.5" />
+        Refine
+      </button>
+    </div>
+  );
 }
 
 function StreamingLogs({ appId, runId }: { appId: string; runId: string }) {

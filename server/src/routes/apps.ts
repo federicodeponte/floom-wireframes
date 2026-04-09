@@ -12,12 +12,12 @@ import { join } from 'node:path';
 import { createHash, randomBytes } from 'node:crypto';
 import AdmZip from 'adm-zip';
 import { db, APPS_DIR } from '../db.js';
-import { newAppId, newRunId } from '../lib/ids.js';
+import { newAppId, newRunId, newVersionId } from '../lib/ids.js';
 import { ManifestError, normalizeManifest, validateInputs } from '../services/manifest.js';
-import { buildAppImage, removeAppImage } from '../services/docker.js';
+import { buildAppImage, removeAppImage, removeAppImages } from '../services/docker.js';
 import { dispatchRun, getRun } from '../services/runner.js';
 import { refreshJob, removeJob } from '../services/scheduler.js';
-import type { AppRecord, NormalizedManifest, RunRecord } from '../types.js';
+import type { AppRecord, AppVersionRecord, NormalizedManifest, RunRecord } from '../types.js';
 
 export const appsRouter = new Hono();
 
@@ -37,6 +37,9 @@ function rowToApp(row: AppRecord): Record<string, unknown> {
     schedule_enabled: row.schedule_enabled,
     schedule_action: row.schedule_action,
     schedule_inputs: row.schedule_inputs ? JSON.parse(row.schedule_inputs) : null,
+    labels: JSON.parse(row.labels || '[]') as string[],
+    folder_id: row.folder_id,
+    current_version: row.current_version ?? 1,
     created_at: row.created_at,
     updated_at: row.updated_at,
   };
@@ -56,6 +59,8 @@ function rowToRun(row: RunRecord): Record<string, unknown> {
     duration_ms: row.duration_ms,
     started_at: row.started_at,
     finished_at: row.finished_at,
+    parent_run_id: row.parent_run_id ?? null,
+    feedback: row.feedback ?? null,
   };
 }
 
@@ -163,7 +168,8 @@ function ensureAppModule(dir: string): void {
 // POST /api/apps -- deploy new app
 appsRouter.post('/', async (c) => {
   const id = newAppId();
-  const codeDir = join(APPS_DIR, id);
+  const version = 1;
+  const codeDir = join(APPS_DIR, id, `v${version}`);
   mkdirSync(codeDir, { recursive: true });
 
   let manifestRaw: unknown;
@@ -171,7 +177,7 @@ appsRouter.post('/', async (c) => {
     const extracted = await extractDeployPayload(c.req.raw, codeDir);
     manifestRaw = extracted.manifestRaw;
   } catch (err) {
-    rmSync(codeDir, { recursive: true, force: true });
+    rmSync(join(APPS_DIR, id), { recursive: true, force: true });
     const e = err as ManifestError;
     return c.json({ error: e.message, field: e.field }, 400);
   }
@@ -180,21 +186,26 @@ appsRouter.post('/', async (c) => {
   try {
     manifest = normalizeManifest(manifestRaw);
   } catch (err) {
-    rmSync(codeDir, { recursive: true, force: true });
+    rmSync(join(APPS_DIR, id), { recursive: true, force: true });
     const e = err as ManifestError;
     return c.json({ error: e.message, field: e.field }, 400);
   }
 
   db.prepare(
-    `INSERT INTO apps (id, name, description, manifest, status, code_path)
-     VALUES (?, ?, ?, ?, 'deploying', ?)`,
-  ).run(id, manifest.name, manifest.description, JSON.stringify(manifest), codeDir);
+    `INSERT INTO apps (id, name, description, manifest, status, code_path, current_version)
+     VALUES (?, ?, ?, ?, 'deploying', ?, ?)`,
+  ).run(id, manifest.name, manifest.description, JSON.stringify(manifest), codeDir, version);
 
   try {
-    const { tag } = await buildAppImage(id, codeDir, manifest);
+    const { tag } = await buildAppImage(id, codeDir, manifest, version);
     db.prepare(
       `UPDATE apps SET docker_image = ?, status = 'active', updated_at = datetime('now') WHERE id = ?`,
     ).run(tag, id);
+
+    // Create version record
+    db.prepare(
+      `INSERT INTO app_versions (id, app_id, version, code_path, docker_image) VALUES (?, ?, ?, ?, ?)`,
+    ).run(newVersionId(), id, version, codeDir, tag);
   } catch (err) {
     const e = err as Error;
     db.prepare(`UPDATE apps SET status = 'failed', updated_at = datetime('now') WHERE id = ?`).run(
@@ -234,6 +245,61 @@ appsRouter.get('/:id', (c) => {
   return c.json({ ...rowToApp(row), run_count: count });
 });
 
+// PATCH /api/apps/:id -- update app metadata (labels, folder, name, description)
+appsRouter.patch('/:id', async (c) => {
+  const id = c.req.param('id');
+  const row = db.prepare('SELECT * FROM apps WHERE id = ?').get(id) as AppRecord | undefined;
+  if (!row) return c.json({ error: 'App not found' }, 404);
+
+  const body = (await c.req.json().catch(() => ({}))) as {
+    labels?: string[];
+    folder_id?: string | null;
+    name?: string;
+    description?: string;
+  };
+
+  const sets: string[] = [];
+  const params: unknown[] = [];
+
+  if (body.labels !== undefined) {
+    if (!Array.isArray(body.labels) || !body.labels.every((l) => typeof l === 'string')) {
+      return c.json({ error: 'labels must be an array of strings' }, 400);
+    }
+    sets.push('labels = ?');
+    params.push(JSON.stringify(body.labels));
+  }
+  if (body.folder_id !== undefined) {
+    sets.push('folder_id = ?');
+    params.push(body.folder_id);
+  }
+  if (body.name !== undefined) {
+    if (typeof body.name !== 'string' || !body.name.trim()) {
+      return c.json({ error: 'name must be a non-empty string' }, 400);
+    }
+    sets.push('name = ?');
+    params.push(body.name.trim());
+  }
+  if (body.description !== undefined) {
+    if (typeof body.description !== 'string') {
+      return c.json({ error: 'description must be a string' }, 400);
+    }
+    sets.push('description = ?');
+    params.push(body.description);
+  }
+
+  if (sets.length === 0) {
+    return c.json({ error: 'No fields to update' }, 400);
+  }
+
+  sets.push("updated_at = datetime('now')");
+  params.push(id);
+
+  db.prepare(`UPDATE apps SET ${sets.join(', ')} WHERE id = ?`).run(...params);
+
+  const updated = db.prepare('SELECT * FROM apps WHERE id = ?').get(id) as AppRecord;
+  return c.json(rowToApp(updated));
+});
+
 // POST /api/apps/:id -- update app (redeploy with new code)
 appsRouter.post('/:id', async (c) => {
   const id = c.req.param('id');
@@ -242,16 +308,22 @@ appsRouter.post('/:id', async (c) => {
     | undefined;
   if (!existing) return c.json({ error: 'App not found' }, 404);
 
-  // Clear the code dir and rewrite it.
-  const codeDir = existing.code_path;
-  rmSync(codeDir, { recursive: true, force: true });
+  // Bump version number.
+  const newVersion = (existing.current_version ?? 1) + 1;
+  const codeDir = join(APPS_DIR, id, `v${newVersion}`);
   mkdirSync(codeDir, { recursive: true });
 
   let manifestRaw: unknown;
+  let changeNote: string | null = null;
   try {
     const extracted = await extractDeployPayload(c.req.raw, codeDir);
     manifestRaw = extracted.manifestRaw;
+    // Extract optional change_note if present in the manifest JSON wrapper.
+    if (manifestRaw && typeof manifestRaw === 'object' && 'change_note' in (manifestRaw as Record<string, unknown>)) {
+      changeNote = String((manifestRaw as Record<string, unknown>).change_note) || null;
+    }
   } catch (err) {
+    rmSync(codeDir, { recursive: true, force: true });
     const e = err as ManifestError;
     return c.json({ error: e.message, field: e.field }, 400);
   }
@@ -260,6 +332,7 @@ appsRouter.post('/:id', async (c) => {
   try {
     manifest = normalizeManifest(manifestRaw);
   } catch (err) {
+    rmSync(codeDir, { recursive: true, force: true });
     const e = err as ManifestError;
     return c.json({ error: e.message, field: e.field }, 400);
   }
@@ -269,15 +342,21 @@ appsRouter.post('/:id', async (c) => {
   ).run(manifest.name, manifest.description, JSON.stringify(manifest), id);
 
   try {
-    await removeAppImage(id);
-    const { tag } = await buildAppImage(id, codeDir, manifest);
+    // Do NOT remove old image -- keep it for rollback.
+    const { tag } = await buildAppImage(id, codeDir, manifest, newVersion);
     db.prepare(
-      `UPDATE apps SET docker_image = ?, status = 'active', updated_at = datetime('now') WHERE id = ?`,
-    ).run(tag, id);
+      `UPDATE apps SET docker_image = ?, code_path = ?, current_version = ?, status = 'active', updated_at = datetime('now') WHERE id = ?`,
+    ).run(tag, codeDir, newVersion, id);
+
+    // Create version record
+    db.prepare(
+      `INSERT INTO app_versions (id, app_id, version, code_path, docker_image, change_note) VALUES (?, ?, ?, ?, ?, ?)`,
+    ).run(newVersionId(), id, newVersion, codeDir, tag, changeNote);
   } catch (err) {
     db.prepare(`UPDATE apps SET status = 'failed', updated_at = datetime('now') WHERE id = ?`).run(
       id,
     );
+    rmSync(codeDir, { recursive: true, force: true });
     const e = err as Error;
     return c.json({ error: 'Docker build failed', detail: e.message }, 400);
   }
@@ -292,13 +371,24 @@ appsRouter.delete('/:id', async (c) => {
   const row = db.prepare('SELECT * FROM apps WHERE id = ?').get(id) as AppRecord | undefined;
   if (!row) return c.json({ error: 'App not found' }, 404);
 
+  // Collect all version images before deleting DB records (CASCADE deletes app_versions too).
+  const versions = db
+    .prepare('SELECT docker_image FROM app_versions WHERE app_id = ?')
+    .all(id) as { docker_image: string }[];
+  const imageTags = versions.map((v) => v.docker_image);
+
   db.prepare('DELETE FROM apps WHERE id = ?').run(id);
+
+  // Remove the entire app directory (contains all version subdirs).
   try {
-    if (existsSync(row.code_path)) rmSync(row.code_path, { recursive: true, force: true });
+    const appDir = join(APPS_DIR, id);
+    if (existsSync(appDir)) rmSync(appDir, { recursive: true, force: true });
   } catch {
     // best-effort filesystem cleanup
   }
-  await removeAppImage(id);
+
+  // Remove all version images.
+  await removeAppImages(imageTags);
   return c.json({ ok: true });
 });
 
@@ -316,6 +406,8 @@ appsRouter.post('/:id/run', async (c) => {
   const body = (await c.req.json().catch(() => ({}))) as {
     action?: string;
     inputs?: Record<string, unknown>;
+    parent_run_id?: string;
+    feedback?: string;
   };
 
   // Default action: `run` for backwards compat, else the only action if there's
@@ -354,10 +446,28 @@ appsRouter.post('/:id/run', async (c) => {
     return c.json({ error: e.message, field: e.field }, 400);
   }
 
+  // Feedback loop: inject _previous_output + _feedback when refining a parent run.
+  let parentRunId: string | null = null;
+  let feedbackText: string | null = null;
+  if (body.parent_run_id && body.feedback) {
+    const parentRun = db.prepare('SELECT * FROM runs WHERE id = ? AND app_id = ?').get(body.parent_run_id, id) as RunRecord | undefined;
+    if (!parentRun) {
+      return c.json({ error: 'Parent run not found' }, 404);
+    }
+    if (parentRun.status !== 'success') {
+      return c.json({ error: 'Parent run must have status "success" to refine' }, 400);
+    }
+    parentRunId = body.parent_run_id;
+    feedbackText = body.feedback;
+    const parentOutputs = parentRun.outputs ? JSON.parse(parentRun.outputs) : {};
+    inputs._previous_output = JSON.stringify(parentOutputs);
+    inputs._feedback = feedbackText;
+  }
+
   const runId = newRunId();
   db.prepare(
-    `INSERT INTO runs (id, app_id, action, inputs, status) VALUES (?, ?, ?, ?, 'pending')`,
-  ).run(runId, id, actionName, JSON.stringify(inputs));
+    `INSERT INTO runs (id, app_id, action, inputs, status, parent_run_id, feedback) VALUES (?, ?, ?, ?, 'pending', ?, ?)`,
+  ).run(runId, id, actionName, JSON.stringify(inputs), parentRunId, feedbackText);
 
   dispatchRun(row, manifest, runId, actionName, inputs);
 
@@ -381,6 +491,49 @@ appsRouter.get('/:id/runs/:runId', (c) => {
   const row = getRun(runId);
   if (!row) return c.json({ error: 'Run not found' }, 404);
   return c.json(rowToRun(row));
+});
+
+// GET /api/apps/:id/versions -- list all versions for an app
+appsRouter.get('/:id/versions', (c) => {
+  const id = c.req.param('id');
+  const appRow = db.prepare('SELECT id FROM apps WHERE id = ?').get(id) as { id: string } | undefined;
+  if (!appRow) return c.json({ error: 'App not found' }, 404);
+
+  const rows = db
+    .prepare('SELECT id, version, change_note, docker_image, created_at FROM app_versions WHERE app_id = ? ORDER BY version DESC')
+    .all(id) as Pick<AppVersionRecord, 'id' | 'version' | 'change_note' | 'docker_image' | 'created_at'>[];
+  return c.json(rows);
+});
+
+// POST /api/apps/:id/rollback -- rollback to a previous version
+appsRouter.post('/:id/rollback', async (c) => {
+  const id = c.req.param('id');
+  const existing = db.prepare('SELECT * FROM apps WHERE id = ?').get(id) as AppRecord | undefined;
+  if (!existing) return c.json({ error: 'App not found' }, 404);
+
+  const body = (await c.req.json().catch(() => ({}))) as { version?: number };
+  if (typeof body.version !== 'number' || !Number.isInteger(body.version) || body.version < 1) {
+    return c.json({ error: 'Body must include "version" (positive integer)' }, 400);
+  }
+
+  if (body.version === existing.current_version) {
+    return c.json({ error: `App is already at version ${body.version}` }, 400);
+  }
+
+  const targetVersion = db
+    .prepare('SELECT * FROM app_versions WHERE app_id = ? AND version = ?')
+    .get(id, body.version) as AppVersionRecord | undefined;
+  if (!targetVersion) {
+    return c.json({ error: `Version ${body.version} not found for this app` }, 404);
+  }
+
+  // Update app to point to the target version's image and code path.
+  db.prepare(
+    `UPDATE apps SET docker_image = ?, code_path = ?, current_version = ?, status = 'active', updated_at = datetime('now') WHERE id = ?`,
+  ).run(targetVersion.docker_image, targetVersion.code_path, targetVersion.version, id);
+
+  const row = db.prepare('SELECT * FROM apps WHERE id = ?').get(id) as AppRecord;
+  return c.json(rowToApp(row));
 });
 
 // POST /api/apps/:id/publish -- generate slug, set public_access=1

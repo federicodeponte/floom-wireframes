@@ -12,6 +12,7 @@ import { streamRouter } from './routes/stream.js';
 import { authRouter } from './routes/auth.js';
 import { publicRouter } from './routes/public.js';
 import { hooksRouter } from './routes/hooks.js';
+import { foldersRouter } from './routes/folders.js';
 import { initScheduler } from './services/scheduler.js';
 import {
   getCookieSecret,
@@ -45,7 +46,7 @@ app.use('*', async (c, next) => {
   const origin = c.req.header('origin') || '*';
   c.header('Access-Control-Allow-Origin', origin);
   c.header('Access-Control-Allow-Credentials', 'true');
-  c.header('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE, OPTIONS');
+  c.header('Access-Control-Allow-Methods', 'GET, POST, PUT, PATCH, DELETE, OPTIONS');
   c.header('Access-Control-Allow-Headers', 'Content-Type, Authorization');
   if (c.req.method === 'OPTIONS') return c.body(null, 204);
   await next();
@@ -80,6 +81,7 @@ app.use('/api/*', async (c, next) => {
 });
 
 app.route('/api/apps', appsRouter);
+app.route('/api/folders', foldersRouter);
 app.route('/api/secrets', secretsRouter);
 app.route('/api/stream', streamRouter);
 

@@ -4,6 +4,7 @@ import { writeFileSync, copyFileSync, existsSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { NormalizedManifest } from '../types.js';
+import { db } from '../db.js';
 
 const docker = new Docker();
 
@@ -25,7 +26,8 @@ function parseMemory(value: string): number {
   return num;
 }
 
-export const imageTag = (appId: string) => `floom-app-${appId}:latest`;
+export const imageTag = (appId: string, version?: number) =>
+  `floom-app-${appId}:${version ? `v${version}` : 'latest'}`;
 
 /**
  * Returns the path to the bundled entrypoint.py. In dev it lives in
@@ -53,6 +55,7 @@ export async function buildAppImage(
   appId: string,
   codeDir: string,
   manifest: NormalizedManifest,
+  version?: number,
 ): Promise<{ tag: string; logs: string }> {
   // Write the entrypoint next to the user's code.
   copyFileSync(entrypointPath(), join(codeDir, '_entrypoint.py'));
@@ -76,7 +79,7 @@ ENTRYPOINT ["python", "/app/_entrypoint.py"]
 
   writeFileSync(join(codeDir, 'Dockerfile'), dockerfile);
 
-  const tag = imageTag(appId);
+  const tag = imageTag(appId, version);
 
   // Build the image. dockerode builds from a tar of the context dir.
   const stream = await docker.buildImage(
@@ -138,6 +141,7 @@ export async function runAppContainer(opts: {
   action: string;
   inputs: Record<string, unknown>;
   secrets: Record<string, string>;
+  image?: string;
   timeoutMs?: number;
   memory?: string;
   cpus?: number;
@@ -153,8 +157,16 @@ export async function runAppContainer(opts: {
 
   const env = Object.entries(opts.secrets).map(([k, v]) => `${k}=${v}`);
 
+  // Use explicit image if provided. Otherwise look up the app's current docker_image
+  // from the DB (version-aware). Fall back to the legacy :latest tag for compat.
+  let imageName = opts.image;
+  if (!imageName) {
+    const appRow = db.prepare('SELECT docker_image FROM apps WHERE id = ?').get(opts.appId) as { docker_image: string | null } | undefined;
+    imageName = appRow?.docker_image || imageTag(opts.appId);
+  }
+
   const container = await docker.createContainer({
-    Image: imageTag(opts.appId),
+    Image: imageName,
     name: `floom-run-${opts.runId}`,
     Cmd: [configArg],
     Env: env,
@@ -258,5 +270,20 @@ export async function removeAppImage(appId: string): Promise<void> {
     await image.remove({ force: true });
   } catch {
     // image may not exist
+  }
+}
+
+/**
+ * Remove multiple Docker images by tag. Used when deleting an app that has
+ * versioned images. Silently ignores missing images.
+ */
+export async function removeAppImages(tags: string[]): Promise<void> {
+  for (const tag of tags) {
+    try {
+      const image = docker.getImage(tag);
+      await image.remove({ force: true });
+    } catch {
+      // image may not exist
+    }
   }
 }
