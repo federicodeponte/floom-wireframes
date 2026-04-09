@@ -356,3 +356,41 @@ db.exec(`
     insert.run(`oap_${p.slug}`, p.name, p.slug, p.auth_url, p.token_url, p.scopes, p.icon);
   }
 }
+
+// ---------- feedback table ----------
+db.exec(`
+  CREATE TABLE IF NOT EXISTS feedback (
+    id TEXT PRIMARY KEY,
+    workspace_id TEXT,
+    category TEXT NOT NULL,
+    message TEXT NOT NULL,
+    email TEXT,
+    page_url TEXT,
+    user_agent TEXT,
+    status TEXT NOT NULL DEFAULT 'new',
+    created_at TEXT NOT NULL DEFAULT (datetime('now'))
+  );
+  CREATE INDEX IF NOT EXISTS idx_feedback_status ON feedback(status, created_at DESC);
+`);
+
+// ---------- branding table ----------
+db.exec(`
+  CREATE TABLE IF NOT EXISTS branding (
+    key TEXT PRIMARY KEY,
+    value TEXT NOT NULL,
+    updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+  );
+`);
+
+// Seed default branding values (INSERT OR IGNORE, env vars override at read time).
+{
+  const defaults: Array<[string, string]> = [
+    ['product_name', 'Floom Docker'],
+    ['logo_text', 'Floom Docker'],
+    ['logo_svg', ''],
+    ['primary_color', '#059669'],
+    ['background_color', '#fafaf7'],
+  ];
+  const insertBrand = db.prepare('INSERT OR IGNORE INTO branding (key, value) VALUES (?, ?)');
+  for (const [k, v] of defaults) insertBrand.run(k, v);
+}

@@ -184,6 +184,14 @@ export function AppDetail({ appId }: { appId: string }) {
     }
   }
 
+  // Recent history: last 5 runs (hooks must be unconditional)
+  const recentRuns = useMemo(() => {
+    return [...history]
+      .sort((a, b) => new Date(b.started_at).getTime() - new Date(a.started_at).getTime())
+      .slice(0, 5);
+  }, [history]);
+
+  // Early returns AFTER all hooks
   if (err) {
     return (
       <div className="rounded-lg border border-destructive/30 bg-destructive/5 p-4 text-sm text-destructive">
@@ -203,13 +211,6 @@ export function AppDetail({ appId }: { appId: string }) {
   const actionSpec = currentAction ? app.manifest.actions[currentAction] : null;
   const currentRun = currentAction ? (currentRunByAction[currentAction] ?? null) : null;
   const isRunning = currentRun?.status === "pending" || currentRun?.status === "running";
-
-  // Recent history: last 5 runs
-  const recentRuns = useMemo(() => {
-    return [...history]
-      .sort((a, b) => new Date(b.started_at).getTime() - new Date(a.started_at).getTime())
-      .slice(0, 5);
-  }, [history]);
 
   return (
     <div className="space-y-6">

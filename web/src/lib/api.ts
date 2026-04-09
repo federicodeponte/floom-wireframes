@@ -268,6 +268,36 @@ export const api = {
     req<{ ok: true }>(`/oauth/connections/${encodeURIComponent(id)}`, {
       method: "DELETE",
     }),
+
+  // Feedback
+  submitFeedback: (data: { category: string; message: string; email?: string; page_url?: string }) =>
+    req<{ ok: true; id: string }>("/feedback", {
+      method: "POST",
+      body: JSON.stringify(data),
+    }),
+  listFeedback: (status?: string) =>
+    req<import("./types").FeedbackEntry[]>(
+      status ? `/feedback?status=${encodeURIComponent(status)}` : "/feedback",
+    ),
+  feedbackUnreadCount: () =>
+    req<{ count: number }>("/feedback/unread-count"),
+  updateFeedbackStatus: (id: string, status: string) =>
+    req<{ ok: true }>(`/feedback/${encodeURIComponent(id)}`, {
+      method: "PATCH",
+      body: JSON.stringify({ status }),
+    }),
+  deleteFeedback: (id: string) =>
+    req<{ ok: true }>(`/feedback/${encodeURIComponent(id)}`, {
+      method: "DELETE",
+    }),
+
+  // Branding
+  getBranding: () => req<import("./types").BrandingSettings>("/branding"),
+  updateBranding: (data: Partial<import("./types").BrandingSettings>) =>
+    req<import("./types").BrandingSettings>("/branding", {
+      method: "PATCH",
+      body: JSON.stringify(data),
+    }),
 };
 
 // Public API methods (no credentials needed)

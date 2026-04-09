@@ -13,3 +13,4 @@ export const newWorkspaceId = () => `ws_${nano()}`;
 export const newDocumentId = () => `doc_${nano()}`;
 export const newOAuthProviderId = () => `oap_${nano()}`;
 export const newOAuthConnectionId = () => `oac_${nano()}`;
+export const newFeedbackId = () => `fb_${nano()}`;

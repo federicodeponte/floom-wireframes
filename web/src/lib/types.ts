@@ -137,3 +137,23 @@ export type OAuthConnection = {
   token_scopes: string | null;
   created_at: string;
 };
+
+export type FeedbackEntry = {
+  id: string;
+  workspace_id: string | null;
+  category: "bug" | "feature" | "question" | "other";
+  message: string;
+  email: string | null;
+  page_url: string | null;
+  user_agent: string | null;
+  status: "new" | "read" | "resolved";
+  created_at: string;
+};
+
+export type BrandingSettings = {
+  product_name: string;
+  logo_text: string;
+  logo_svg: string;
+  primary_color: string;
+  background_color: string;
+};

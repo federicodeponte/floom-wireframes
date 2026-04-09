@@ -18,6 +18,8 @@ import { documentsRouter } from './routes/documents.js';
 import { initScheduler } from './services/scheduler.js';
 import { startTokenRefresher } from './services/token-refresher.js';
 import { oauthRouter } from './routes/oauth.js';
+import { feedbackRouter } from './routes/feedback.js';
+import { brandingRouter } from './routes/branding.js';
 import {
   getCookieSecret,
   getPassword,
@@ -69,12 +71,20 @@ app.route('/api/public', publicRouter);
 app.route('/api/hooks', hooksRouter);
 app.route('/mcp', mcpRouter);
 
+// GET /api/branding is public (login page reads it before auth); PATCH requires
+// auth, enforced by the /api/* middleware below (which lets /api/branding pass
+// via explicit allow below).
+
 // Gate every other /api/* route behind a valid session cookie. Non-API routes
 // (the SPA itself) are left open -- the client hits /api/auth/me on mount and
 // renders the login page when it returns 401.
 app.use('/api/*', async (c, next) => {
   const path = new URL(c.req.url).pathname;
   if (path === '/api/health' || path.startsWith('/api/auth/') || path.startsWith('/api/public/') || path.startsWith('/api/hooks/') || path === '/api/oauth/callback') {
+    return next();
+  }
+  // GET /api/branding is public so the login page can fetch it.
+  if (path === '/api/branding' && c.req.method === 'GET') {
     return next();
   }
   const session = readSessionCookie(c.req.header('cookie'));
@@ -91,6 +101,8 @@ app.route('/api/secrets', secretsRouter);
 app.route('/api/documents', documentsRouter);
 app.route('/api/oauth', oauthRouter);
 app.route('/api/stream', streamRouter);
+app.route('/api/feedback', feedbackRouter);
+app.route('/api/branding', brandingRouter);
 
 // ----- static web serving -----
 // In dev: ../web/dist ; in prod (dist/index.js): ../../web/dist

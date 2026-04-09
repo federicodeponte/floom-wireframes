@@ -7,6 +7,9 @@ import { Documents } from "./pages/Documents";
 import { Connections } from "./pages/Connections";
 import { Login } from "./pages/Login";
 import { PublicRun } from "./pages/PublicRun";
+import { FeedbackInbox } from "./pages/FeedbackInbox";
+import { BrandingSettings } from "./pages/BrandingSettings";
+import { FeedbackWidget } from "./components/FeedbackWidget";
 import { api } from "./lib/api";
 import type { Workspace } from "./lib/types";
 import { Popover, PopoverTrigger, PopoverContent } from "./components/ui/popover";
@@ -19,13 +22,17 @@ import { Button } from "./components/ui/button";
 //   #/apps/:id      -> AppDetail
 //   #/secrets       -> Secrets
 //   #/p/:slug       -> PublicRun (no auth required)
-function parseHash(hash: string): { name: "dashboard" | "app" | "secrets" | "documents" | "connections" | "workspaces" | "public"; id?: string; slug?: string } {
+type RouteName = "dashboard" | "app" | "secrets" | "documents" | "connections" | "workspaces" | "public" | "feedback" | "branding";
+
+function parseHash(hash: string): { name: RouteName; id?: string; slug?: string } {
   const clean = hash.replace(/^#/, "").replace(/^\//, "").split("?")[0];
   if (clean === "" || clean === "/") return { name: "dashboard" };
   if (clean === "secrets") return { name: "secrets" };
   if (clean === "documents") return { name: "documents" };
   if (clean === "connections") return { name: "connections" };
   if (clean === "workspaces") return { name: "workspaces" };
+  if (clean === "feedback") return { name: "feedback" };
+  if (clean === "branding") return { name: "branding" };
   const publicMatch = clean.match(/^p\/([^/]+)/);
   if (publicMatch) return { name: "public", slug: publicMatch[1] };
   const match = clean.match(/^apps\/([^/]+)/);
@@ -208,6 +215,26 @@ export function App() {
               Workspaces
             </a>
             <a
+              href="#/feedback"
+              className={
+                route.name === "feedback"
+                  ? "font-medium"
+                  : "text-muted-foreground hover:text-foreground"
+              }
+            >
+              Inbox
+            </a>
+            <a
+              href="#/branding"
+              className={
+                route.name === "branding"
+                  ? "font-medium"
+                  : "text-muted-foreground hover:text-foreground"
+              }
+            >
+              Branding
+            </a>
+            <a
               href="https://github.com/floomhq/floom-docker"
               target="_blank"
               rel="noreferrer"
@@ -239,7 +266,10 @@ export function App() {
             onChanged={loadWorkspaces}
           />
         )}
+        {route.name === "feedback" && <FeedbackInbox />}
+        {route.name === "branding" && <BrandingSettings />}
       </main>
+      <FeedbackWidget />
     </div>
   );
 }

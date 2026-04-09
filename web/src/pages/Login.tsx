@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { api } from "../lib/api";
+import { useBranding, DEFAULT_BRACKET_SVG } from "../lib/branding";
 import { Button } from "../components/ui/button";
 import { Input } from "../components/ui/input";
 import { Label } from "../components/ui/label";
@@ -9,10 +10,12 @@ interface LoginProps {
 }
 
 export function Login({ onSuccess }: LoginProps) {
+  const { branding } = useBranding();
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
+  const logoHtml = branding.logo_svg || DEFAULT_BRACKET_SVG;
 
   useEffect(() => {
     inputRef.current?.focus();
@@ -38,32 +41,21 @@ export function Login({ onSuccess }: LoginProps) {
   return (
     <div
       className="min-h-screen w-full flex items-center justify-center px-4 py-12"
-      style={{ backgroundColor: "#fafaf7" }}
+      style={{ backgroundColor: branding.background_color }}
     >
       <div className="w-full max-w-[400px]">
         {/* Logo + wordmark */}
         <div className="flex flex-col items-center mb-8">
           <div
-            className="flex items-center justify-center mb-4"
+            className="flex items-center justify-center mb-4 size-10"
             style={{ color: "#161512" }}
-          >
-            <svg
-              className="h-10 w-10"
-              viewBox="0 0 48 48"
-              xmlns="http://www.w3.org/2000/svg"
-              aria-hidden="true"
-            >
-              <path
-                d="M10 6 Q4 6 4 12 L4 36 Q4 42 10 42 L28 42 L44 24 L28 6 Z"
-                fill="currentColor"
-              />
-            </svg>
-          </div>
+            dangerouslySetInnerHTML={{ __html: logoHtml }}
+          />
           <div
             className="text-[13px] tracking-wide uppercase"
             style={{ color: "#5a5850", letterSpacing: "0.08em" }}
           >
-            Floom Docker
+            {branding.logo_text}
           </div>
         </div>
 
@@ -133,18 +125,8 @@ export function Login({ onSuccess }: LoginProps) {
               disabled={submitting || password.length === 0}
               className="h-10 text-[14px] font-medium border-0 disabled:opacity-60"
               style={{
-                backgroundColor: "#059669",
+                backgroundColor: branding.primary_color,
                 color: "#ffffff",
-              }}
-              onMouseEnter={(e) => {
-                if (!submitting) {
-                  (e.currentTarget as HTMLElement).style.backgroundColor =
-                    "#047857";
-                }
-              }}
-              onMouseLeave={(e) => {
-                (e.currentTarget as HTMLElement).style.backgroundColor =
-                  "#059669";
               }}
             >
               {submitting ? "Signing in..." : "Sign in"}

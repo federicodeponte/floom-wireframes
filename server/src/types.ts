@@ -218,3 +218,32 @@ export interface DocumentRecord {
   file_size: number | null;
   created_at: string;
 }
+
+export type FeedbackCategory = 'bug' | 'feature' | 'question' | 'other';
+export type FeedbackStatus = 'new' | 'read' | 'resolved';
+
+export interface FeedbackRecord {
+  id: string;
+  workspace_id: string | null;
+  category: FeedbackCategory;
+  message: string;
+  email: string | null;
+  page_url: string | null;
+  user_agent: string | null;
+  status: FeedbackStatus;
+  created_at: string;
+}
+
+export interface BrandingRecord {
+  key: string;
+  value: string;
+  updated_at: string;
+}
+
+export interface BrandingSettings {
+  product_name: string;
+  logo_text: string;
+  logo_svg: string;
+  primary_color: string;
+  background_color: string;
+}
