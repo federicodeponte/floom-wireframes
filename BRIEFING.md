@@ -483,62 +483,96 @@ All errors follow the format:
 
 ## UI Pages
 
-The web interface is the primary way non-technical users interact with deployed apps.
+The web interface is the primary way non-technical users interact with deployed apps. The visual design is based on the V4 wireframes adapted for single-tenant self-hosted use.
+
+**Design source:** [`docs/wireframes-v4-gallery.html`](docs/wireframes-v4-gallery.html) -- open locally to see all screen patterns.
 
 ### `/` -- Dashboard
 
-List of all deployed apps in a card grid. Each card shows:
-- App name and description
-- Status indicator (active, deploying, failed)
-- Last run time and result (success/error)
-- Schedule badge if cron is configured (e.g., "Every day at 7am")
-- "Run" button to navigate to the app
+Adapted from the V4 gallery "My Apps" tab. A card grid (3-column) of all deployed apps.
 
-Top bar: search/filter, "Deploy New App" button.
+**Each app card:**
+- Icon letter in brackets (e.g., `[E]`), app name, version badge (`v1`, `v2`, ...), short description
+- Status dot: green (#22c55e) for active, grey (#d1d5db) for draft/inactive
+- Run count (e.g., "47 runs")
+- Category chips (e.g., AI, Data, Reporting, Scraping, Email)
+- "Open →" CTA button
 
-### `/apps/:id` -- App detail
+**Draft apps:** dashed border, yellow "Draft" badge, grey status dot, "Continue editing →" CTA instead of "Open →".
 
-The main interaction page for a specific app.
+**Top area:**
+- Category filter chips across the top: All, AI, Data, Reporting, Scraping, Email. Active chip uses chip-active style (#333 bg, white text).
+- Search bar, right-aligned
+- "+ Deploy App" button in top-right of the card grid area
+
+**Empty state:** "You haven't deployed any apps yet." with deploy instructions and a link to docs.
+
+### `/apps/:id` -- App Detail
+
+Adapted from V4 Screen 5 (`/p/[slug]`).
+
+**Header:**
+- Back link: "← Back to dashboard"
+- Icon letter, app name, version badge, category chips
+- Description and run count
+
+**Tabs: Run | History | Versions | Settings**
 
 **Run tab (default):**
-- Auto-generated form from manifest inputs. Each input type renders the appropriate form element (text field, number input, dropdown, file upload, toggle).
+- Auto-generated input form from the app manifest. Each input type renders the appropriate form element (text field, number input, dropdown, file upload, toggle).
 - "Run" button. Shows loading state during execution.
-- Output display area below the form. Renders based on output types (text block, JSON viewer, table, HTML preview, PDF viewer, image).
-- Error display with logs if the run failed.
+- Output display area below the form. Renders based on output types (text block, JSON viewer, table, HTML preview, image).
+- Error display with log panel if the run failed.
 
 **History tab:**
-- Table of past runs: timestamp, status, duration, trigger (manual/scheduled/api).
-- Click a run to see its inputs, outputs, and logs.
+- Table of past runs: timestamp, status badge, duration, trigger type (manual / scheduled / API), truncated output preview.
+- Click a row to expand full inputs, outputs, and logs.
 
 **Versions tab:**
-- List of deployed versions with timestamps and change notes.
-- "Rollback" button on each version.
+- List of deployed versions: version number, change note, timestamp.
+- "Rollback" button on each version (except current).
 - Current version highlighted.
 
 **Settings tab:**
-- Edit name, description.
-- Schedule configuration (cron expression, enable/disable, schedule inputs).
-- Public sharing toggle. When enabled, generates a public URL at `/apps/:id/public` that anyone can access without auth.
-- Delete app (with confirmation).
+- Edit name and description
+- Schedule configuration: cron expression input, enable/disable toggle, schedule inputs
+- Public sharing toggle: when enabled, generates a public URL at `/apps/:id/public` that anyone can access without auth
+- Danger zone: delete app (with confirmation dialog)
 
-### `/apps/:id/public` -- Public run page
+### `/settings` -- Settings
 
-A standalone page for shared apps. No auth required. No navigation chrome.
+- **API Key**: show masked key (prefix only), "Regenerate" button (shows full key once after regeneration, then only the prefix)
+- **Secrets**: list of secret names (values never displayed), add/delete buttons
+- **Password**: change password form (current + new + confirm)
+- **System info**: Floom version, uptime, disk usage
 
-Shows:
-- App name and description
-- The input form
-- Run button
-- Output display
+### `/setup` -- First-Time Setup
 
-Optionally restricted to specific email addresses (enter email to access, no password).
+Shown only on first launch when no admin account exists.
 
-### `/settings` -- Settings page
+- Set admin password
+- Generate API key (displayed once, never shown again)
+- Welcome message + "Deploy your first app" CTA
 
-- **API Key**: show prefix, regenerate button (shows full key once, then only the prefix)
-- **Secrets**: list of stored secrets (name only), add/delete
-- **Account**: change password
-- **System**: Floom version, Docker status, disk usage
+### Design System
+
+Visual patterns derived from V4 wireframes, adapted for the single-tenant self-hosted context.
+
+**Nav bar:** `[F]` Floom logo on the left, page links in the center, right side varies by page (search, deploy button, etc.).
+
+**Cards:** 2px solid #bbb border, 8px border-radius, 16px padding, white background.
+
+**Draft cards:** 2px dashed #ccc border, #fafafa background.
+
+**Chips:** 1px solid #ccc, pill shape (large border-radius), 12px font size. Active state: #333 background, white text.
+
+**Status dot:** 8px circle. Active: #22c55e. Inactive/draft: #d1d5db.
+
+**Buttons:** Two variants:
+- `btn-outline`: 2px solid #333 border, 6px border-radius, transparent background
+- `btn-filled`: #333 background, white text, 6px border-radius
+
+**Version badges:** `text-xs`, `text-gray-400` (small, muted text).
 
 ---
 
