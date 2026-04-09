@@ -63,7 +63,9 @@ export async function buildAppImage(
       ? `RUN pip install --no-cache-dir ${deps.map((d) => `'${d.replace(/'/g, "\\'")}'`).join(' ')}`
       : '# no python dependencies';
 
-  const dockerfile = `FROM python:3.11-slim
+  // Python 3.12+ — needed for PEP 701 (backslashes in f-string expressions)
+  // and generally the floor for modern libraries.
+  const dockerfile = `FROM python:3.12-slim
 WORKDIR /app
 COPY . /app/
 ${pipInstall}
