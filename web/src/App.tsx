@@ -5,6 +5,8 @@ import { AppDetail } from "./pages/AppDetail";
 import { Secrets } from "./pages/Secrets";
 import { Documents } from "./pages/Documents";
 import { Connections } from "./pages/Connections";
+import { Hub } from "./pages/Hub";
+import { Workflows } from "./pages/Workflows";
 import { Login } from "./pages/Login";
 import { PublicRun } from "./pages/PublicRun";
 import { FeedbackInbox } from "./pages/FeedbackInbox";
@@ -22,7 +24,7 @@ import { Button } from "./components/ui/button";
 //   #/apps/:id      -> AppDetail
 //   #/secrets       -> Secrets
 //   #/p/:slug       -> PublicRun (no auth required)
-type RouteName = "dashboard" | "app" | "secrets" | "documents" | "connections" | "workspaces" | "public" | "feedback" | "branding" | "not-found";
+type RouteName = "dashboard" | "app" | "secrets" | "documents" | "connections" | "workspaces" | "hub" | "workflows" | "public" | "feedback" | "branding" | "not-found";
 
 // Common aliases/typos that should resolve to real routes instead of silently
 // landing on the dashboard. Anything not in the alias table or exact match
@@ -31,8 +33,7 @@ const ROUTE_ALIASES: Record<string, string> = {
   knowledge: "documents",
   docs: "documents",
   doc: "documents",
-  workflow: "dashboard",
-  workflows: "dashboard",
+  workflow: "workflows",
   apps: "dashboard",
   home: "dashboard",
 };
@@ -51,6 +52,8 @@ function parseHash(hash: string): { name: RouteName; id?: string; slug?: string 
   if (resolved === "documents") return { name: "documents" };
   if (resolved === "connections") return { name: "connections" };
   if (resolved === "workspaces") return { name: "workspaces" };
+  if (resolved === "hub") return { name: "hub" };
+  if (resolved === "workflows") return { name: "workflows" };
   if (resolved === "feedback") return { name: "feedback" };
   if (resolved === "branding") return { name: "branding" };
   return { name: "not-found" };
@@ -191,6 +194,26 @@ export function App() {
               Apps
             </a>
             <a
+              href="#/hub"
+              className={
+                route.name === "hub"
+                  ? "font-medium"
+                  : "text-muted-foreground hover:text-foreground"
+              }
+            >
+              Hub
+            </a>
+            <a
+              href="#/workflows"
+              className={
+                route.name === "workflows"
+                  ? "font-medium"
+                  : "text-muted-foreground hover:text-foreground"
+              }
+            >
+              Workflows
+            </a>
+            <a
               href="#/secrets"
               className={
                 route.name === "secrets"
@@ -271,6 +294,8 @@ export function App() {
       <main className="max-w-6xl mx-auto px-6 py-8">
         {route.name === "dashboard" && <Dashboard key={wsKey} />}
         {route.name === "app" && route.id && <AppDetail appId={route.id} />}
+        {route.name === "hub" && <Hub key={wsKey} />}
+        {route.name === "workflows" && <Workflows key={wsKey} />}
         {route.name === "secrets" && <Secrets key={wsKey} />}
         {route.name === "documents" && <Documents key={wsKey} />}
         {route.name === "connections" && <Connections key={wsKey} />}

@@ -20,6 +20,8 @@ import { startTokenRefresher } from './services/token-refresher.js';
 import { oauthRouter } from './routes/oauth.js';
 import { feedbackRouter } from './routes/feedback.js';
 import { brandingRouter } from './routes/branding.js';
+import { hubRouter } from './routes/hub.js';
+import { workflowsRouter, workflowRunsRouter } from './routes/workflows.js';
 import {
   getCookieSecret,
   getPassword,
@@ -87,6 +89,16 @@ app.use('/api/*', async (c, next) => {
   if (path === '/api/branding' && c.req.method === 'GET') {
     return next();
   }
+  // Public Hub reads: GET /api/hub, GET /api/hub/:slug, and
+  // POST /api/hub/:slug/deploy-count. Admin mutations (POST /api/hub,
+  // PATCH /api/hub/:id, DELETE /api/hub/:id) remain gated below.
+  if (path === '/api/hub' && c.req.method === 'GET') {
+    return next();
+  }
+  if (path.startsWith('/api/hub/')) {
+    if (c.req.method === 'GET') return next();
+    if (c.req.method === 'POST' && path.endsWith('/deploy-count')) return next();
+  }
   const session = readSessionCookie(c.req.header('cookie'));
   if (!verifySession(session)) {
     return c.json({ error: 'Unauthorized' }, 401);
@@ -103,6 +115,9 @@ app.route('/api/oauth', oauthRouter);
 app.route('/api/stream', streamRouter);
 app.route('/api/feedback', feedbackRouter);
 app.route('/api/branding', brandingRouter);
+app.route('/api/hub', hubRouter);
+app.route('/api/workflows', workflowsRouter);
+app.route('/api/workflow-runs', workflowRunsRouter);
 
 // ----- static web serving -----
 // In dev: ../web/dist ; in prod (dist/index.js): ../../web/dist

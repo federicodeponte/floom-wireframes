@@ -48,9 +48,25 @@ export type AppSummary = {
   folder_id: string | null;
   current_version: number;
   staging_version: number | null;
+  source_url: string | null;
   created_at: string;
   updated_at: string;
   run_count?: number;
+};
+
+export type HubEntry = {
+  id: string;
+  slug: string;
+  name: string;
+  description: string;
+  source_url: string;
+  manifest_url: string;
+  category: string | null;
+  author: string | null;
+  icon: string | null;
+  featured: boolean;
+  deploy_count: number;
+  created_at: string;
 };
 
 export type FolderSummary = {
@@ -156,4 +172,72 @@ export type BrandingSettings = {
   logo_svg: string;
   primary_color: string;
   background_color: string;
+};
+
+// ---------- workflows (Phase 8) ----------
+
+export type WorkflowStep =
+  | {
+      id: string;
+      name: string;
+      type: "app-call";
+      app_id?: string;
+      app_slug_or_hint?: string;
+      action?: string;
+      inputs?: Record<string, unknown>;
+      condition?: string;
+    }
+  | {
+      id: string;
+      name: string;
+      type: "http";
+      method?: "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
+      url: string;
+      headers?: Record<string, string>;
+      body?: unknown;
+      condition?: string;
+    }
+  | {
+      id: string;
+      name: string;
+      type: "transform";
+      expression: string;
+      condition?: string;
+    }
+  | {
+      id: string;
+      name: string;
+      type: "human-approval";
+      message?: string;
+      input_schema?: Record<string, string>;
+      condition?: string;
+    };
+
+export type Workflow = {
+  id: string;
+  workspace_id: string;
+  name: string;
+  description: string | null;
+  steps: WorkflowStep[];
+  created_at: string;
+  updated_at: string;
+};
+
+export type WorkflowRunStatus =
+  | "pending"
+  | "running"
+  | "paused"
+  | "success"
+  | "error";
+
+export type WorkflowRun = {
+  id: string;
+  workflow_id: string;
+  status: WorkflowRunStatus;
+  current_step: number;
+  state: Record<string, unknown>;
+  pause_reason: string | null;
+  error: string | null;
+  started_at: string;
+  finished_at: string | null;
 };

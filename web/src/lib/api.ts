@@ -1,4 +1,4 @@
-import type { AppSummary, AppVersion, DocumentDetail, DocumentSummary, FolderSummary, OAuthConnection, OAuthProvider, RunRecord, SecretSummary, Workspace } from "./types";
+import type { AppSummary, AppVersion, DocumentDetail, DocumentSummary, FolderSummary, HubEntry, OAuthConnection, OAuthProvider, RunRecord, SecretSummary, Workflow, WorkflowRun, WorkflowStep, Workspace } from "./types";
 
 const BASE = "/api";
 
@@ -307,6 +307,98 @@ export const api = {
     req<import("./types").BrandingSettings>("/branding", {
       method: "PATCH",
       body: JSON.stringify(data),
+    }),
+
+  // Hub (marketplace)
+  listHub: (category?: string) =>
+    req<HubEntry[]>(category ? `/hub?category=${encodeURIComponent(category)}` : "/hub"),
+  getHubEntry: (slug: string) =>
+    req<HubEntry>(`/hub/${encodeURIComponent(slug)}`),
+  bumpHubDeployCount: (slug: string) =>
+    req<{ ok: true; deploy_count: number }>(
+      `/hub/${encodeURIComponent(slug)}/deploy-count`,
+      { method: "POST" },
+    ),
+  createHubEntry: (data: {
+    slug: string;
+    name: string;
+    description: string;
+    source_url: string;
+    manifest_url: string;
+    category?: string;
+    author?: string;
+    icon?: string;
+    featured?: boolean;
+  }) =>
+    req<HubEntry>("/hub", {
+      method: "POST",
+      body: JSON.stringify(data),
+    }),
+  updateHubEntry: (
+    id: string,
+    data: Partial<{
+      name: string;
+      description: string;
+      source_url: string;
+      manifest_url: string;
+      category: string | null;
+      author: string | null;
+      icon: string | null;
+      featured: boolean;
+    }>,
+  ) =>
+    req<HubEntry>(`/hub/${encodeURIComponent(id)}`, {
+      method: "PATCH",
+      body: JSON.stringify(data),
+    }),
+  deleteHubEntry: (id: string) =>
+    req<{ ok: true }>(`/hub/${encodeURIComponent(id)}`, { method: "DELETE" }),
+
+  // GitHub import (one-click deploy from a public repo with a floom.json)
+  importFromGithub: (repo: string, branch?: string) =>
+    req<AppSummary>("/apps/import/github", {
+      method: "POST",
+      body: JSON.stringify({ repo, branch }),
+    }),
+
+  // Workflows (Phase 8)
+  listWorkflows: () => req<Workflow[]>("/workflows"),
+  getWorkflow: (id: string) =>
+    req<Workflow>(`/workflows/${encodeURIComponent(id)}`),
+  createWorkflow: (body: {
+    name: string;
+    description?: string;
+    steps: WorkflowStep[];
+  }) =>
+    req<Workflow>("/workflows", {
+      method: "POST",
+      body: JSON.stringify(body),
+    }),
+  updateWorkflow: (
+    id: string,
+    body: { name?: string; description?: string | null; steps?: WorkflowStep[] },
+  ) =>
+    req<Workflow>(`/workflows/${encodeURIComponent(id)}`, {
+      method: "PATCH",
+      body: JSON.stringify(body),
+    }),
+  deleteWorkflow: (id: string) =>
+    req<{ ok: true }>(`/workflows/${encodeURIComponent(id)}`, {
+      method: "DELETE",
+    }),
+  startWorkflowRun: (id: string, inputs: Record<string, unknown>) =>
+    req<{ run_id: string }>(`/workflows/${encodeURIComponent(id)}/run`, {
+      method: "POST",
+      body: JSON.stringify({ inputs }),
+    }),
+  listWorkflowRuns: (id: string) =>
+    req<WorkflowRun[]>(`/workflows/${encodeURIComponent(id)}/runs`),
+  getWorkflowRun: (runId: string) =>
+    req<WorkflowRun>(`/workflow-runs/${encodeURIComponent(runId)}`),
+  resumeWorkflowRun: (runId: string, input: Record<string, unknown>) =>
+    req<WorkflowRun>(`/workflow-runs/${encodeURIComponent(runId)}/resume`, {
+      method: "POST",
+      body: JSON.stringify({ input }),
     }),
 };
 

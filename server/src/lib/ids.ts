@@ -14,3 +14,6 @@ export const newDocumentId = () => `doc_${nano()}`;
 export const newOAuthProviderId = () => `oap_${nano()}`;
 export const newOAuthConnectionId = () => `oac_${nano()}`;
 export const newFeedbackId = () => `fb_${nano()}`;
+export const newHubEntryId = () => `hub_${nano()}`;
+export const newWorkflowId = () => `wf_${nano()}`;
+export const newWorkflowRunId = () => `wfr_${nano()}`;

@@ -373,6 +373,121 @@ db.exec(`
   CREATE INDEX IF NOT EXISTS idx_feedback_status ON feedback(status, created_at DESC);
 `);
 
+// ---------- source_url on apps (Hub / GitHub import) ----------
+try {
+  db.exec('ALTER TABLE apps ADD COLUMN source_url TEXT');
+} catch {
+  // column already exists
+}
+
+// ---------- hub_entries table (Floom Hub marketplace) ----------
+db.exec(`
+  CREATE TABLE IF NOT EXISTS hub_entries (
+    id TEXT PRIMARY KEY,
+    slug TEXT NOT NULL UNIQUE,
+    name TEXT NOT NULL,
+    description TEXT NOT NULL,
+    source_url TEXT NOT NULL,
+    manifest_url TEXT NOT NULL,
+    category TEXT,
+    author TEXT,
+    icon TEXT,
+    featured INTEGER NOT NULL DEFAULT 0,
+    deploy_count INTEGER NOT NULL DEFAULT 0,
+    created_at TEXT NOT NULL DEFAULT (datetime('now'))
+  );
+  CREATE INDEX IF NOT EXISTS idx_hub_category ON hub_entries(category);
+  CREATE INDEX IF NOT EXISTS idx_hub_featured ON hub_entries(featured DESC, created_at DESC);
+`);
+
+// Seed initial hub entries. INSERT OR IGNORE so re-runs don't duplicate.
+{
+  type Seed = {
+    id: string;
+    slug: string;
+    name: string;
+    description: string;
+    source_url: string;
+    manifest_url: string;
+    category: string;
+    author: string;
+    icon: string;
+    featured: number;
+  };
+  const seeds: Seed[] = [
+    {
+      id: 'hub_openblog',
+      slug: 'openblog',
+      name: 'OpenBlog',
+      description:
+        'AI blog post generator. Give it a topic, get a full post with title, outline, and body.',
+      source_url: 'https://github.com/federicodeponte/openblog',
+      manifest_url: 'https://raw.githubusercontent.com/federicodeponte/openblog/main/floom.json',
+      category: 'ai',
+      author: 'federicodeponte',
+      icon: 'B',
+      featured: 1,
+    },
+    {
+      id: 'hub_openslides',
+      slug: 'openslides',
+      name: 'OpenSlides',
+      description: 'AI pitch deck generator. Turn a one-line idea into a structured slide outline.',
+      source_url: 'https://github.com/federicodeponte/openslides',
+      manifest_url:
+        'https://raw.githubusercontent.com/federicodeponte/openslides/main/floom.json',
+      category: 'ai',
+      author: 'federicodeponte',
+      icon: 'S',
+      featured: 1,
+    },
+    {
+      id: 'hub_url_scraper',
+      slug: 'url-scraper',
+      name: 'URL Scraper',
+      description: 'Fetch any public URL and extract the main article text, title, and metadata.',
+      source_url: 'https://github.com/floomhq/url-scraper',
+      manifest_url: 'https://raw.githubusercontent.com/floomhq/url-scraper/main/floom.json',
+      category: 'data',
+      author: 'floomhq',
+      icon: 'U',
+      featured: 1,
+    },
+    {
+      id: 'hub_text_summarizer',
+      slug: 'text-summarizer',
+      name: 'Text Summarizer',
+      description:
+        'Summarize any block of text into a configurable number of bullet points using an LLM.',
+      source_url: 'https://github.com/floomhq/text-summarizer',
+      manifest_url: 'https://raw.githubusercontent.com/floomhq/text-summarizer/main/floom.json',
+      category: 'productivity',
+      author: 'floomhq',
+      icon: 'T',
+      featured: 0,
+    },
+  ];
+  const insertHub = db.prepare(
+    `INSERT OR IGNORE INTO hub_entries
+     (id, slug, name, description, source_url, manifest_url, category, author, icon, featured)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+  );
+  for (const s of seeds) {
+    insertHub.run(
+      s.id,
+      s.slug,
+      s.name,
+      s.description,
+      s.source_url,
+      s.manifest_url,
+      s.category,
+      s.author,
+      s.icon,
+      s.featured,
+    );
+  }
+}
+
 // ---------- branding table ----------
 db.exec(`
   CREATE TABLE IF NOT EXISTS branding (
@@ -393,4 +508,82 @@ db.exec(`
   ];
   const insertBrand = db.prepare('INSERT OR IGNORE INTO branding (key, value) VALUES (?, ?)');
   for (const [k, v] of defaults) insertBrand.run(k, v);
+}
+
+// ---------- workflows (Phase 8) ----------
+db.exec(`
+  CREATE TABLE IF NOT EXISTS workflows (
+    id TEXT PRIMARY KEY,
+    workspace_id TEXT NOT NULL,
+    name TEXT NOT NULL,
+    description TEXT,
+    steps TEXT NOT NULL,
+    created_at TEXT NOT NULL DEFAULT (datetime('now')),
+    updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+  );
+  CREATE INDEX IF NOT EXISTS idx_workflows_workspace ON workflows(workspace_id);
+
+  CREATE TABLE IF NOT EXISTS workflow_runs (
+    id TEXT PRIMARY KEY,
+    workflow_id TEXT NOT NULL REFERENCES workflows(id) ON DELETE CASCADE,
+    status TEXT NOT NULL DEFAULT 'pending',
+    current_step INTEGER NOT NULL DEFAULT 0,
+    state TEXT NOT NULL DEFAULT '{}',
+    pause_reason TEXT,
+    error TEXT,
+    started_at TEXT NOT NULL DEFAULT (datetime('now')),
+    finished_at TEXT
+  );
+  CREATE INDEX IF NOT EXISTS idx_workflow_runs_workflow ON workflow_runs(workflow_id, started_at DESC);
+`);
+
+// Seed one sample workflow per workspace the first time through, only if the
+// workspace already has an app that looks like OpenBlog to call.
+{
+  const workspaces = db.prepare('SELECT id FROM workspaces').all() as { id: string }[];
+  for (const ws of workspaces) {
+    const existing = db
+      .prepare('SELECT COUNT(*) as c FROM workflows WHERE workspace_id = ?')
+      .get(ws.id) as { c: number };
+    if (existing.c > 0) continue;
+
+    const blogApp = db
+      .prepare(
+        `SELECT id FROM apps WHERE workspace_id = ? AND LOWER(name) LIKE '%openblog%' LIMIT 1`,
+      )
+      .get(ws.id) as { id: string } | undefined;
+    if (!blogApp) continue;
+
+    const sampleSteps = [
+      {
+        id: 'generate',
+        type: 'app-call',
+        name: 'Generate article',
+        app_id: blogApp.id,
+        action: 'generate',
+        inputs: {
+          url: '{{$.initial.url}}',
+          keywords: '{{$.initial.keywords}}',
+        },
+      },
+      {
+        id: 'approve',
+        type: 'human-approval',
+        name: 'Approve the generated article',
+        message: 'Review the article. Approve to continue, reject to stop.',
+        input_schema: { approved: 'boolean' },
+      },
+    ];
+
+    db.prepare(
+      `INSERT INTO workflows (id, workspace_id, name, description, steps)
+       VALUES (?, ?, ?, ?, ?)`,
+    ).run(
+      `wf_seed_${ws.id}`,
+      ws.id,
+      'Article with approval',
+      'Generate an article, pause for human approval, then (optionally) continue.',
+      JSON.stringify(sampleSteps),
+    );
+  }
 }

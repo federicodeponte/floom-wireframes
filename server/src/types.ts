@@ -111,8 +111,24 @@ export interface AppRecord {
   labels: string; // JSON array of strings, e.g. '["ai","data"]'
   folder_id: string | null;
   workspace_id: string | null;
+  source_url: string | null; // GitHub URL when imported via the Hub
   created_at: string;
   updated_at: string;
+}
+
+export interface HubEntryRecord {
+  id: string;
+  slug: string;
+  name: string;
+  description: string;
+  source_url: string;
+  manifest_url: string;
+  category: string | null;
+  author: string | null;
+  icon: string | null;
+  featured: number; // 0 or 1
+  deploy_count: number;
+  created_at: string;
 }
 
 export interface AppVersionRecord {
@@ -246,4 +262,78 @@ export interface BrandingSettings {
   logo_svg: string;
   primary_color: string;
   background_color: string;
+}
+
+// ---------- workflows (Phase 8) ----------
+
+// Common fields on every step.
+export interface WorkflowStepBase {
+  id: string;
+  name: string;
+  // If set, the step is skipped when the condition (post-interpolation) does
+  // not evaluate truthy. A very small expression language is supported:
+  // "<literal> === <literal>", "<literal> !== <literal>", or a single truthy
+  // value. See evaluateCondition().
+  condition?: string;
+}
+
+export interface WorkflowStepAppCall extends WorkflowStepBase {
+  type: 'app-call';
+  // Exactly one of these must be present. app_id takes precedence.
+  app_id?: string;
+  app_slug_or_hint?: string; // fuzzy match on app.name (case-insensitive contains)
+  action?: string;           // defaults to 'run' or the single action on the app
+  inputs?: Record<string, unknown>;
+}
+
+export interface WorkflowStepHttp extends WorkflowStepBase {
+  type: 'http';
+  method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
+  url: string;
+  headers?: Record<string, string>;
+  body?: unknown;
+}
+
+export interface WorkflowStepTransform extends WorkflowStepBase {
+  type: 'transform';
+  // Conservative JSONPath-ish expression, NOT JS eval.
+  // Examples: "step1.outputs.foo.bar", "initial.url", "step2[0].title"
+  expression: string;
+}
+
+export interface WorkflowStepHumanApproval extends WorkflowStepBase {
+  type: 'human-approval';
+  message?: string;
+  // Free-form schema hint for the UI; not validated server-side.
+  input_schema?: Record<string, string>;
+}
+
+export type WorkflowStep =
+  | WorkflowStepAppCall
+  | WorkflowStepHttp
+  | WorkflowStepTransform
+  | WorkflowStepHumanApproval;
+
+export interface WorkflowRecord {
+  id: string;
+  workspace_id: string;
+  name: string;
+  description: string | null;
+  steps: string; // JSON-stringified WorkflowStep[]
+  created_at: string;
+  updated_at: string;
+}
+
+export type WorkflowRunStatus = 'pending' | 'running' | 'paused' | 'success' | 'error';
+
+export interface WorkflowRunRecord {
+  id: string;
+  workflow_id: string;
+  status: WorkflowRunStatus;
+  current_step: number;
+  state: string;              // JSON-stringified Record<string, unknown>
+  pause_reason: string | null;
+  error: string | null;
+  started_at: string;
+  finished_at: string | null;
 }
