@@ -17,7 +17,7 @@ import { ManifestError, normalizeManifest, validateInputs } from '../services/ma
 import { buildAppImage, removeAppImage, removeAppImages } from '../services/docker.js';
 import { dispatchRun, getRun } from '../services/runner.js';
 import { refreshJob, removeJob } from '../services/scheduler.js';
-import type { AppRecord, AppVersionRecord, NormalizedManifest, RunRecord } from '../types.js';
+import type { AppRecord, AppVersionRecord, Environment, NormalizedManifest, RunRecord } from '../types.js';
 
 export const appsRouter = new Hono();
 
@@ -40,6 +40,7 @@ function rowToApp(row: AppRecord): Record<string, unknown> {
     labels: JSON.parse(row.labels || '[]') as string[],
     folder_id: row.folder_id,
     current_version: row.current_version ?? 1,
+    staging_version: row.staging_version ?? null,
     created_at: row.created_at,
     updated_at: row.updated_at,
   };
@@ -62,6 +63,7 @@ function rowToRun(row: RunRecord): Record<string, unknown> {
     triggered_by: row.triggered_by ?? 'manual',
     parent_run_id: row.parent_run_id ?? null,
     feedback: row.feedback ?? null,
+    environment: row.environment ?? 'production',
   };
 }
 
@@ -309,8 +311,11 @@ appsRouter.post('/:id', async (c) => {
     | undefined;
   if (!existing) return c.json({ error: 'App not found' }, 404);
 
-  // Bump version number.
-  const newVersion = (existing.current_version ?? 1) + 1;
+  // Bump version number based on the highest existing version.
+  const maxRow = db.prepare(
+    'SELECT MAX(version) as max_version FROM app_versions WHERE app_id = ?',
+  ).get(id) as { max_version: number | null } | undefined;
+  const newVersion = ((maxRow?.max_version ?? existing.current_version) ?? 1) + 1;
   const codeDir = join(APPS_DIR, id, `v${newVersion}`);
   mkdirSync(codeDir, { recursive: true });
 
@@ -345,9 +350,10 @@ appsRouter.post('/:id', async (c) => {
   try {
     // Do NOT remove old image -- keep it for rollback.
     const { tag } = await buildAppImage(id, codeDir, manifest, newVersion);
+    // New deploys go to staging, not production. Production stays unchanged.
     db.prepare(
-      `UPDATE apps SET docker_image = ?, code_path = ?, current_version = ?, status = 'active', updated_at = datetime('now') WHERE id = ?`,
-    ).run(tag, codeDir, newVersion, id);
+      `UPDATE apps SET staging_version = ?, status = 'active', updated_at = datetime('now') WHERE id = ?`,
+    ).run(newVersion, id);
 
     // Create version record
     db.prepare(
@@ -409,7 +415,14 @@ appsRouter.post('/:id/run', async (c) => {
     inputs?: Record<string, unknown>;
     parent_run_id?: string;
     feedback?: string;
+    environment?: string;
   };
+
+  // Resolve environment: only authenticated manual runs can use staging.
+  const environment: Environment = body.environment === 'staging' ? 'staging' : 'production';
+  if (environment === 'staging' && !row.staging_version) {
+    return c.json({ error: 'No staging version available' }, 400);
+  }
 
   // Default action: `run` for backwards compat, else the only action if there's
   // exactly one, else error.
@@ -467,10 +480,10 @@ appsRouter.post('/:id/run', async (c) => {
 
   const runId = newRunId();
   db.prepare(
-    `INSERT INTO runs (id, app_id, action, inputs, status, triggered_by, parent_run_id, feedback) VALUES (?, ?, ?, ?, 'pending', 'manual', ?, ?)`,
-  ).run(runId, id, actionName, JSON.stringify(inputs), parentRunId, feedbackText);
+    `INSERT INTO runs (id, app_id, action, inputs, status, triggered_by, parent_run_id, feedback, environment) VALUES (?, ?, ?, ?, 'pending', 'manual', ?, ?, ?)`,
+  ).run(runId, id, actionName, JSON.stringify(inputs), parentRunId, feedbackText, environment);
 
-  dispatchRun(row, manifest, runId, actionName, inputs);
+  dispatchRun(row, manifest, runId, actionName, inputs, environment);
 
   const runRow = db.prepare('SELECT * FROM runs WHERE id = ?').get(runId) as RunRecord;
   return c.json(rowToRun(runRow), 202);
@@ -532,6 +545,32 @@ appsRouter.post('/:id/rollback', async (c) => {
   db.prepare(
     `UPDATE apps SET docker_image = ?, code_path = ?, current_version = ?, status = 'active', updated_at = datetime('now') WHERE id = ?`,
   ).run(targetVersion.docker_image, targetVersion.code_path, targetVersion.version, id);
+
+  const row = db.prepare('SELECT * FROM apps WHERE id = ?').get(id) as AppRecord;
+  return c.json(rowToApp(row));
+});
+
+// POST /api/apps/:id/promote -- promote staging to production
+appsRouter.post('/:id/promote', (c) => {
+  const id = c.req.param('id');
+  const existing = db.prepare('SELECT * FROM apps WHERE id = ?').get(id) as AppRecord | undefined;
+  if (!existing) return c.json({ error: 'App not found' }, 404);
+
+  if (!existing.staging_version) {
+    return c.json({ error: 'No staging version to promote' }, 400);
+  }
+
+  const stagingVer = db
+    .prepare('SELECT * FROM app_versions WHERE app_id = ? AND version = ?')
+    .get(id, existing.staging_version) as AppVersionRecord | undefined;
+  if (!stagingVer) {
+    return c.json({ error: `Staging version ${existing.staging_version} record not found` }, 404);
+  }
+
+  // Promote: set current_version to staging, update docker_image + code_path, clear staging.
+  db.prepare(
+    `UPDATE apps SET current_version = ?, docker_image = ?, code_path = ?, staging_version = NULL, updated_at = datetime('now') WHERE id = ?`,
+  ).run(stagingVer.version, stagingVer.docker_image, stagingVer.code_path, id);
 
   const row = db.prepare('SELECT * FROM apps WHERE id = ?').get(id) as AppRecord;
   return c.json(rowToApp(row));

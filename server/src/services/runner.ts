@@ -1,7 +1,7 @@
 import { db } from '../db.js';
 import { runAppContainer } from './docker.js';
 import { getOrCreateStream, finishStream } from '../lib/log-stream.js';
-import type { AppRecord, ErrorType, NormalizedManifest, RunRecord, RunStatus } from '../types.js';
+import type { AppRecord, AppVersionRecord, Environment, ErrorType, NormalizedManifest, RunRecord, RunStatus } from '../types.js';
 
 interface UpdateRunArgs {
   status?: RunStatus;
@@ -100,6 +100,23 @@ function extractUserLogs(stdout: string): string {
 }
 
 /**
+ * Resolve the Docker image to use for a given environment.
+ * - 'staging' -> look up the app's staging_version in app_versions
+ * - 'production' -> look up the app's current_version in app_versions, fallback to app.docker_image
+ */
+function resolveImage(app: AppRecord, environment: Environment): string | undefined {
+  const targetVersion = environment === 'staging' ? app.staging_version : app.current_version;
+  if (targetVersion) {
+    const versionRow = db.prepare(
+      'SELECT docker_image FROM app_versions WHERE app_id = ? AND version = ?',
+    ).get(app.id, targetVersion) as { docker_image: string } | undefined;
+    if (versionRow) return versionRow.docker_image;
+  }
+  // Fallback for production: use the app's docker_image field directly.
+  return app.docker_image ?? undefined;
+}
+
+/**
  * Runs an action asynchronously. Updates the run record as it progresses.
  * Returns immediately; the actual container work happens in the background.
  */
@@ -109,6 +126,7 @@ export function dispatchRun(
   runId: string,
   action: string,
   inputs: Record<string, unknown>,
+  environment: Environment = 'production',
 ): void {
   // Load secrets fresh at dispatch time.
   // 1. Global secrets (app_id IS NULL)
@@ -131,6 +149,9 @@ export function dispatchRun(
     if (mergedSecrets[name]) secrets[name] = mergedSecrets[name];
   }
 
+  // Resolve the Docker image for the requested environment.
+  const image = resolveImage(app, environment);
+
   updateRun(runId, { status: 'running' });
 
   // Fire-and-forget. The function below catches everything.
@@ -140,6 +161,7 @@ export function dispatchRun(
     action,
     inputs,
     secrets,
+    image,
   });
 }
 
@@ -149,6 +171,7 @@ async function runActionWorker(opts: {
   action: string;
   inputs: Record<string, unknown>;
   secrets: Record<string, string>;
+  image?: string;
 }): Promise<void> {
   const logStream = getOrCreateStream(opts.runId);
 
@@ -159,6 +182,7 @@ async function runActionWorker(opts: {
       action: opts.action,
       inputs: opts.inputs,
       secrets: opts.secrets,
+      image: opts.image,
       onOutput: (chunk, stream) => {
         // Split into lines so each SSE event is one line
         const lines = chunk.split('\n');

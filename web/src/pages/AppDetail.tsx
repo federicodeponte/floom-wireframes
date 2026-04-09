@@ -21,7 +21,7 @@ import {
   SelectContent,
   SelectItem,
 } from "@/components/ui/select";
-import { ArrowLeft, Trash2, ChevronDown, ChevronRight, History, KeyRound, Share2, Copy, Check, Link, Clock, Webhook, RefreshCw, AlertTriangle, Plus, X, FolderOpen, GitBranch, RotateCcw } from "lucide-react";
+import { ArrowLeft, Trash2, ChevronDown, ChevronRight, History, KeyRound, Share2, Copy, Check, Link, Clock, Webhook, RefreshCw, AlertTriangle, Plus, X, FolderOpen, GitBranch, RotateCcw, Rocket } from "lucide-react";
 
 const HISTORY_TAB = "__history__";
 const SECRETS_TAB = "__secrets__";
@@ -57,6 +57,8 @@ export function AppDetail({ appId }: { appId: string }) {
     Record<string, RunRecord>
   >({});
   const [history, setHistory] = useState<RunRecord[]>([]);
+  const [runEnvironment, setRunEnvironment] = useState<"production" | "staging">("production");
+  const [promoting, setPromoting] = useState(false);
 
   const loadApp = useCallback(() => {
     api
@@ -134,10 +136,26 @@ export function AppDetail({ appId }: { appId: string }) {
 
   async function handleRun(action: string, values: Record<string, unknown>) {
     try {
-      const run = await api.runAction(appId, { action, inputs: values });
+      const env = runEnvironment !== "production" ? runEnvironment : undefined;
+      const run = await api.runAction(appId, { action, inputs: values, environment: env });
       setCurrentRunByAction((prev) => ({ ...prev, [action]: run }));
     } catch (e) {
       setErr((e as Error).message);
+    }
+  }
+
+  async function handlePromote() {
+    if (!app?.staging_version) return;
+    if (!confirm(`Promote v${app.staging_version} to production?`)) return;
+    setPromoting(true);
+    try {
+      await api.promote(appId);
+      setRunEnvironment("production");
+      loadApp();
+    } catch (e) {
+      setErr((e as Error).message);
+    } finally {
+      setPromoting(false);
     }
   }
 
@@ -208,6 +226,16 @@ export function AppDetail({ appId }: { appId: string }) {
             {app.name}
           </h1>
           <p className="text-sm text-muted-foreground mt-1">{app.description}</p>
+          <div className="mt-2 flex items-center gap-2 flex-wrap">
+            <Badge className="bg-emerald-600 text-white text-[10px]">
+              Production: v{app.current_version ?? 1}
+            </Badge>
+            {app.staging_version && (
+              <Badge className="bg-amber-500 text-white text-[10px]">
+                Staging: v{app.staging_version}
+              </Badge>
+            )}
+          </div>
           <LabelsEditor app={app} onUpdate={loadApp} />
           <FolderSelector app={app} onUpdate={loadApp} />
           {app.manifest.secrets_needed.length > 0 && (
@@ -224,6 +252,17 @@ export function AppDetail({ appId }: { appId: string }) {
           )}
         </div>
         <div className="flex items-center gap-2">
+          {app.staging_version && (
+            <Button
+              size="sm"
+              className={EMERALD_BUTTON_CLASS}
+              onClick={handlePromote}
+              disabled={promoting}
+            >
+              <Rocket className="size-3.5" />
+              {promoting ? "Promoting..." : `Promote v${app.staging_version} to production`}
+            </Button>
+          )}
           <SharePopover app={app} onUpdate={loadApp} />
           <Button variant="ghost" size="sm" onClick={handleDelete}>
             <Trash2 className="size-3.5" />
@@ -302,9 +341,37 @@ export function AppDetail({ appId }: { appId: string }) {
                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
                   <Card>
                     <CardHeader>
-                      <CardTitle className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">
-                        Inputs
-                      </CardTitle>
+                      <div className="flex items-center justify-between">
+                        <CardTitle className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">
+                          Inputs
+                        </CardTitle>
+                        {app.staging_version && (
+                          <div className="flex items-center gap-1 rounded-md border border-border p-0.5">
+                            <button
+                              type="button"
+                              onClick={() => setRunEnvironment("production")}
+                              className={`px-2 py-0.5 rounded text-[11px] font-medium transition-colors ${
+                                runEnvironment === "production"
+                                  ? "bg-emerald-600 text-white"
+                                  : "text-muted-foreground hover:text-foreground"
+                              }`}
+                            >
+                              Production
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setRunEnvironment("staging")}
+                              className={`px-2 py-0.5 rounded text-[11px] font-medium transition-colors ${
+                                runEnvironment === "staging"
+                                  ? "bg-amber-500 text-white"
+                                  : "text-muted-foreground hover:text-foreground"
+                              }`}
+                            >
+                              Staging
+                            </button>
+                          </div>
+                        )}
+                      </div>
                     </CardHeader>
                     <CardContent className="px-0 pt-0">
                       <RunForm
@@ -366,7 +433,7 @@ export function AppDetail({ appId }: { appId: string }) {
           </TabsContent>
 
           <TabsContent value={VERSIONS_TAB} className="pt-6">
-            <AppVersions appId={appId} currentVersion={app.current_version ?? 1} onRollback={loadApp} />
+            <AppVersions appId={appId} currentVersion={app.current_version ?? 1} stagingVersion={app.staging_version ?? null} onRollback={loadApp} />
           </TabsContent>
         </Tabs>
       )}
@@ -1459,10 +1526,12 @@ function formatInputValue(value: unknown): string {
 function AppVersions({
   appId,
   currentVersion,
+  stagingVersion,
   onRollback,
 }: {
   appId: string;
   currentVersion: number;
+  stagingVersion: number | null;
   onRollback: () => void;
 }) {
   const [versions, setVersions] = useState<AppVersion[]>([]);
@@ -1539,7 +1608,8 @@ function AppVersions({
       ) : (
         <div className="rounded-lg border border-border bg-card overflow-hidden">
           {versions.map((v) => {
-            const isCurrent = v.version === currentVersion;
+            const isProduction = v.version === currentVersion;
+            const isStaging = v.version === stagingVersion;
             return (
               <div
                 key={v.id}
@@ -1549,9 +1619,19 @@ function AppVersions({
                   <span className="font-mono text-sm font-medium tabular-nums shrink-0">
                     v{v.version}
                   </span>
-                  {isCurrent && (
+                  {isProduction && (
                     <Badge className="bg-emerald-600 text-white text-[10px] shrink-0">
-                      Current
+                      Production
+                    </Badge>
+                  )}
+                  {isStaging && (
+                    <Badge className="bg-amber-500 text-white text-[10px] shrink-0">
+                      Staging
+                    </Badge>
+                  )}
+                  {!isProduction && !isStaging && (
+                    <Badge variant="secondary" className="text-[10px] shrink-0">
+                      Historical
                     </Badge>
                   )}
                   {v.change_note && (
@@ -1567,7 +1647,7 @@ function AppVersions({
                   <span className="text-xs text-muted-foreground">
                     {new Date(v.created_at).toLocaleString()}
                   </span>
-                  {!isCurrent && (
+                  {!isProduction && !isStaging && (
                     <Button
                       variant="outline"
                       size="sm"

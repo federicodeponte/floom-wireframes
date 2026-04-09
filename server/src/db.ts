@@ -172,6 +172,20 @@ db.exec(`
   }
 }
 
+// ---------- staging_version column migration ----------
+try {
+  db.exec('ALTER TABLE apps ADD COLUMN staging_version INTEGER');
+} catch {
+  // column already exists
+}
+
+// ---------- runs environment column migration ----------
+try {
+  db.exec("ALTER TABLE runs ADD COLUMN environment TEXT DEFAULT 'production'");
+} catch {
+  // column already exists
+}
+
 // ---------- schedule columns migration ----------
 try {
   db.exec('ALTER TABLE apps ADD COLUMN schedule TEXT');

@@ -119,7 +119,7 @@ export const api = {
   // runs
   runAction: (
     appId: string,
-    body: { action?: string; inputs: Record<string, unknown>; parent_run_id?: string; feedback?: string },
+    body: { action?: string; inputs: Record<string, unknown>; parent_run_id?: string; feedback?: string; environment?: "production" | "staging" },
   ) =>
     req<RunRecord>(`/apps/${encodeURIComponent(appId)}/run`, {
       method: "POST",
@@ -139,6 +139,10 @@ export const api = {
     req<AppSummary>(`/apps/${encodeURIComponent(appId)}/rollback`, {
       method: "POST",
       body: JSON.stringify({ version }),
+    }),
+  promote: (appId: string) =>
+    req<AppSummary>(`/apps/${encodeURIComponent(appId)}/promote`, {
+      method: "POST",
     }),
 
   // secrets
