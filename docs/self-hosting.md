@@ -29,6 +29,9 @@ RUNNER_CPUS=1
 RUNNER_TIMEOUT=300000
 RUNNER_NETWORK=bridge
 BUILD_TIMEOUT=600000
+# Optional branding (can also be set via the admin UI at #/branding):
+# BRAND_NAME=My Platform
+# BRAND_PRIMARY=#059669
 EOF
 ```
 
@@ -54,6 +57,11 @@ EOF
 | `RUNNER_TIMEOUT` | `300000` | Run timeout in ms |
 | `RUNNER_NETWORK` | `bridge` | Docker network mode for run containers |
 | `BUILD_TIMEOUT` | `600000` | Docker image build timeout in ms |
+| `BRAND_NAME` | `Floom Docker` | Product name shown in the UI and document title |
+| `BRAND_LOGO_TEXT` | `Floom Docker` | Wordmark text next to the logo |
+| `BRAND_LOGO` | (unset) | Raw SVG string for a custom logo |
+| `BRAND_PRIMARY` | `#059669` | Primary accent color |
+| `BRAND_BG` | `#fafaf7` | Page background color |
 
 ## 2. Start the Container
 

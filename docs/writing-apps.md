@@ -635,3 +635,62 @@ async function callLLM(apiKey: string, prompt: string): Promise<string> {
 ```
 
 Upload one or more brand docs to the workspace, connect the app, and it will use the docs as context automatically on every run.
+
+## Floom SDK Compatibility Shim
+
+Apps originally written for Floom Cloud using the `floom` package run unchanged on Floom Docker. At build time, the platform injects a `floom.py` shim into every Python app's code directory, so imports like this work without any modifications:
+
+```python
+from floom import app, context, save_artifact
+
+@app.action
+def run(query: str) -> dict:
+    api_key = context.get_secret("OPENAI_API_KEY")
+    # ... use api_key ...
+    save_artifact("report", report_bytes)
+    return {"summary": "..."}
+```
+
+The shim maps each call to Floom Docker primitives:
+
+| Floom Cloud pattern | Floom Docker equivalent |
+|---------------------|------------------------|
+| `@app.action` | No-op decorator, returns the function unchanged. The function is discovered by name via `getattr`. |
+| `context.get_secret("X")` | `os.environ.get("X", "")`. Secrets are injected as env vars. |
+| `save_artifact(name, bytes)` | Bytes are base64-encoded and merged into the return dict. |
+| `save_dataframe(df, name)` | Calls `df.to_csv(index=False)` and stores as an artifact. |
+| `save_file(path, name)` | Reads the file from disk and stores as an artifact. |
+
+You do not need to change any code or install any extra packages. The shim is injected automatically.
+
+## Subdirectory Imports (Monorepos)
+
+If your GitHub repo contains multiple apps, put each in a subdirectory with its own `floom.json`:
+
+```
+my-monorepo/
+  app-one/
+    floom.json
+    app.py
+  app-two/
+    floom.json
+    app.ts
+```
+
+Import each individually by specifying the `path` parameter:
+
+```bash
+# Import app-one
+curl -X POST https://docker.floom.dev/api/apps/import/github \
+  -H "Content-Type: application/json" \
+  -b "floom_session=$SESSION" \
+  -d '{"repo": "user/my-monorepo", "path": "app-one"}'
+
+# Import app-two
+curl -X POST https://docker.floom.dev/api/apps/import/github \
+  -H "Content-Type: application/json" \
+  -b "floom_session=$SESSION" \
+  -d '{"repo": "user/my-monorepo", "path": "app-two"}'
+```
+
+The `floom.json` in each subdirectory acts as both the manifest and the deploy marker. Floom downloads only the specified subdirectory's contents, detects the manifest, and runs the normal deploy flow.
