@@ -188,6 +188,16 @@ export function App() {
               Knowledge
             </a>
             <a
+              href="#/connections"
+              className={
+                route.name === "connections"
+                  ? "font-medium"
+                  : "text-muted-foreground hover:text-foreground"
+              }
+            >
+              Connections
+            </a>
+            <a
               href="#/workspaces"
               className={
                 route.name === "workspaces"
@@ -220,6 +230,7 @@ export function App() {
         {route.name === "app" && route.id && <AppDetail appId={route.id} />}
         {route.name === "secrets" && <Secrets key={wsKey} />}
         {route.name === "documents" && <Documents key={wsKey} />}
+        {route.name === "connections" && <Connections key={wsKey} />}
         {route.name === "workspaces" && (
           <WorkspaceSettings
             workspaces={workspaces}

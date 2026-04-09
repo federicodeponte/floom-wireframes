@@ -24,6 +24,7 @@ services:
       - RUNNER_TIMEOUT=${RUNNER_TIMEOUT:-300000}
       - RUNNER_NETWORK=${RUNNER_NETWORK:-bridge}
       - BUILD_TIMEOUT=${BUILD_TIMEOUT:-600000}
+      - PUBLIC_URL=${PUBLIC_URL:-}
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock
       - floom-data:/data
