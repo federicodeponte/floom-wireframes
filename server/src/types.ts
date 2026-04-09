@@ -138,6 +138,9 @@ export interface HubEntryRecord {
   // NULL = no demo yet (never attempted, or the last attempt failed and
   // the entry is waiting to be retried).
   demo_app_id: string | null;
+  // Flag for entries whose upstream repo is private. Auto-demo skips these
+  // with a clear "skipped: private repo" log instead of a 404 error.
+  is_private: number; // 0 or 1
 }
 
 export interface AppVersionRecord {

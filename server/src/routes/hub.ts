@@ -23,6 +23,7 @@ function rowToEntry(row: HubEntryRecord): Record<string, unknown> {
     // Optional live demo link. Coerce nulls to '' so the client can treat empty as "no run button".
     try_url: row.try_url ?? '',
     demo_app_id: row.demo_app_id ?? null,
+    is_private: row.is_private === 1,
   };
 }
 

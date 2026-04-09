@@ -431,6 +431,15 @@ try {
   // column already exists
 }
 
+// is_private marks entries whose upstream repo is not publicly fetchable.
+// The hub-demo service uses it to skip these cleanly instead of logging a
+// 404 on every backfill pass.
+try {
+  db.exec('ALTER TABLE hub_entries ADD COLUMN is_private INTEGER DEFAULT 0');
+} catch {
+  // column already exists
+}
+
 // Seed initial hub entries. INSERT OR IGNORE so re-runs don't duplicate.
 {
   type Seed = {
@@ -515,6 +524,40 @@ try {
       s.author,
       s.icon,
       s.featured,
+    );
+  }
+}
+
+// ---------- one-time hub seed correction ----------
+// These entries were seeded before their real repos existed (or before they
+// were known to be private). The cleanup is idempotent: only deletes the
+// placeholder rows if they still point at the original broken source, and
+// only sets is_private=1 on entries where it's still 0.
+{
+  // Drop placeholder seed entries whose repos never shipped a floom.json.
+  // Guarded so we only delete the original bogus seeds, not a real entry a
+  // user may have manually re-added under the same slug later.
+  const placeholderSlugs: Array<{ slug: string; brokenSourcePrefix: string }> = [
+    { slug: 'url-scraper', brokenSourcePrefix: 'https://github.com/floomhq/url-scraper' },
+    {
+      slug: 'text-summarizer',
+      brokenSourcePrefix: 'https://github.com/floomhq/text-summarizer',
+    },
+  ];
+  for (const { slug, brokenSourcePrefix } of placeholderSlugs) {
+    const row = db
+      .prepare('SELECT id, source_url FROM hub_entries WHERE slug = ?')
+      .get(slug) as { id: string; source_url: string } | undefined;
+    if (row && row.source_url && row.source_url.startsWith(brokenSourcePrefix)) {
+      db.prepare('DELETE FROM hub_entries WHERE id = ?').run(row.id);
+    }
+  }
+
+  // Flag known-private repos so hub-demo skips them cleanly.
+  const privateSlugs = ['bulk-run-floom', 'transcript-analyzer'];
+  for (const slug of privateSlugs) {
+    db.prepare('UPDATE hub_entries SET is_private = 1 WHERE slug = ? AND is_private = 0').run(
+      slug,
     );
   }
 }

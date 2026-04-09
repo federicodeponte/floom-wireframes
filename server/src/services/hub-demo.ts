@@ -118,6 +118,17 @@ export async function ensureHubEntryDemo(
     if (existing) return existing;
   }
 
+  // Skip known-private entries cleanly. An anonymous fetch to a private
+  // repo would just 404 on every backfill pass, which clutters the logs
+  // and makes real failures harder to spot. is_private=1 is set by either
+  // the db.ts one-time correction block or manually via PATCH /api/hub/:id.
+  if (entry.is_private === 1) {
+    console.log(
+      `[hub-demo] ${entry.slug}: skipped (is_private=1, upstream repo is not publicly fetchable)`,
+    );
+    return null;
+  }
+
   // De-duplicate concurrent calls for the same entry.
   const running = inFlight.get(entry.id);
   if (running) return running;
