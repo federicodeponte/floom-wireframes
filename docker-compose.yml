@@ -16,6 +16,9 @@ services:
       - BIND_HOST=0.0.0.0
       - PORT=3000
       - DATA_DIR=/data
+      # Shared password for the built-in sign-in page. The server refuses to
+      # start without this set -- no silent insecure deployments.
+      - AUTH_PASSWORD=${AUTH_PASSWORD}
       - RUNNER_MEMORY=${RUNNER_MEMORY:-512m}
       - RUNNER_CPUS=${RUNNER_CPUS:-1}
       - RUNNER_TIMEOUT=${RUNNER_TIMEOUT:-300000}

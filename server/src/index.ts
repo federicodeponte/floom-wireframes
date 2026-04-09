@@ -7,15 +7,39 @@ import { db } from './db.js';
 import { healthRouter } from './routes/health.js';
 import { appsRouter } from './routes/apps.js';
 import { secretsRouter } from './routes/secrets.js';
+import { authRouter } from './routes/auth.js';
+import {
+  getCookieSecret,
+  getPassword,
+  readSessionCookie,
+  verifySession,
+} from './lib/auth.js';
 
 // Touch the db so the schema is initialized before any request.
 void db;
 
+// Fail fast if the shared password isn't configured. Do this BEFORE creating
+// the app so docker compose sees a non-zero exit and restarts loudly instead
+// of silently serving an insecure API.
+try {
+  getPassword();
+  // Also materialize the cookie secret eagerly so the first request doesn't
+  // race with file creation.
+  getCookieSecret();
+} catch (err) {
+  console.error((err as Error).message);
+  process.exit(1);
+}
+
 const app = new Hono();
 
-// CORS for dev where the web dev server is on a different port.
+// CORS for dev where the web dev server is on a different port. In production
+// the web bundle is served from the same origin, so Access-Control-Allow-Origin
+// is effectively a no-op. Credentials must flow for the session cookie.
 app.use('*', async (c, next) => {
-  c.header('Access-Control-Allow-Origin', '*');
+  const origin = c.req.header('origin') || '*';
+  c.header('Access-Control-Allow-Origin', origin);
+  c.header('Access-Control-Allow-Credentials', 'true');
   c.header('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE, OPTIONS');
   c.header('Access-Control-Allow-Headers', 'Content-Type, Authorization');
   if (c.req.method === 'OPTIONS') return c.body(null, 204);
@@ -28,7 +52,25 @@ app.onError((err, c) => {
   return c.json({ error: err.message || 'Internal server error' }, 500);
 });
 
+// Public routes first. Auth and health are always reachable.
 app.route('/api/health', healthRouter);
+app.route('/api/auth', authRouter);
+
+// Gate every other /api/* route behind a valid session cookie. Non-API routes
+// (the SPA itself) are left open -- the client hits /api/auth/me on mount and
+// renders the login page when it returns 401.
+app.use('/api/*', async (c, next) => {
+  const path = new URL(c.req.url).pathname;
+  if (path === '/api/health' || path.startsWith('/api/auth/')) {
+    return next();
+  }
+  const session = readSessionCookie(c.req.header('cookie'));
+  if (!verifySession(session)) {
+    return c.json({ error: 'Unauthorized' }, 401);
+  }
+  return next();
+});
+
 app.route('/api/apps', appsRouter);
 app.route('/api/secrets', secretsRouter);
 

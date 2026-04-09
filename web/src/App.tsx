@@ -1,7 +1,9 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Dashboard } from "./pages/Dashboard";
 import { AppDetail } from "./pages/AppDetail";
 import { Secrets } from "./pages/Secrets";
+import { Login } from "./pages/Login";
+import { api } from "./lib/api";
 
 // Dead-simple hash-based routing. No react-router dependency for v0.
 // Routes:
@@ -17,8 +19,11 @@ function parseHash(hash: string): { name: "dashboard" | "app" | "secrets"; id?: 
   return { name: "dashboard" };
 }
 
+type AuthState = "loading" | "authed" | "anon";
+
 export function App() {
   const [route, setRoute] = useState(() => parseHash(window.location.hash));
+  const [auth, setAuth] = useState<AuthState>("loading");
 
   useEffect(() => {
     const onChange = () => setRoute(parseHash(window.location.hash));
@@ -26,15 +31,67 @@ export function App() {
     return () => window.removeEventListener("hashchange", onChange);
   }, []);
 
+  const checkAuth = useCallback(() => {
+    setAuth("loading");
+    api
+      .me()
+      .then((res) => {
+        setAuth(res.authenticated ? "authed" : "anon");
+      })
+      .catch(() => {
+        setAuth("anon");
+      });
+  }, []);
+
+  useEffect(() => {
+    checkAuth();
+  }, [checkAuth]);
+
+  async function handleLogout() {
+    try {
+      await api.logout();
+    } catch {
+      // ignore; we reload regardless
+    }
+    window.location.reload();
+  }
+
+  if (auth === "loading") {
+    // Blank canvas in Floom colors while we probe /api/auth/me.
+    return (
+      <div
+        className="min-h-screen w-full"
+        style={{ backgroundColor: "#fafaf7" }}
+      />
+    );
+  }
+
+  if (auth === "anon") {
+    return <Login onSuccess={checkAuth} />;
+  }
+
   return (
     <div className="min-h-screen bg-background text-foreground">
       <header className="border-b border-border">
         <div className="max-w-6xl mx-auto px-6 py-4 flex items-center justify-between">
           <a
             href="#/"
-            className="font-semibold text-lg tracking-tight hover:opacity-70 transition-opacity"
+            className="font-semibold text-lg tracking-tight hover:opacity-70 transition-opacity flex items-center gap-2"
           >
-            Floom<span className="text-muted-foreground"> Docker</span>
+            <svg
+              className="h-5 w-5"
+              viewBox="0 0 48 48"
+              xmlns="http://www.w3.org/2000/svg"
+              aria-hidden="true"
+            >
+              <path
+                d="M10 6 Q4 6 4 12 L4 36 Q4 42 10 42 L28 42 L44 24 L28 6 Z"
+                fill="currentColor"
+              />
+            </svg>
+            <span>
+              Floom<span className="text-muted-foreground"> Docker</span>
+            </span>
           </a>
           <nav className="flex items-center gap-5 text-sm">
             <a
@@ -65,6 +122,13 @@ export function App() {
             >
               Docs
             </a>
+            <button
+              type="button"
+              onClick={handleLogout}
+              className="text-muted-foreground hover:text-foreground cursor-pointer"
+            >
+              Log out
+            </button>
           </nav>
         </div>
       </header>

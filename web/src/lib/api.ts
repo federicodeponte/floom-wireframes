@@ -2,8 +2,20 @@ import type { AppSummary, RunRecord, SecretSummary } from "./types";
 
 const BASE = "/api";
 
+/**
+ * When any API call returns 401 we assume the session is dead and reload the
+ * page. App.tsx re-runs /api/auth/me on mount and renders <Login/>. Simpler
+ * than threading an "auth expired" state through every component.
+ */
+function handleUnauthorized(): void {
+  if (typeof window !== "undefined") {
+    window.location.reload();
+  }
+}
+
 async function req<T>(path: string, init?: RequestInit): Promise<T> {
   const res = await fetch(`${BASE}${path}`, {
+    credentials: "include",
     headers: {
       "Content-Type": "application/json",
       ...(init?.headers || {}),
@@ -18,15 +30,33 @@ async function req<T>(path: string, init?: RequestInit): Promise<T> {
     data = text;
   }
   if (!res.ok) {
+    // Don't redirect on the auth probe itself -- App.tsx needs to see the 401.
+    if (res.status === 401 && !path.startsWith("/auth/")) {
+      handleUnauthorized();
+    }
     const msg =
       (data as { error?: string })?.error || `HTTP ${res.status} on ${path}`;
-    throw new Error(msg);
+    const err = new Error(msg) as Error & { status?: number };
+    err.status = res.status;
+    throw err;
   }
   return data as T;
 }
 
 export const api = {
   health: () => req<{ ok: boolean; version: string }>("/health"),
+
+  // auth
+  login: (password: string) =>
+    req<{ ok: true }>("/auth/login", {
+      method: "POST",
+      body: JSON.stringify({ password }),
+    }),
+  logout: () =>
+    req<{ ok: true }>("/auth/logout", {
+      method: "POST",
+    }),
+  me: () => req<{ authenticated: boolean }>("/auth/me"),
 
   // apps
   listApps: () => req<AppSummary[]>("/apps"),
@@ -38,13 +68,19 @@ export const api = {
       body: JSON.stringify(body),
     }),
   deployAppMultipart: (formData: FormData) =>
-    fetch(`${BASE}/apps`, { method: "POST", body: formData }).then(async (r) => {
+    fetch(`${BASE}/apps`, {
+      method: "POST",
+      body: formData,
+      credentials: "include",
+    }).then(async (r) => {
       const text = await r.text();
       const data = text ? JSON.parse(text) : null;
-      if (!r.ok)
+      if (!r.ok) {
+        if (r.status === 401) handleUnauthorized();
         throw new Error(
           (data as { error?: string })?.error || `HTTP ${r.status}`,
         );
+      }
       return data as AppSummary;
     }),
   deleteApp: (id: string) =>
