@@ -37,8 +37,9 @@ COPY --from=server-build /server/dist ./server/dist
 # Built web assets (served as static files by Hono)
 COPY --from=web-build /web/dist ./web/dist
 
-# Python entrypoint that gets baked into every app image
+# Entrypoints that get baked into every app image (one per runtime)
 COPY server/src/lib/entrypoint.py ./server/dist/lib/entrypoint.py
+COPY server/src/lib/entrypoint.mjs ./server/dist/lib/entrypoint.mjs
 
 ENV NODE_ENV=production
 ENV DATA_DIR=/data

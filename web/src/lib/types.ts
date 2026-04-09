@@ -21,7 +21,9 @@ export type NormalizedManifest = {
   name: string;
   description: string;
   actions: Record<string, ActionSpec>;
+  runtime: "python" | "node";
   python_dependencies: string[];
+  node_dependencies: Record<string, string>;
   secrets_needed: string[];
   manifest_version: "1.0" | "2.0";
 };
@@ -44,6 +46,7 @@ export type AppSummary = {
   labels: string[];
   folder_id: string | null;
   current_version: number;
+  staging_version: number | null;
   created_at: string;
   updated_at: string;
   run_count?: number;
@@ -72,6 +75,7 @@ export type RunRecord = {
   finished_at: string | null;
   parent_run_id: string | null;
   feedback: string | null;
+  environment?: "production" | "staging";
 };
 
 export type AppVersion = {

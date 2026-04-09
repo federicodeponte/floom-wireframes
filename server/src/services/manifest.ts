@@ -7,6 +7,9 @@ import type {
   OutputType,
 } from '../types.js';
 
+const VALID_RUNTIMES = ['python', 'node'] as const;
+type Runtime = (typeof VALID_RUNTIMES)[number];
+
 const INPUT_TYPES: InputType[] = [
   'text',
   'textarea',
@@ -189,10 +192,48 @@ export function normalizeManifest(raw: unknown): NormalizedManifest {
     );
   }
 
+  // Runtime: default to 'python' for backwards compat.
+  let runtime: Runtime = 'python';
+  if (raw.runtime !== undefined) {
+    if (typeof raw.runtime !== 'string' || !VALID_RUNTIMES.includes(raw.runtime as Runtime)) {
+      throw new ManifestError(
+        `runtime must be one of: ${VALID_RUNTIMES.join(', ')}`,
+        'runtime',
+      );
+    }
+    runtime = raw.runtime as Runtime;
+  }
+
   const python_dependencies: string[] = [];
   if (raw.python_dependencies !== undefined) {
+    if (runtime !== 'python') {
+      throw new ManifestError(
+        'python_dependencies can only be used with runtime "python"',
+        'python_dependencies',
+      );
+    }
     assertStringArray(raw.python_dependencies, 'python_dependencies');
     python_dependencies.push(...raw.python_dependencies);
+  }
+
+  const node_dependencies: Record<string, string> = {};
+  if (raw.node_dependencies !== undefined) {
+    if (runtime !== 'node') {
+      throw new ManifestError(
+        'node_dependencies can only be used with runtime "node"',
+        'node_dependencies',
+      );
+    }
+    assertObject(raw.node_dependencies, 'node_dependencies');
+    for (const [pkg, ver] of Object.entries(raw.node_dependencies as Record<string, unknown>)) {
+      if (typeof ver !== 'string') {
+        throw new ManifestError(
+          `node_dependencies.${pkg} must be a version string`,
+          `node_dependencies.${pkg}`,
+        );
+      }
+      node_dependencies[pkg] = ver;
+    }
   }
 
   const secrets_needed: string[] = [];
@@ -229,7 +270,7 @@ export function normalizeManifest(raw: unknown): NormalizedManifest {
     for (const name of names) {
       if (!/^[a-zA-Z_][a-zA-Z0-9_]*$/.test(name)) {
         throw new ManifestError(
-          `action name "${name}" must be a valid Python identifier`,
+          `action name "${name}" must be a valid identifier (letters, digits, underscores)`,
           `actions.${name}`,
         );
       }
@@ -241,7 +282,9 @@ export function normalizeManifest(raw: unknown): NormalizedManifest {
     name: raw.name,
     description: raw.description,
     actions,
+    runtime,
     python_dependencies,
+    node_dependencies,
     secrets_needed,
     manifest_version: version as '1.0' | '2.0',
   };

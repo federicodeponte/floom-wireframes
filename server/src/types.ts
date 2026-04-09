@@ -79,7 +79,9 @@ export interface NormalizedManifest {
   name: string;
   description: string;
   actions: Record<string, ActionSpec>;
+  runtime: 'python' | 'node';
   python_dependencies: string[];
+  node_dependencies: Record<string, string>;
   secrets_needed: string[];
   manifest_version: '1.0' | '2.0';
 }
@@ -93,6 +95,7 @@ export interface AppRecord {
   docker_image: string | null;
   code_path: string;
   current_version: number;
+  staging_version: number | null;
   published_slug: string | null;
   public_access: number; // 0 or 1
   webhook_enabled: number; // 0 or 1
@@ -131,6 +134,8 @@ export type ErrorType =
 
 export type TriggeredBy = 'manual' | 'api' | 'published' | 'mcp' | 'schedule' | 'webhook';
 
+export type Environment = 'production' | 'staging';
+
 export interface RunRecord {
   id: string;
   app_id: string;
@@ -147,6 +152,7 @@ export interface RunRecord {
   triggered_by: TriggeredBy;
   parent_run_id: string | null;
   feedback: string | null;
+  environment: Environment;
 }
 
 export interface FolderRecord {

@@ -15,5 +15,5 @@
     "allowSyntheticDefaultImports": true
   },
   "include": ["src/**/*.ts"],
-  "exclude": ["node_modules", "dist", "src/lib/entrypoint.py", "__tests__"]
+  "exclude": ["node_modules", "dist", "src/lib/entrypoint.py", "src/lib/entrypoint.mjs", "__tests__"]
 }

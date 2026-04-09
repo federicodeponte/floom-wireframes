@@ -30,25 +30,81 @@ export const imageTag = (appId: string, version?: number) =>
   `floom-app-${appId}:${version ? `v${version}` : 'latest'}`;
 
 /**
- * Returns the path to the bundled entrypoint.py. In dev it lives in
- * src/lib/entrypoint.py; in prod it's copied to dist/lib/entrypoint.py by
- * the Dockerfile.
+ * Returns the path to the bundled entrypoint for the given runtime.
+ * In dev it lives in src/lib/; in prod it's copied to dist/lib/ by the
+ * Dockerfile.
  */
-function entrypointPath(): string {
+function entrypointPath(runtime: 'python' | 'node' = 'python'): string {
+  const filename = runtime === 'node' ? 'entrypoint.mjs' : 'entrypoint.py';
   const here = dirname(fileURLToPath(import.meta.url));
   // here is either .../server/src/services or .../server/dist/services
   const candidates = [
-    join(here, '..', 'lib', 'entrypoint.py'),
-    join(here, '..', '..', 'src', 'lib', 'entrypoint.py'),
+    join(here, '..', 'lib', filename),
+    join(here, '..', '..', 'src', 'lib', filename),
   ];
   for (const c of candidates) {
     if (existsSync(c)) return c;
   }
-  throw new Error(`entrypoint.py not found; checked: ${candidates.join(', ')}`);
+  throw new Error(`${filename} not found; checked: ${candidates.join(', ')}`);
 }
 
 /**
- * Generates a Dockerfile and _entrypoint.py inside the app's code dir, then
+ * Build a Python Dockerfile string.
+ */
+function buildPythonDockerfile(manifest: NormalizedManifest): string {
+  const deps = manifest.python_dependencies || [];
+  const pipInstall =
+    deps.length > 0
+      ? `RUN pip install --no-cache-dir ${deps.map((d) => `'${d.replace(/'/g, "\\'")}'`).join(' ')}`
+      : '# no python dependencies';
+
+  return `FROM python:3.12-slim
+WORKDIR /app
+COPY . /app/
+${pipInstall}
+ENV PYTHONUNBUFFERED=1
+ENV PYTHONDONTWRITEBYTECODE=1
+ENTRYPOINT ["python", "/app/_entrypoint.py"]
+`;
+}
+
+/**
+ * Build a Node.js Dockerfile string.
+ */
+function buildNodeDockerfile(): string {
+  return `FROM node:22-slim
+WORKDIR /app
+COPY . /app/
+RUN if [ -f package.json ]; then npm install --omit=dev; fi
+ENV NODE_ENV=production
+ENTRYPOINT ["node", "--experimental-strip-types", "/app/_entrypoint.mjs"]
+`;
+}
+
+/**
+ * If the user's code dir has no package.json and the manifest specifies
+ * node_dependencies, generate one. If a package.json already exists, leave
+ * it alone.
+ */
+function ensurePackageJson(
+  codeDir: string,
+  nodeDeps: Record<string, string>,
+): void {
+  const pkgPath = join(codeDir, 'package.json');
+  if (existsSync(pkgPath)) return;
+  if (Object.keys(nodeDeps).length === 0) return;
+
+  const pkg = {
+    name: 'floom-app',
+    private: true,
+    type: 'module',
+    dependencies: nodeDeps,
+  };
+  writeFileSync(pkgPath, JSON.stringify(pkg, null, 2) + '\n');
+}
+
+/**
+ * Generates a Dockerfile and entrypoint inside the app's code dir, then
  * builds the image. Returns {imageId, logs} on success, throws on failure.
  */
 export async function buildAppImage(
@@ -57,27 +113,16 @@ export async function buildAppImage(
   manifest: NormalizedManifest,
   version?: number,
 ): Promise<{ tag: string; logs: string }> {
-  // Write the entrypoint next to the user's code.
-  copyFileSync(entrypointPath(), join(codeDir, '_entrypoint.py'));
+  const runtime = manifest.runtime || 'python';
 
-  const deps = manifest.python_dependencies || [];
-  const pipInstall =
-    deps.length > 0
-      ? `RUN pip install --no-cache-dir ${deps.map((d) => `'${d.replace(/'/g, "\\'")}'`).join(' ')}`
-      : '# no python dependencies';
-
-  // Python 3.12+ — needed for PEP 701 (backslashes in f-string expressions)
-  // and generally the floor for modern libraries.
-  const dockerfile = `FROM python:3.12-slim
-WORKDIR /app
-COPY . /app/
-${pipInstall}
-ENV PYTHONUNBUFFERED=1
-ENV PYTHONDONTWRITEBYTECODE=1
-ENTRYPOINT ["python", "/app/_entrypoint.py"]
-`;
-
-  writeFileSync(join(codeDir, 'Dockerfile'), dockerfile);
+  if (runtime === 'node') {
+    copyFileSync(entrypointPath('node'), join(codeDir, '_entrypoint.mjs'));
+    ensurePackageJson(codeDir, manifest.node_dependencies || {});
+    writeFileSync(join(codeDir, 'Dockerfile'), buildNodeDockerfile());
+  } else {
+    copyFileSync(entrypointPath('python'), join(codeDir, '_entrypoint.py'));
+    writeFileSync(join(codeDir, 'Dockerfile'), buildPythonDockerfile(manifest));
+  }
 
   const tag = imageTag(appId, version);
 
