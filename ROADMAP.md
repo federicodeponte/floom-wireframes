@@ -31,6 +31,8 @@
 - **Docker isolation** -- Each run in its own container with configurable memory, CPU, timeout, and network limits. No access to the host Docker socket or host filesystem.
 - **Auto-migrating schema** -- SQLite schema updates happen automatically on startup
 - **Zero external dependencies** -- SQLite in WAL mode and Docker. No Postgres, Redis, object store, or queue.
+- **Floom Hub** -- Public marketplace of deployable apps inside every instance, at `#/hub`. Curated entries with category filters, search, and one-click deploy. Admin CRUD behind the standard auth gate.
+- **GitHub one-click import** -- `POST /api/apps/import/github` pulls `floom.json` from the root of any public GitHub repo, downloads the archive, extracts it, and runs the same deploy flow as a manual upload. Imported apps keep a `source_url` pointing back at the repo. 10 minute timeout on the full import.
 
 ## Next
 

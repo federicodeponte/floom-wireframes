@@ -43,6 +43,7 @@ function rowToApp(row: AppRecord): Record<string, unknown> {
     folder_id: row.folder_id,
     current_version: row.current_version ?? 1,
     staging_version: row.staging_version ?? null,
+    source_url: row.source_url ?? null,
     created_at: row.created_at,
     updated_at: row.updated_at,
   };
@@ -229,6 +230,188 @@ appsRouter.post('/', async (c) => {
 
   const row = db.prepare('SELECT * FROM apps WHERE id = ?').get(id) as AppRecord;
   return c.json(rowToApp(row), 201);
+});
+
+// POST /api/apps/import/github -- import an app from a public GitHub repo
+// that has a `floom.json` manifest at the repo root. Body:
+//   { repo: "user/name", branch?: "main" }
+// Registered BEFORE `POST /:id` so the static path matches first.
+appsRouter.post('/import/github', async (c) => {
+  const workspaceId = resolveWorkspaceId(c.req.header('cookie'));
+
+  const body = (await c.req.json().catch(() => ({}))) as {
+    repo?: unknown;
+    branch?: unknown;
+  };
+
+  if (typeof body.repo !== 'string' || !body.repo.trim()) {
+    return c.json({ error: 'Body must include "repo" (e.g. "user/name")' }, 400);
+  }
+
+  // Accept "user/name", "github.com/user/name", or "https://github.com/user/name[.git]".
+  const normalized = body.repo
+    .trim()
+    .replace(/^https?:\/\//, '')
+    .replace(/^github\.com\//, '')
+    .replace(/\.git$/, '')
+    .replace(/\/$/, '');
+  const match = normalized.match(/^([A-Za-z0-9._-]+)\/([A-Za-z0-9._-]+)$/);
+  if (!match) {
+    return c.json(
+      {
+        error:
+          'Invalid repo format. Expected "user/name", "github.com/user/name", or a full GitHub URL.',
+      },
+      400,
+    );
+  }
+  const owner = match[1];
+  const name = match[2];
+  const branch =
+    typeof body.branch === 'string' && body.branch.trim() ? body.branch.trim() : 'main';
+
+  const manifestUrl = `https://raw.githubusercontent.com/${owner}/${name}/${branch}/floom.json`;
+  const zipUrl = `https://github.com/${owner}/${name}/archive/refs/heads/${branch}.zip`;
+  const sourceUrl = `https://github.com/${owner}/${name}`;
+
+  // 10 minute ceiling for the whole import (fetch + download + docker build).
+  const controller = new AbortController();
+  const overallTimeout = setTimeout(() => controller.abort(), 10 * 60 * 1000);
+
+  try {
+    // 1. Fetch floom.json
+    let manifestRes: Response;
+    try {
+      manifestRes = await fetch(manifestUrl, { signal: controller.signal });
+    } catch (err) {
+      return c.json(
+        { error: `Failed to fetch manifest: ${(err as Error).message}` },
+        502,
+      );
+    }
+    if (manifestRes.status === 404) {
+      return c.json(
+        {
+          error: `No floom.json at repo root for ${owner}/${name}@${branch}. Add a floom.json manifest to the repo root to make it importable.`,
+        },
+        400,
+      );
+    }
+    if (manifestRes.status === 401 || manifestRes.status === 403) {
+      return c.json(
+        {
+          error: `Repo ${owner}/${name} is private or requires authentication. GitHub auth for private repos is not yet supported.`,
+        },
+        401,
+      );
+    }
+    if (!manifestRes.ok) {
+      return c.json(
+        { error: `Failed to fetch manifest (HTTP ${manifestRes.status})` },
+        502,
+      );
+    }
+
+    let manifestRaw: unknown;
+    try {
+      manifestRaw = await manifestRes.json();
+    } catch {
+      return c.json({ error: 'floom.json is not valid JSON' }, 400);
+    }
+
+    let manifest: NormalizedManifest;
+    try {
+      manifest = normalizeManifest(manifestRaw);
+    } catch (err) {
+      const e = err as ManifestError;
+      return c.json({ error: `Invalid manifest: ${e.message}`, field: e.field }, 400);
+    }
+
+    // 2. Download the repo zip
+    let zipRes: Response;
+    try {
+      zipRes = await fetch(zipUrl, { signal: controller.signal, redirect: 'follow' });
+    } catch (err) {
+      return c.json(
+        { error: `Failed to download repo archive: ${(err as Error).message}` },
+        502,
+      );
+    }
+    if (zipRes.status === 404) {
+      return c.json(
+        { error: `Repo archive not found for ${owner}/${name}@${branch}` },
+        400,
+      );
+    }
+    if (!zipRes.ok) {
+      return c.json(
+        { error: `Failed to download repo archive (HTTP ${zipRes.status})` },
+        502,
+      );
+    }
+    const zipBuf = Buffer.from(await zipRes.arrayBuffer());
+
+    // 3. Extract into a fresh app code dir
+    const id = newAppId();
+    const version = 1;
+    const codeDir = join(APPS_DIR, id, `v${version}`);
+    mkdirSync(codeDir, { recursive: true });
+
+    try {
+      // adm-zip 0.5.16 has zip slip protection built in.
+      const zip = new AdmZip(zipBuf);
+      zip.extractAllTo(codeDir, true);
+      // GitHub archives always wrap everything in a single `<repo>-<branch>/` folder.
+      flattenSingleFolder(codeDir);
+      ensureAppModule(codeDir);
+    } catch (err) {
+      rmSync(join(APPS_DIR, id), { recursive: true, force: true });
+      return c.json(
+        { error: `Failed to extract repo archive: ${(err as Error).message}` },
+        400,
+      );
+    }
+
+    // 4. Insert the app row, then build the image (same flow as POST /api/apps).
+    db.prepare(
+      `INSERT INTO apps (id, name, description, manifest, status, code_path, current_version, workspace_id, source_url)
+       VALUES (?, ?, ?, ?, 'deploying', ?, ?, ?, ?)`,
+    ).run(
+      id,
+      manifest.name,
+      manifest.description,
+      JSON.stringify(manifest),
+      codeDir,
+      version,
+      workspaceId,
+      sourceUrl,
+    );
+
+    try {
+      const { tag } = await buildAppImage(id, codeDir, manifest, version);
+      db.prepare(
+        `UPDATE apps SET docker_image = ?, status = 'active', updated_at = datetime('now') WHERE id = ?`,
+      ).run(tag, id);
+
+      db.prepare(
+        `INSERT INTO app_versions (id, app_id, version, code_path, docker_image) VALUES (?, ?, ?, ?, ?)`,
+      ).run(newVersionId(), id, version, codeDir, tag);
+    } catch (err) {
+      const e = err as Error;
+      db.prepare(
+        `UPDATE apps SET status = 'failed', updated_at = datetime('now') WHERE id = ?`,
+      ).run(id);
+      return c.json(
+        { error: 'Docker build failed', detail: e.message, app_id: id },
+        400,
+      );
+    }
+
+    const row = db.prepare('SELECT * FROM apps WHERE id = ?').get(id) as AppRecord;
+    return c.json(rowToApp(row), 201);
+  } finally {
+    clearTimeout(overallTimeout);
+  }
 });
 
 // GET /api/apps -- list apps (workspace-scoped)

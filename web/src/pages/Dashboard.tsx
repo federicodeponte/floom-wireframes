@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Search, Plus, Pencil, Trash2, ChevronDown, ChevronRight, FolderOpen, MoreHorizontal } from "lucide-react";
+import { Search, Plus, Pencil, Trash2, ChevronDown, ChevronRight, FolderOpen, MoreHorizontal, Github } from "lucide-react";
 import { api } from "@/lib/api";
 import type { AppSummary, FolderSummary } from "@/lib/types";
 import { getLabelColor } from "@/lib/label-colors";
@@ -9,6 +9,7 @@ import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverTrigger, PopoverContent } from "@/components/ui/popover";
+import { ImportFromGithubDialog } from "@/components/ImportFromGithubDialog";
 
 export function Dashboard() {
   const [apps, setApps] = useState<AppSummary[] | null>(null);
@@ -21,6 +22,7 @@ export function Dashboard() {
   const [renameValue, setRenameValue] = useState("");
   const [newFolderName, setNewFolderName] = useState("");
   const [showNewFolder, setShowNewFolder] = useState(false);
+  const [showImport, setShowImport] = useState(false);
 
   const loadFolders = useCallback(() => {
     api.listFolders().then(setFolders).catch(() => {});
@@ -130,7 +132,16 @@ export function Dashboard() {
   }
 
   if (apps.length === 0) {
-    return <EmptyState />;
+    return (
+      <>
+        <EmptyState onImportFromGithub={() => setShowImport(true)} />
+        <ImportFromGithubDialog
+          open={showImport}
+          onOpenChange={setShowImport}
+          onImported={reloadAll}
+        />
+      </>
+    );
   }
 
   // Group filtered apps by folder
@@ -158,12 +169,29 @@ export function Dashboard() {
             <Plus className="size-3.5" />
           </button>
         </div>
-        <p className="text-sm text-muted-foreground">
-          {query.trim() || activeLabel
-            ? `${filteredApps.length} of ${apps.length}`
-            : `${apps.length} deployed`}
-        </p>
+        <div className="flex items-center gap-3">
+          <Button
+            size="sm"
+            variant="outline"
+            className="h-8"
+            onClick={() => setShowImport(true)}
+          >
+            <Github className="size-3.5 mr-1.5" />
+            Import from GitHub
+          </Button>
+          <p className="text-sm text-muted-foreground">
+            {query.trim() || activeLabel
+              ? `${filteredApps.length} of ${apps.length}`
+              : `${apps.length} deployed`}
+          </p>
+        </div>
       </div>
+
+      <ImportFromGithubDialog
+        open={showImport}
+        onOpenChange={setShowImport}
+        onImported={reloadAll}
+      />
 
       <div className="mb-4 relative max-w-md">
         <Search className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground pointer-events-none" />
@@ -473,16 +501,28 @@ function MoveToMenu({
   );
 }
 
-function EmptyState() {
+function EmptyState({ onImportFromGithub }: { onImportFromGithub?: () => void }) {
   return (
     <div className="max-w-2xl mx-auto mt-16 text-center">
       <h1 className="text-2xl font-semibold tracking-tight mb-2">
         No apps yet
       </h1>
-      <p className="text-sm text-muted-foreground mb-8">
+      <p className="text-sm text-muted-foreground mb-6">
         Deploy your first Python app via the API. Floom Docker builds a
         container per app and exposes it as a form and a JSON endpoint.
       </p>
+      <div className="flex items-center justify-center gap-3 mb-8">
+        <Button onClick={onImportFromGithub} disabled={!onImportFromGithub}>
+          <Github className="size-4 mr-1.5" />
+          Import from GitHub
+        </Button>
+        <a
+          href="#/hub"
+          className="text-sm text-muted-foreground hover:text-foreground underline underline-offset-2"
+        >
+          Browse the Hub
+        </a>
+      </div>
       <div className="text-left rounded-xl border border-border bg-card p-4">
         <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider mb-2">
           Deploy a one-file app
