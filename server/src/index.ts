@@ -5,6 +5,7 @@ import { dirname, join, resolve, extname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { db } from './db.js';
 import { healthRouter } from './routes/health.js';
+import { mcpRouter } from './routes/mcp.js';
 import { appsRouter } from './routes/apps.js';
 import { secretsRouter } from './routes/secrets.js';
 import { authRouter } from './routes/auth.js';
@@ -55,6 +56,7 @@ app.onError((err, c) => {
 // Public routes first. Auth and health are always reachable.
 app.route('/api/health', healthRouter);
 app.route('/api/auth', authRouter);
+app.route('/mcp', mcpRouter);
 
 // Gate every other /api/* route behind a valid session cookie. Non-API routes
 // (the SPA itself) are left open -- the client hits /api/auth/me on mount and
