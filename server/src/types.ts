@@ -93,6 +93,13 @@ export interface AppRecord {
   code_path: string;
   published_slug: string | null;
   public_access: number; // 0 or 1
+  webhook_enabled: number; // 0 or 1
+  webhook_token_hash: string | null;
+  webhook_token_prefix: string | null;
+  schedule: string | null;
+  schedule_enabled: number; // 0 or 1
+  schedule_action: string | null;
+  schedule_inputs: string | null; // JSON string
   created_at: string;
   updated_at: string;
 }
@@ -108,7 +115,7 @@ export type ErrorType =
   | 'invalid_action'
   | 'build_error';
 
-export type TriggeredBy = 'manual' | 'api' | 'published' | 'mcp' | 'schedule';
+export type TriggeredBy = 'manual' | 'api' | 'published' | 'mcp' | 'schedule' | 'webhook';
 
 export interface RunRecord {
   id: string;

@@ -128,6 +128,39 @@ export const api = {
     req<{ ok: true }>(`/apps/${encodeURIComponent(id)}/unpublish`, {
       method: "POST",
     }),
+
+  // webhooks
+  enableWebhook: (appId: string) =>
+    req<{ token: string; prefix: string; endpoint: string }>(
+      `/apps/${encodeURIComponent(appId)}/webhook`,
+      { method: "POST" },
+    ),
+  disableWebhook: (appId: string) =>
+    req<{ ok: true }>(`/apps/${encodeURIComponent(appId)}/webhook`, {
+      method: "DELETE",
+    }),
+
+  // scheduling
+  setSchedule: (
+    appId: string,
+    schedule: string,
+    action: string | null,
+    inputs: Record<string, unknown> | null,
+    enabled: boolean,
+  ) =>
+    req<{
+      schedule: string;
+      action: string | null;
+      inputs: Record<string, unknown> | null;
+      enabled: boolean;
+    }>(`/apps/${encodeURIComponent(appId)}/schedule`, {
+      method: "POST",
+      body: JSON.stringify({ schedule, action, inputs, enabled }),
+    }),
+  removeSchedule: (appId: string) =>
+    req<{ ok: true }>(`/apps/${encodeURIComponent(appId)}/schedule`, {
+      method: "DELETE",
+    }),
 };
 
 // Public API methods (no credentials needed)

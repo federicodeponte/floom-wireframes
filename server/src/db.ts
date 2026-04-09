@@ -119,3 +119,42 @@ try {
 } catch {
   // column already exists
 }
+
+// ---------- webhook columns migration ----------
+try {
+  db.exec('ALTER TABLE apps ADD COLUMN webhook_enabled INTEGER DEFAULT 0');
+} catch {
+  // column already exists
+}
+try {
+  db.exec('ALTER TABLE apps ADD COLUMN webhook_token_hash TEXT');
+} catch {
+  // column already exists
+}
+try {
+  db.exec('ALTER TABLE apps ADD COLUMN webhook_token_prefix TEXT');
+} catch {
+  // column already exists
+}
+
+// ---------- schedule columns migration ----------
+try {
+  db.exec('ALTER TABLE apps ADD COLUMN schedule TEXT');
+} catch {
+  // column already exists
+}
+try {
+  db.exec('ALTER TABLE apps ADD COLUMN schedule_enabled INTEGER DEFAULT 0');
+} catch {
+  // column already exists
+}
+try {
+  db.exec('ALTER TABLE apps ADD COLUMN schedule_action TEXT');
+} catch {
+  // column already exists
+}
+try {
+  db.exec('ALTER TABLE apps ADD COLUMN schedule_inputs TEXT');
+} catch {
+  // column already exists
+}

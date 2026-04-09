@@ -9,12 +9,14 @@ import {
   renameSync,
 } from 'node:fs';
 import { join } from 'node:path';
+import { createHash, randomBytes } from 'node:crypto';
 import AdmZip from 'adm-zip';
 import { db, APPS_DIR } from '../db.js';
 import { newAppId, newRunId } from '../lib/ids.js';
 import { ManifestError, normalizeManifest, validateInputs } from '../services/manifest.js';
 import { buildAppImage, removeAppImage } from '../services/docker.js';
 import { dispatchRun, getRun } from '../services/runner.js';
+import { refreshJob, removeJob } from '../services/scheduler.js';
 import type { AppRecord, NormalizedManifest, RunRecord } from '../types.js';
 
 export const appsRouter = new Hono();
@@ -29,6 +31,12 @@ function rowToApp(row: AppRecord): Record<string, unknown> {
     docker_image: row.docker_image,
     published_slug: row.published_slug,
     public_access: row.public_access,
+    webhook_enabled: row.webhook_enabled,
+    webhook_token_prefix: row.webhook_token_prefix,
+    schedule: row.schedule,
+    schedule_enabled: row.schedule_enabled,
+    schedule_action: row.schedule_action,
+    schedule_inputs: row.schedule_inputs ? JSON.parse(row.schedule_inputs) : null,
     created_at: row.created_at,
     updated_at: row.updated_at,
   };
@@ -414,6 +422,109 @@ appsRouter.post('/:id/unpublish', (c) => {
   db.prepare(
     `UPDATE apps SET public_access = 0, updated_at = datetime('now') WHERE id = ?`,
   ).run(id);
+
+  return c.json({ ok: true });
+});
+
+// POST /api/apps/:id/webhook -- enable webhook / regenerate token
+appsRouter.post('/:id/webhook', (c) => {
+  const id = c.req.param('id');
+  const row = db.prepare('SELECT * FROM apps WHERE id = ?').get(id) as AppRecord | undefined;
+  if (!row) return c.json({ error: 'App not found' }, 404);
+
+  // Generate token: "floom_wh_" + 48 random hex chars
+  const rawHex = randomBytes(24).toString('hex'); // 24 bytes = 48 hex chars
+  const token = `floom_wh_${rawHex}`;
+  const hash = createHash('sha256').update(token).digest('hex');
+  const prefix = token.slice(0, 17); // "floom_wh_" (9) + first 8 hex chars
+
+  db.prepare(
+    `UPDATE apps SET webhook_enabled = 1, webhook_token_hash = ?, webhook_token_prefix = ?, updated_at = datetime('now') WHERE id = ?`,
+  ).run(hash, prefix, id);
+
+  return c.json({
+    token,
+    prefix,
+    endpoint: `/api/hooks/${encodeURIComponent(id)}/${token}`,
+  });
+});
+
+// DELETE /api/apps/:id/webhook -- disable webhook
+appsRouter.delete('/:id/webhook', (c) => {
+  const id = c.req.param('id');
+  const row = db.prepare('SELECT * FROM apps WHERE id = ?').get(id) as AppRecord | undefined;
+  if (!row) return c.json({ error: 'App not found' }, 404);
+
+  db.prepare(
+    `UPDATE apps SET webhook_enabled = 0, webhook_token_hash = NULL, webhook_token_prefix = NULL, updated_at = datetime('now') WHERE id = ?`,
+  ).run(id);
+
+  return c.json({ ok: true });
+});
+
+// POST /api/apps/:id/schedule -- set or update cron schedule
+appsRouter.post('/:id/schedule', async (c) => {
+  const id = c.req.param('id');
+  const row = db.prepare('SELECT * FROM apps WHERE id = ?').get(id) as AppRecord | undefined;
+  if (!row) return c.json({ error: 'App not found' }, 404);
+
+  const body = (await c.req.json().catch(() => ({}))) as {
+    schedule?: string;
+    action?: string;
+    inputs?: Record<string, unknown>;
+    enabled?: boolean;
+  };
+
+  if (!body.schedule || typeof body.schedule !== 'string') {
+    return c.json({ error: 'Missing or invalid "schedule" (5-field cron expression)' }, 400);
+  }
+
+  // Validate cron expression using node-cron.
+  const { default: cronLib } = await import('node-cron');
+  if (!cronLib.validate(body.schedule)) {
+    return c.json({ error: `Invalid cron expression: "${body.schedule}"` }, 400);
+  }
+
+  // Validate action exists in manifest if provided.
+  if (body.action) {
+    const manifest = JSON.parse(row.manifest) as NormalizedManifest;
+    if (!manifest.actions[body.action]) {
+      const available = Object.keys(manifest.actions).join(', ');
+      return c.json(
+        { error: `Action "${body.action}" not found. Available: ${available}` },
+        400,
+      );
+    }
+  }
+
+  const enabled = body.enabled !== false ? 1 : 0;
+  const inputsJson = body.inputs ? JSON.stringify(body.inputs) : null;
+
+  db.prepare(
+    `UPDATE apps SET schedule = ?, schedule_enabled = ?, schedule_action = ?, schedule_inputs = ?, updated_at = datetime('now') WHERE id = ?`,
+  ).run(body.schedule, enabled, body.action || null, inputsJson, id);
+
+  refreshJob(id);
+
+  return c.json({
+    schedule: body.schedule,
+    action: body.action || null,
+    inputs: body.inputs || null,
+    enabled: enabled === 1,
+  });
+});
+
+// DELETE /api/apps/:id/schedule -- disable and remove schedule
+appsRouter.delete('/:id/schedule', (c) => {
+  const id = c.req.param('id');
+  const row = db.prepare('SELECT * FROM apps WHERE id = ?').get(id) as AppRecord | undefined;
+  if (!row) return c.json({ error: 'App not found' }, 404);
+
+  db.prepare(
+    `UPDATE apps SET schedule_enabled = 0, updated_at = datetime('now') WHERE id = ?`,
+  ).run(id);
+
+  removeJob(id);
 
   return c.json({ ok: true });
 });

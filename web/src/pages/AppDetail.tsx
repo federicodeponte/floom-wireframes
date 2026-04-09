@@ -12,10 +12,20 @@ import { StatusDot } from "@/components/ui/StatusDot";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { Popover, PopoverTrigger, PopoverContent } from "@/components/ui/popover";
 import { Switch } from "@/components/ui/switch";
-import { ArrowLeft, Trash2, ChevronDown, ChevronRight, History, KeyRound, Share2, Copy, Check, Link } from "lucide-react";
+import { Textarea } from "@/components/ui/textarea";
+import {
+  Select,
+  SelectTrigger,
+  SelectValue,
+  SelectContent,
+  SelectItem,
+} from "@/components/ui/select";
+import { ArrowLeft, Trash2, ChevronDown, ChevronRight, History, KeyRound, Share2, Copy, Check, Link, Clock, Webhook, RefreshCw, AlertTriangle } from "lucide-react";
 
 const HISTORY_TAB = "__history__";
 const SECRETS_TAB = "__secrets__";
+const SCHEDULE_TAB = "__schedule__";
+const WEBHOOK_TAB = "__webhook__";
 
 // Emerald primary button styling, matches the login page CTA.
 const EMERALD_BUTTON_CLASS =
@@ -53,7 +63,7 @@ export function AppDetail({ appId }: { appId: string }) {
         setApp(data);
         const actionNames = Object.keys(data.manifest.actions);
         setActiveTab((prev) => {
-          if (prev === HISTORY_TAB) return prev;
+          if (prev === HISTORY_TAB || prev === SECRETS_TAB || prev === SCHEDULE_TAB || prev === WEBHOOK_TAB) return prev;
           if (prev && data.manifest.actions[prev]) return prev;
           return actionNames[0] ?? null;
         });
@@ -213,6 +223,20 @@ export function AppDetail({ appId }: { appId: string }) {
               <KeyRound className="size-3.5" />
               Secrets
             </TabsTrigger>
+            <TabsTrigger value={WEBHOOK_TAB}>
+              <Webhook className="size-3.5" />
+              Webhooks
+              {app.webhook_enabled === 1 && (
+                <span className="ml-1 size-1.5 rounded-full bg-emerald-500 inline-block" />
+              )}
+            </TabsTrigger>
+            <TabsTrigger value={SCHEDULE_TAB}>
+              <Clock className="size-3.5" />
+              Schedule
+              {app.schedule_enabled === 1 && (
+                <span className="ml-1 size-1.5 rounded-full bg-emerald-500 inline-block" />
+              )}
+            </TabsTrigger>
             <TabsTrigger value={HISTORY_TAB}>
               <History className="size-3.5" />
               History
@@ -283,6 +307,14 @@ export function AppDetail({ appId }: { appId: string }) {
 
           <TabsContent value={SECRETS_TAB} className="pt-6">
             <AppSecrets appId={appId} secretsNeeded={app.manifest.secrets_needed} />
+          </TabsContent>
+
+          <TabsContent value={WEBHOOK_TAB} className="pt-6">
+            <WebhookSection app={app} onUpdate={loadApp} />
+          </TabsContent>
+
+          <TabsContent value={SCHEDULE_TAB} className="pt-6">
+            <AppSchedule app={app} onUpdate={loadApp} />
           </TabsContent>
 
           <TabsContent value={HISTORY_TAB} className="pt-6">
@@ -583,6 +615,465 @@ function AppSecrets({
           </div>
         </div>
       )}
+    </div>
+  );
+}
+
+function describeCron(expr: string): string {
+  const parts = expr.trim().split(/\s+/);
+  if (parts.length !== 5) return expr;
+  const [min, hour, dom, mon, dow] = parts;
+  if (min === "*" && hour === "*" && dom === "*" && mon === "*" && dow === "*") {
+    return "Every minute";
+  }
+  if (min.startsWith("*/") && hour === "*" && dom === "*" && mon === "*" && dow === "*") {
+    return `Every ${min.slice(2)} minutes`;
+  }
+  if (min !== "*" && hour !== "*" && dom === "*" && mon === "*" && dow === "*") {
+    return `Daily at ${hour}:${min.padStart(2, "0")} UTC`;
+  }
+  if (min !== "*" && hour !== "*" && dom === "*" && mon === "*" && dow !== "*") {
+    const days = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+    return `${days[Number(dow)] || dow} at ${hour}:${min.padStart(2, "0")} UTC`;
+  }
+  if (min !== "*" && hour === "*" && dom === "*" && mon === "*" && dow === "*") {
+    return `Hourly at :${min.padStart(2, "0")}`;
+  }
+  return `Cron: ${expr}`;
+}
+
+function AppSchedule({
+  app,
+  onUpdate,
+}: {
+  app: AppSummary;
+  onUpdate: () => void;
+}) {
+  const [cronExpr, setCronExpr] = useState(app.schedule || "");
+  const [action, setAction] = useState(
+    app.schedule_action || Object.keys(app.manifest.actions)[0] || "run",
+  );
+  const [inputsJson, setInputsJson] = useState(
+    app.schedule_inputs ? JSON.stringify(app.schedule_inputs, null, 2) : "{}",
+  );
+  const [enabled, setEnabled] = useState(app.schedule_enabled === 1);
+  const [saving, setSaving] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  const [success, setSuccess] = useState(false);
+
+  useEffect(() => {
+    setCronExpr(app.schedule || "");
+    setAction(
+      app.schedule_action || Object.keys(app.manifest.actions)[0] || "run",
+    );
+    setInputsJson(
+      app.schedule_inputs ? JSON.stringify(app.schedule_inputs, null, 2) : "{}",
+    );
+    setEnabled(app.schedule_enabled === 1);
+  }, [app.schedule, app.schedule_action, app.schedule_inputs, app.schedule_enabled, app.manifest.actions]);
+
+  const actionNames = Object.keys(app.manifest.actions);
+
+  async function handleSave() {
+    setErr(null);
+    setSuccess(false);
+
+    if (!cronExpr.trim()) {
+      setErr("Cron expression is required.");
+      return;
+    }
+
+    let parsedInputs: Record<string, unknown> | null = null;
+    if (inputsJson.trim() && inputsJson.trim() !== "{}") {
+      try {
+        parsedInputs = JSON.parse(inputsJson);
+      } catch {
+        setErr("Invalid JSON in default inputs.");
+        return;
+      }
+    }
+
+    setSaving(true);
+    try {
+      await api.setSchedule(app.id, cronExpr.trim(), action, parsedInputs, enabled);
+      setSuccess(true);
+      onUpdate();
+      setTimeout(() => setSuccess(false), 2000);
+    } catch (e) {
+      setErr((e as Error).message);
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function handleRemove() {
+    setSaving(true);
+    setErr(null);
+    try {
+      await api.removeSchedule(app.id);
+      onUpdate();
+    } catch (e) {
+      setErr((e as Error).message);
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <div className="space-y-6 max-w-2xl">
+      <div className="mb-5">
+        <h2
+          className="text-xl font-semibold tracking-tight"
+          style={{ color: "#161512" }}
+        >
+          Schedule
+        </h2>
+        <p className="text-sm text-muted-foreground mt-1">
+          Run an action automatically on a cron schedule. Times are in UTC.
+        </p>
+      </div>
+
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-sm">Cron configuration</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <div className="space-y-4">
+            <div className="space-y-1.5">
+              <Label>Cron expression (5-field)</Label>
+              <Input
+                value={cronExpr}
+                onChange={(e) => setCronExpr(e.target.value)}
+                placeholder="0 7 * * *"
+                className="font-mono"
+              />
+              {cronExpr.trim() && (
+                <p className="text-xs text-muted-foreground">
+                  {describeCron(cronExpr.trim())}
+                </p>
+              )}
+            </div>
+
+            <div className="space-y-1.5">
+              <Label>Action</Label>
+              {actionNames.length === 1 ? (
+                <p className="text-sm">
+                  {app.manifest.actions[actionNames[0]].label}
+                </p>
+              ) : (
+                <Select value={action} onValueChange={(v) => { if (v) setAction(v); }}>
+                  <SelectTrigger className="w-full">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {actionNames.map((name) => (
+                      <SelectItem key={name} value={name}>
+                        {app.manifest.actions[name].label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              )}
+            </div>
+
+            <div className="space-y-1.5">
+              <Label>Default inputs (JSON)</Label>
+              <Textarea
+                value={inputsJson}
+                onChange={(e) => setInputsJson(e.target.value)}
+                placeholder="{}"
+                className="font-mono text-xs min-h-20"
+                rows={4}
+              />
+              <p className="text-xs text-muted-foreground">
+                These inputs are passed to the action when the schedule triggers.
+              </p>
+            </div>
+
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <Clock className="size-3.5 text-muted-foreground" />
+                <span className="text-sm font-medium">Enabled</span>
+              </div>
+              <Switch
+                checked={enabled}
+                onCheckedChange={setEnabled}
+                size="sm"
+              />
+            </div>
+
+            {err && <p className="text-xs text-destructive">{err}</p>}
+            {success && (
+              <p className="text-xs text-emerald-600">Schedule saved.</p>
+            )}
+
+            <div className="flex items-center gap-2">
+              <Button
+                onClick={handleSave}
+                disabled={saving || !cronExpr.trim()}
+                className={EMERALD_BUTTON_CLASS}
+              >
+                {saving ? "Saving..." : "Save schedule"}
+              </Button>
+              {app.schedule && (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={handleRemove}
+                  disabled={saving}
+                >
+                  <Trash2 className="size-3.5" />
+                  Remove
+                </Button>
+              )}
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+
+      {app.schedule && (
+        <div className="rounded-lg border border-border bg-card p-4">
+          <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-2">
+            Current schedule
+          </p>
+          <div className="space-y-1 text-sm">
+            <div className="flex items-center gap-2">
+              <StatusDot
+                status={app.schedule_enabled === 1 ? "success" : "pending"}
+                size="sm"
+              />
+              <span className="font-mono text-xs">{app.schedule}</span>
+              <span className="text-xs text-muted-foreground">
+                ({describeCron(app.schedule)})
+              </span>
+            </div>
+            {app.schedule_action && (
+              <p className="text-xs text-muted-foreground">
+                Action: {app.manifest.actions[app.schedule_action]?.label ?? app.schedule_action}
+              </p>
+            )}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function WebhookSection({
+  app,
+  onUpdate,
+}: {
+  app: AppSummary;
+  onUpdate: () => void;
+}) {
+  const [newToken, setNewToken] = useState<string | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [copied, setCopied] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+
+  const isEnabled = app.webhook_enabled === 1;
+  const baseUrl = window.location.origin;
+
+  async function handleEnable() {
+    setLoading(true);
+    setErr(null);
+    try {
+      const result = await api.enableWebhook(app.id);
+      setNewToken(result.token);
+      onUpdate();
+    } catch (e) {
+      setErr((e as Error).message);
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function handleDisable() {
+    if (!confirm("Disable webhook? The current token will be permanently invalidated.")) return;
+    setLoading(true);
+    setErr(null);
+    try {
+      await api.disableWebhook(app.id);
+      setNewToken(null);
+      onUpdate();
+    } catch (e) {
+      setErr((e as Error).message);
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function handleRegenerate() {
+    if (!confirm("Regenerate token? The old token will stop working immediately.")) return;
+    setLoading(true);
+    setErr(null);
+    try {
+      const result = await api.enableWebhook(app.id);
+      setNewToken(result.token);
+      onUpdate();
+    } catch (e) {
+      setErr((e as Error).message);
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  function handleCopyToken() {
+    if (!newToken) return;
+    navigator.clipboard.writeText(newToken).then(() => {
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1500);
+    });
+  }
+
+  function handleCopyUrl(url: string) {
+    navigator.clipboard.writeText(url);
+  }
+
+  const firstAction = Object.keys(app.manifest.actions)[0] ?? "run";
+
+  return (
+    <div className="space-y-6 max-w-2xl">
+      <div className="mb-5">
+        <h2
+          className="text-xl font-semibold tracking-tight"
+          style={{ color: "#161512" }}
+        >
+          Webhooks
+        </h2>
+        <p className="text-sm text-muted-foreground mt-1">
+          Enable a webhook to trigger this app from external services via HTTP POST.
+        </p>
+      </div>
+
+      {err && (
+        <div className="rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-xs text-destructive">
+          {err}
+        </div>
+      )}
+
+      <Card>
+        <CardHeader>
+          <div className="flex items-center justify-between">
+            <CardTitle className="text-sm">Webhook trigger</CardTitle>
+            <Switch
+              checked={isEnabled}
+              onCheckedChange={() => (isEnabled ? handleDisable() : handleEnable())}
+              disabled={loading}
+              size="sm"
+            />
+          </div>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          {!isEnabled && !newToken && (
+            <p className="text-xs text-muted-foreground">
+              Enable the webhook to generate a trigger URL and authentication token.
+            </p>
+          )}
+
+          {newToken && (
+            <div className="rounded-lg border border-amber-500/30 bg-amber-50/50 dark:bg-amber-950/20 p-3 space-y-2">
+              <div className="flex items-center gap-2">
+                <AlertTriangle className="size-3.5 text-amber-600" />
+                <p className="text-xs font-medium text-amber-700 dark:text-amber-400">
+                  Copy this token now. It will not be shown again.
+                </p>
+              </div>
+              <div className="flex items-center gap-2">
+                <Input
+                  value={newToken}
+                  readOnly
+                  className="text-xs h-8 font-mono"
+                  onClick={(e) => (e.target as HTMLInputElement).select()}
+                />
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="shrink-0 h-8 px-2"
+                  onClick={handleCopyToken}
+                >
+                  {copied ? (
+                    <Check className="size-3.5" />
+                  ) : (
+                    <Copy className="size-3.5" />
+                  )}
+                </Button>
+              </div>
+            </div>
+          )}
+
+          {isEnabled && (
+            <>
+              <div className="space-y-1.5">
+                <Label className="text-xs text-muted-foreground">Token prefix</Label>
+                <p className="font-mono text-xs">
+                  {app.webhook_token_prefix ?? ""}...
+                </p>
+              </div>
+
+              <div className="space-y-1.5">
+                <Label className="text-xs text-muted-foreground">Trigger URL</Label>
+                <div className="flex items-center gap-2">
+                  <Input
+                    value={`${baseUrl}/api/hooks/${app.id}/<token>`}
+                    readOnly
+                    className="text-xs h-8 font-mono"
+                  />
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="shrink-0 h-8 px-2"
+                    onClick={() => handleCopyUrl(`${baseUrl}/api/hooks/${app.id}/<token>`)}
+                  >
+                    <Copy className="size-3.5" />
+                  </Button>
+                </div>
+              </div>
+
+              <div className="space-y-1.5">
+                <Label className="text-xs text-muted-foreground">Schema URL</Label>
+                <div className="flex items-center gap-2">
+                  <Input
+                    value={`${baseUrl}/api/hooks/${app.id}/<token>/schema`}
+                    readOnly
+                    className="text-xs h-8 font-mono"
+                  />
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="shrink-0 h-8 px-2"
+                    onClick={() => handleCopyUrl(`${baseUrl}/api/hooks/${app.id}/<token>/schema`)}
+                  >
+                    <Copy className="size-3.5" />
+                  </Button>
+                </div>
+              </div>
+
+              <div className="space-y-1.5">
+                <Label className="text-xs text-muted-foreground">Example</Label>
+                <pre className="rounded-md bg-muted/50 p-3 text-xs font-mono overflow-x-auto whitespace-pre-wrap break-all">
+{`curl -X POST ${baseUrl}/api/hooks/${app.id}/<token> \\
+  -H "Content-Type: application/json" \\
+  -d '{"action": "${firstAction}", "inputs": {}}'`}
+                </pre>
+                <p className="text-[10px] text-muted-foreground">
+                  Add <code className="font-mono">?wait=30</code> to poll for the result synchronously (max 30s).
+                </p>
+              </div>
+
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={handleRegenerate}
+                disabled={loading}
+              >
+                <RefreshCw className="size-3.5" />
+                Regenerate token
+              </Button>
+            </>
+          )}
+        </CardContent>
+      </Card>
     </div>
   );
 }

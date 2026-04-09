@@ -34,6 +34,12 @@ export type AppSummary = {
   docker_image: string | null;
   published_slug: string | null;
   public_access: number;
+  webhook_enabled?: number;
+  webhook_token_prefix?: string;
+  schedule: string | null;
+  schedule_enabled: number;
+  schedule_action: string | null;
+  schedule_inputs: Record<string, unknown> | null;
   created_at: string;
   updated_at: string;
   run_count?: number;

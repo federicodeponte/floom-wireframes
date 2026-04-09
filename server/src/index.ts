@@ -11,6 +11,8 @@ import { secretsRouter } from './routes/secrets.js';
 import { streamRouter } from './routes/stream.js';
 import { authRouter } from './routes/auth.js';
 import { publicRouter } from './routes/public.js';
+import { hooksRouter } from './routes/hooks.js';
+import { initScheduler } from './services/scheduler.js';
 import {
   getCookieSecret,
   getPassword,
@@ -59,6 +61,7 @@ app.onError((err, c) => {
 app.route('/api/health', healthRouter);
 app.route('/api/auth', authRouter);
 app.route('/api/public', publicRouter);
+app.route('/api/hooks', hooksRouter);
 app.route('/mcp', mcpRouter);
 
 // Gate every other /api/* route behind a valid session cookie. Non-API routes
@@ -66,7 +69,7 @@ app.route('/mcp', mcpRouter);
 // renders the login page when it returns 401.
 app.use('/api/*', async (c, next) => {
   const path = new URL(c.req.url).pathname;
-  if (path === '/api/health' || path.startsWith('/api/auth/') || path.startsWith('/api/public/')) {
+  if (path === '/api/health' || path.startsWith('/api/auth/') || path.startsWith('/api/public/') || path.startsWith('/api/hooks/')) {
     return next();
   }
   const session = readSessionCookie(c.req.header('cookie'));
@@ -144,4 +147,5 @@ const host = process.env.BIND_HOST || '127.0.0.1';
 
 serve({ fetch: app.fetch, port, hostname: host }, (info) => {
   console.log(`[floom] listening on http://${info.address}:${info.port}`);
+  initScheduler();
 });
