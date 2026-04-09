@@ -1,16 +1,28 @@
 import { useEffect, useState, useCallback } from "react";
 import { publicApi } from "@/lib/api";
-import type { RunRecord, ActionSpec } from "@/lib/types";
+import type { RunRecord, ActionSpec, HubEntry } from "@/lib/types";
 import { RunForm } from "@/components/RunForm";
 import { OutputPanel, type RunViewModel } from "@/components/OutputPanel";
 import { parseServerTimestamp } from "@/components/OutputPanel";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
-import { Check, Copy, Link, ArrowRight } from "lucide-react";
+import {
+  Check,
+  Link,
+  ArrowRight,
+  Github,
+  Package,
+  Sparkles,
+  BookOpen,
+} from "lucide-react";
 import { StatusDot } from "@/components/ui/StatusDot";
 
 const EMERALD_BUTTON_CLASS =
   "bg-emerald-600 hover:bg-emerald-700 text-white border-0";
+
+const FLOOM_DOCKER_REPO_URL = "https://github.com/floomhq/floom-docker";
+const FLOOM_DOCKER_README_URL =
+  "https://github.com/floomhq/floom-docker#readme";
 
 function toViewModel(run: RunRecord): RunViewModel {
   return {
@@ -38,6 +50,8 @@ type PublicApp = {
   };
   status: string;
   published_slug: string;
+  // Optional — the public endpoint may expose source_url in the future.
+  source_url?: string | null;
 };
 
 type SessionRun = {
@@ -48,6 +62,21 @@ type SessionRun = {
   duration_ms: number | null;
 };
 
+// Fetch featured/recent hub entries publicly (GET /api/hub is public, no auth).
+// Using a direct fetch keeps PublicRun self-contained and avoids pulling in the
+// authenticated `api` wrapper which reloads the page on 401s.
+async function fetchPublicHubEntries(): Promise<HubEntry[]> {
+  const res = await fetch("/api/hub");
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  return (await res.json()) as HubEntry[];
+}
+
+function parseGithubRepo(url: string): string | null {
+  const m = url.match(/github\.com\/([A-Za-z0-9._-]+)\/([A-Za-z0-9._-]+)/);
+  if (!m) return null;
+  return `${m[1]}/${m[2]}`;
+}
+
 export function PublicRun({ slug }: { slug: string }) {
   const [app, setApp] = useState<PublicApp | null>(null);
   const [err, setErr] = useState<string | null>(null);
@@ -57,12 +86,13 @@ export function PublicRun({ slug }: { slug: string }) {
   >({});
   const [sessionRuns, setSessionRuns] = useState<SessionRun[]>([]);
   const [linkCopied, setLinkCopied] = useState(false);
+  const [hubEntries, setHubEntries] = useState<HubEntry[] | null>(null);
 
   const loadApp = useCallback(() => {
     publicApi
       .getApp(slug)
       .then((data) => {
-        setApp(data);
+        setApp(data as PublicApp);
         const actionNames = Object.keys(data.manifest.actions);
         setActiveTab((prev) => {
           if (prev && data.manifest.actions[prev]) return prev;
@@ -75,6 +105,23 @@ export function PublicRun({ slug }: { slug: string }) {
   useEffect(() => {
     loadApp();
   }, [loadApp]);
+
+  // Lazy-load hub entries for the "More apps" section. Ignore failures — the
+  // section simply won't render if the fetch errors or returns empty.
+  useEffect(() => {
+    let cancelled = false;
+    fetchPublicHubEntries()
+      .then((entries) => {
+        if (cancelled) return;
+        setHubEntries(entries);
+      })
+      .catch(() => {
+        if (!cancelled) setHubEntries([]);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   // Poll pending/running runs
   useEffect(() => {
@@ -223,7 +270,12 @@ export function PublicRun({ slug }: { slug: string }) {
 
   const actionNames = Object.keys(app.manifest.actions);
   const currentRun = activeTab ? currentRunByAction[activeTab] ?? null : null;
-  const showDeployCta = currentRun?.status === "success";
+  // Kept for future use -- surfaced indirectly via the permanent deploy CTA.
+  void currentRun;
+
+  const featuredHubEntries = (hubEntries ?? [])
+    .filter((e) => e.slug !== slug)
+    .slice(0, 3);
 
   return (
     <div
@@ -235,10 +287,15 @@ export function PublicRun({ slug }: { slug: string }) {
         className="border-b border-border"
         style={{ backgroundColor: "#ffffff" }}
       >
-        <div className="max-w-4xl mx-auto px-6 py-4 flex items-center justify-between">
-          <div className="flex items-center gap-2">
+        <div className="max-w-4xl mx-auto px-6 py-4 flex items-center justify-between gap-4">
+          <a
+            href="https://floom.dev"
+            target="_blank"
+            rel="noreferrer"
+            className="flex items-center gap-2 min-w-0 group"
+          >
             <svg
-              className="h-5 w-5"
+              className="h-5 w-5 shrink-0"
               viewBox="0 0 48 48"
               xmlns="http://www.w3.org/2000/svg"
               aria-hidden="true"
@@ -249,13 +306,21 @@ export function PublicRun({ slug }: { slug: string }) {
                 fill="currentColor"
               />
             </svg>
-            <span className="font-semibold text-lg tracking-tight">
-              {app.name}
+            <span
+              className="font-semibold text-base tracking-tight shrink-0 group-hover:text-emerald-700 transition-colors"
+              style={{ color: "#161512" }}
+            >
+              Floom Docker
             </span>
+            <span className="hidden sm:inline text-xs text-muted-foreground/70 truncate">
+              Run any code in one click
+            </span>
+          </a>
+          <div className="flex items-center gap-2 shrink-0">
             <button
               type="button"
               onClick={handleShareLink}
-              className="ml-2 inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
+              className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
               title="Copy link"
             >
               {linkCopied ? (
@@ -270,25 +335,61 @@ export function PublicRun({ slug }: { slug: string }) {
                 </>
               )}
             </button>
+            <a
+              href="#/"
+              className="text-sm font-medium text-emerald-600 hover:text-emerald-700 transition-colors"
+            >
+              Sign in
+            </a>
           </div>
-          <a
-            href="#/"
-            className="text-sm font-medium text-emerald-600 hover:text-emerald-700 transition-colors"
-          >
-            Sign in
-          </a>
         </div>
       </header>
 
       {/* Main */}
       <main className="max-w-4xl mx-auto px-6 py-8 flex-1 w-full">
-        <div className="mb-1">
-          <p className="text-sm text-muted-foreground">{app.description}</p>
-        </div>
-        <p className="text-xs text-muted-foreground/60 mb-6">
-          Self-hosted on Floom Docker
-        </p>
+        {/* About this app */}
+        <section className="mb-8">
+          <h1
+            className="text-2xl font-semibold tracking-tight mb-2"
+            style={{ color: "#161512" }}
+          >
+            {app.name}
+          </h1>
+          {app.description && (
+            <p className="text-base text-muted-foreground mb-3 max-w-2xl">
+              {app.description}
+            </p>
+          )}
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
+            <span className="inline-flex items-center gap-1.5">
+              <Sparkles className="size-3 text-emerald-600" />
+              <span>This is a Floom app.</span>
+              <a
+                href="#/hub"
+                className="text-emerald-700 hover:text-emerald-800 font-medium transition-colors"
+              >
+                Browse the marketplace
+                <ArrowRight className="inline size-3 ml-0.5" />
+              </a>
+            </span>
+            {app.source_url && (
+              <span className="inline-flex items-center gap-1.5">
+                <Github className="size-3" />
+                <span>Source:</span>
+                <a
+                  href={app.source_url}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="hover:text-foreground transition-colors underline underline-offset-2"
+                >
+                  {parseGithubRepo(app.source_url) ?? app.source_url}
+                </a>
+              </span>
+            )}
+          </div>
+        </section>
 
+        {/* Run form + output */}
         {activeTab && actionNames.length > 0 && (
           <Tabs
             value={activeTab}
@@ -372,31 +473,143 @@ export function PublicRun({ slug }: { slug: string }) {
           </Tabs>
         )}
 
-        {/* Deploy CTA -- shown after a successful run */}
-        {showDeployCta && (
-          <div className="mt-8 rounded-lg border border-emerald-600/20 bg-emerald-50/40 p-6 text-center">
-            <h3
-              className="text-lg font-semibold mb-1"
-              style={{ color: "#161512" }}
-            >
-              Like this app? Deploy your own version
-            </h3>
-            <p className="text-sm text-muted-foreground mb-4 max-w-md mx-auto">
-              Sign in to fork this app to your workspace with your own secrets.
-            </p>
-            <a
-              href="#/"
-              className="inline-flex items-center gap-2 rounded-md bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-medium px-5 py-2.5 transition-colors"
-            >
-              Sign in to deploy
-              <ArrowRight className="size-4" />
-            </a>
+        {/* Deploy your own -- always visible, not gated on a successful run */}
+        <section className="mt-10">
+          <div className="rounded-xl border border-emerald-600/25 bg-gradient-to-br from-emerald-50/60 to-white p-6 sm:p-8">
+            <div className="flex items-start gap-3 mb-3">
+              <div className="rounded-lg bg-emerald-600/10 p-2 shrink-0">
+                <Package className="size-5 text-emerald-700" />
+              </div>
+              <div className="min-w-0">
+                <h3
+                  className="text-xl font-semibold tracking-tight"
+                  style={{ color: "#161512" }}
+                >
+                  Want your own instance?
+                </h3>
+                <p className="text-sm text-muted-foreground mt-1 max-w-xl">
+                  Run this app and 10+ more on your own server with a single
+                  <code className="mx-1 px-1.5 py-0.5 rounded bg-muted text-foreground/90 text-[0.8em] font-mono">
+                    docker run
+                  </code>
+                  command. Free, self-hosted, zero cloud accounts.
+                </p>
+              </div>
+            </div>
+            <div className="flex flex-wrap gap-3 sm:pl-11">
+              <a
+                href={FLOOM_DOCKER_README_URL}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex items-center gap-2 rounded-md bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-medium px-4 py-2 transition-colors"
+              >
+                Get Started
+                <ArrowRight className="size-4" />
+              </a>
+              <a
+                href={FLOOM_DOCKER_REPO_URL}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex items-center gap-2 rounded-md border border-border bg-white hover:bg-muted text-foreground text-sm font-medium px-4 py-2 transition-colors"
+              >
+                <Github className="size-4" />
+                View on GitHub
+              </a>
+            </div>
           </div>
+        </section>
+
+        {/* More apps like this */}
+        {featuredHubEntries.length > 0 && (
+          <section className="mt-10">
+            <div className="flex items-end justify-between mb-4">
+              <div>
+                <h3
+                  className="text-lg font-semibold tracking-tight"
+                  style={{ color: "#161512" }}
+                >
+                  More apps on Floom
+                </h3>
+                <p className="text-sm text-muted-foreground mt-0.5">
+                  Hand-picked tools you can self-host the same way.
+                </p>
+              </div>
+              <a
+                href="#/hub"
+                className="text-sm font-medium text-emerald-700 hover:text-emerald-800 transition-colors shrink-0"
+              >
+                Browse all
+                <ArrowRight className="inline size-3.5 ml-0.5" />
+              </a>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+              {featuredHubEntries.map((entry) => {
+                const repo = parseGithubRepo(entry.source_url);
+                return (
+                  <div
+                    key={entry.id}
+                    className="group rounded-lg border border-border bg-white p-4 flex flex-col hover:border-emerald-600/40 hover:shadow-sm transition-all"
+                  >
+                    <div className="flex items-start gap-2 mb-2">
+                      {entry.icon ? (
+                        <span className="text-2xl leading-none shrink-0">
+                          {entry.icon}
+                        </span>
+                      ) : (
+                        <div className="size-7 rounded bg-emerald-600/10 flex items-center justify-center shrink-0">
+                          <Sparkles className="size-3.5 text-emerald-700" />
+                        </div>
+                      )}
+                      <div className="min-w-0 flex-1">
+                        <h4
+                          className="font-semibold text-sm tracking-tight truncate"
+                          style={{ color: "#161512" }}
+                        >
+                          {entry.name}
+                        </h4>
+                        {entry.author && (
+                          <p className="text-xs text-muted-foreground/80 truncate">
+                            by {entry.author}
+                          </p>
+                        )}
+                      </div>
+                    </div>
+                    <p className="text-xs text-muted-foreground line-clamp-2 mb-4 flex-1">
+                      {entry.description}
+                    </p>
+                    <div className="flex items-center justify-between gap-2 mt-auto pt-2 border-t border-border/60">
+                      {repo ? (
+                        <a
+                          href={entry.source_url}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground transition-colors min-w-0"
+                          title={repo}
+                        >
+                          <Github className="size-3 shrink-0" />
+                          <span className="truncate">{repo}</span>
+                        </a>
+                      ) : (
+                        <span />
+                      )}
+                      <a
+                        href="#/hub"
+                        className="inline-flex items-center gap-1 text-xs font-medium text-emerald-700 hover:text-emerald-800 shrink-0"
+                      >
+                        Deploy to try
+                        <ArrowRight className="size-3" />
+                      </a>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </section>
         )}
 
-        {/* Session run history */}
+        {/* Session run history -- hidden until the visitor has runs */}
         {sessionRuns.length > 0 && (
-          <div className="mt-8">
+          <section className="mt-10">
             <h3 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground mb-3">
               Your runs this session
             </h3>
@@ -419,46 +632,76 @@ export function PublicRun({ slug }: { slug: string }) {
                     }
                     size="sm"
                   />
-                  <span className="text-muted-foreground min-w-0 truncate flex-1">
-                    {sr.action}
+                  <span className="text-foreground min-w-0 truncate flex-1 font-medium">
+                    {actionLabel(app, sr.action)}
                   </span>
                   <span className="text-xs text-muted-foreground/70 tabular-nums shrink-0">
-                    {formatRunTime(sr.started_at)}
+                    {formatRelativeTime(sr.started_at)}
                   </span>
-                  {sr.duration_ms != null && (
-                    <span className="text-xs text-muted-foreground/70 tabular-nums shrink-0">
-                      {(sr.duration_ms / 1000).toFixed(1)}s
-                    </span>
-                  )}
                 </button>
               ))}
             </div>
-          </div>
+          </section>
         )}
       </main>
 
       {/* Footer */}
-      <footer className="border-t border-border py-4">
-        <div className="max-w-4xl mx-auto px-6 text-center">
-          <a
-            href="https://floom.dev"
-            target="_blank"
-            rel="noreferrer"
-            className="text-xs text-muted-foreground hover:text-foreground transition-colors"
-          >
-            Powered by Floom Docker
-          </a>
+      <footer className="border-t border-border mt-12 py-6">
+        <div className="max-w-4xl mx-auto px-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs">
+          <div className="text-muted-foreground text-center sm:text-left">
+            <span className="font-semibold text-foreground">Floom Docker</span>
+            <span className="mx-1.5">·</span>
+            <span>Turn any code into a live service</span>
+          </div>
+          <nav className="flex items-center gap-4">
+            <a
+              href={FLOOM_DOCKER_REPO_URL}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex items-center gap-1 text-muted-foreground hover:text-foreground transition-colors"
+            >
+              <Github className="size-3" />
+              GitHub
+            </a>
+            <a
+              href={FLOOM_DOCKER_README_URL}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex items-center gap-1 text-muted-foreground hover:text-foreground transition-colors"
+            >
+              <BookOpen className="size-3" />
+              Docs
+            </a>
+            <a
+              href="#/hub"
+              className="inline-flex items-center gap-1 text-muted-foreground hover:text-foreground transition-colors"
+            >
+              <Sparkles className="size-3" />
+              Marketplace
+            </a>
+          </nav>
         </div>
       </footer>
     </div>
   );
 }
 
-function formatRunTime(ts: string): string {
+function actionLabel(app: PublicApp, actionName: string): string {
+  const action = app.manifest.actions[actionName];
+  return action?.label ?? actionName;
+}
+
+function formatRelativeTime(ts: string): string {
   const ms = parseServerTimestamp(ts);
   const date = ms !== null ? new Date(ms) : new Date(ts);
-  return date.toLocaleTimeString("en-US", {
-    hour: "numeric",
-    minute: "2-digit",
-  });
+  const diffSec = Math.max(0, Math.round((Date.now() - date.getTime()) / 1000));
+  if (diffSec < 5) return "just now";
+  if (diffSec < 60) return `${diffSec}s ago`;
+  const diffMin = Math.round(diffSec / 60);
+  if (diffMin < 60) return `${diffMin} minute${diffMin === 1 ? "" : "s"} ago`;
+  const diffHr = Math.round(diffMin / 60);
+  if (diffHr < 24) return `${diffHr} hour${diffHr === 1 ? "" : "s"} ago`;
+  const diffDay = Math.round(diffHr / 24);
+  return `${diffDay} day${diffDay === 1 ? "" : "s"} ago`;
 }
+
