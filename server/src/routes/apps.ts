@@ -10,7 +10,6 @@ import {
   renameSync,
 } from 'node:fs';
 import { join } from 'node:path';
-import { tmpdir } from 'node:os';
 import { createHash, randomBytes } from 'node:crypto';
 import AdmZip from 'adm-zip';
 import { db, APPS_DIR } from '../db.js';
@@ -401,10 +400,12 @@ appsRouter.post('/import/github', async (c) => {
         flattenSingleFolder(codeDir);
         ensureAppModule(codeDir);
       } else {
-        // Monorepo case: extract to a temp dir, then copy only the subPath
-        // contents into codeDir. This keeps the build context minimal and
-        // matches what a user would get from a single-app repo.
-        const stagingDir = mkdtempSync(join(tmpdir(), 'floom-import-'));
+        // Monorepo case: extract to a sibling staging dir on the SAME
+        // filesystem as codeDir (so renameSync works — /tmp and /data are
+        // on different devices in some deployments), then move only the
+        // subPath contents into codeDir. Keeps the build context minimal
+        // and matches what a user would get from a single-app repo.
+        const stagingDir = mkdtempSync(join(APPS_DIR, id, 'staging-'));
         try {
           zip.extractAllTo(stagingDir, true);
           flattenSingleFolder(stagingDir);
