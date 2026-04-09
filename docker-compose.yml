@@ -5,10 +5,12 @@ services:
     container_name: floom-docker
     restart: unless-stopped
     # HOST_BIND controls which host interface publishes the port.
-    # Default 127.0.0.1 so the server is only reachable from localhost.
+    # Default 127.0.0.1 so the server is only reachable from localhost
+    # (put a reverse proxy in front with auth for public access).
     # Set HOST_BIND=0.0.0.0 to expose it externally (do so only if you trust the network).
+    # HOST_PORT lets you pick a free host port; container always listens on 3000.
     ports:
-      - "${HOST_BIND:-127.0.0.1}:3000:3000"
+      - "${HOST_BIND:-127.0.0.1}:${HOST_PORT:-3000}:3000"
     environment:
       # Inside the container, bind to all interfaces so the published port works.
       - BIND_HOST=0.0.0.0
