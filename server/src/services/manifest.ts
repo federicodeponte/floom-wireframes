@@ -24,8 +24,10 @@ const OUTPUT_TYPES: OutputType[] = [
   'table',
   'number',
   'html',
+  'markdown',
   'pdf',
   'image',
+  'file',
 ];
 
 export class ManifestError extends Error {

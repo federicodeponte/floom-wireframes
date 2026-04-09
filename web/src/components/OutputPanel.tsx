@@ -1,5 +1,19 @@
 import { useState, useEffect, useMemo } from "react";
-import { Download, Clock, Key, XCircle } from "lucide-react";
+import {
+  Download,
+  Clock,
+  Key,
+  XCircle,
+  Copy,
+  Check,
+  FileJson,
+  FileSpreadsheet,
+  FileText,
+  Printer,
+  File,
+  Maximize2,
+  Image as ImageIcon,
+} from "lucide-react";
 import { StatusDot } from "@/components/ui/StatusDot";
 import { detectImageFormat } from "@/lib/detectImageFormat";
 import * as XLSX from "xlsx";
@@ -8,6 +22,23 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ScrollArea } from "@/components/ui/scroll-area";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import {
+  downloadBlob,
+  toCsv,
+  markdownToHtml,
+  wrapHtmlDocument,
+  printHtml,
+  base64ToBlob,
+  resolveFileOutput,
+  formatBytes,
+} from "@/lib/output-downloads";
+import type { FileOutputValue } from "@/lib/output-downloads";
 
 export type RunStatus = "pending" | "running" | "success" | "error" | "timeout";
 export type ErrorType =
@@ -38,8 +69,10 @@ export type ManifestOutputType =
   | "table"
   | "number"
   | "html"
+  | "markdown"
   | "pdf"
-  | "image";
+  | "image"
+  | "file";
 
 export type ManifestOutput = {
   name: string;
@@ -47,6 +80,59 @@ export type ManifestOutput = {
   type: ManifestOutputType;
   description?: string;
 };
+
+// ---------------------------------------------------------------------------
+// Reusable tiny buttons
+// ---------------------------------------------------------------------------
+
+function CopyButton({ text }: { text: string }) {
+  const [copied, setCopied] = useState(false);
+  return (
+    <Button
+      variant="ghost"
+      size="xs"
+      onClick={() => {
+        navigator.clipboard.writeText(text).then(() => {
+          setCopied(true);
+          setTimeout(() => setCopied(false), 1500);
+        });
+      }}
+    >
+      {copied ? <Check className="size-3" /> : <Copy className="size-3" />}
+      {copied ? "Copied!" : "Copy"}
+    </Button>
+  );
+}
+
+function DownloadButton({
+  label,
+  icon,
+  onClick,
+}: {
+  label: string;
+  icon?: React.ReactNode;
+  onClick: () => void;
+}) {
+  return (
+    <Button variant="ghost" size="xs" onClick={onClick}>
+      {icon ?? <Download className="size-3" />}
+      {label}
+    </Button>
+  );
+}
+
+function PrintButton({ label, onClick }: { label: string; onClick: () => void }) {
+  return (
+    <Button variant="ghost" size="xs" onClick={onClick}>
+      <Printer className="size-3" />
+      {label}
+    </Button>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Main panel
+// ---------------------------------------------------------------------------
 
 export function OutputPanel({
   run,
@@ -64,7 +150,6 @@ export function OutputPanel({
     }
     const start = parseServerTimestamp(run.started_at);
     if (start === null) {
-      // started_at missing or unparseable: show 0 rather than a bogus value.
       setElapsed(0);
       return;
     }
@@ -239,6 +324,10 @@ function SuccessOutput({
   );
 }
 
+// ---------------------------------------------------------------------------
+// OutputBlock with expand/fullscreen
+// ---------------------------------------------------------------------------
+
 export function OutputBlock({
   name,
   value,
@@ -248,7 +337,47 @@ export function OutputBlock({
   value: unknown;
   manifestType?: ManifestOutputType;
 }) {
+  const [expanded, setExpanded] = useState(false);
+
+  const content = renderOutputContent(name, value, manifestType);
+
+  return (
+    <>
+      <div className="relative group">
+        <button
+          type="button"
+          onClick={() => setExpanded(true)}
+          className="absolute top-0 right-0 p-1 rounded opacity-0 group-hover:opacity-100 transition-opacity text-muted-foreground hover:text-foreground"
+          title="Expand"
+        >
+          <Maximize2 className="size-3.5" />
+        </button>
+        {content}
+      </div>
+      <Dialog open={expanded} onOpenChange={setExpanded}>
+        <DialogContent className="sm:max-w-5xl max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>{name.replace(/_/g, " ")}</DialogTitle>
+          </DialogHeader>
+          {content}
+        </DialogContent>
+      </Dialog>
+    </>
+  );
+}
+
+function renderOutputContent(
+  name: string,
+  value: unknown,
+  manifestType?: ManifestOutputType,
+): React.ReactNode {
   // Manifest-declared types take priority over duck typing.
+  if (manifestType === "markdown" && typeof value === "string") {
+    return <MarkdownOutput label={name} value={value} />;
+  }
+  if (manifestType === "file") {
+    return <FileOutput label={name} value={value} />;
+  }
   if (manifestType === "html" && typeof value === "string") {
     return <HtmlOutput label={name} html={value} />;
   }
@@ -261,6 +390,25 @@ export function OutputBlock({
   if (manifestType === "json") {
     return <JsonOutput label={name} value={value} />;
   }
+  if (
+    manifestType === "table" &&
+    Array.isArray(value) &&
+    value.length > 0 &&
+    typeof value[0] === "object" &&
+    value[0] !== null
+  ) {
+    return (
+      <TableOutput label={name} rows={value as Record<string, unknown>[]} />
+    );
+  }
+  if (manifestType === "number" && typeof value === "number") {
+    return <NumberOutput label={name} value={value} />;
+  }
+  if (manifestType === "text" && typeof value === "string") {
+    return <TextOutput label={name} value={value} />;
+  }
+
+  // --- Duck-typing fallbacks (no manifest type) ---
 
   if (
     Array.isArray(value) &&
@@ -274,46 +422,151 @@ export function OutputBlock({
   }
 
   if (typeof value === "number") {
-    return (
-      <Card size="sm">
-        <CardContent>
-          <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide mb-1">
-            {name.replace(/_/g, " ")}
-          </p>
-          <p className="text-3xl sm:text-5xl font-bold text-foreground tabular-nums break-all">
-            {value.toLocaleString()}
-          </p>
-        </CardContent>
-      </Card>
-    );
+    return <NumberOutput label={name} value={value} />;
   }
 
   if (typeof value === "string") {
     if (value.startsWith("JVBER") && value.length > 100) {
       return <PdfOutput label={name} base64={value} />;
     }
-    return (
-      <div>
-        <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide mb-1">
-          {name.replace(/_/g, " ")}
-        </p>
-        <div className="text-sm text-foreground whitespace-pre-wrap">{value}</div>
-      </div>
-    );
+    return <TextOutput label={name} value={value} />;
   }
 
   return <JsonOutput label={name} value={value} />;
 }
 
-function JsonOutput({ label, value }: { label: string; value: unknown }) {
+// ---------------------------------------------------------------------------
+// Per-type renderers
+// ---------------------------------------------------------------------------
+
+function TextOutput({ label, value }: { label: string; value: string }) {
   return (
     <div>
       <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide mb-1">
         {label.replace(/_/g, " ")}
       </p>
-      <pre className="text-xs text-muted-foreground bg-muted p-2 rounded overflow-x-auto max-h-[400px]">
-        {JSON.stringify(value, null, 2)}
+      <div className="text-sm text-foreground whitespace-pre-wrap">{value}</div>
+      <div className="flex items-center gap-2 mt-2">
+        <CopyButton text={value} />
+        <DownloadButton
+          label=".txt"
+          icon={<FileText className="size-3" />}
+          onClick={() => downloadBlob(value, `${label}.txt`, "text/plain")}
+        />
+      </div>
+    </div>
+  );
+}
+
+function NumberOutput({ label, value }: { label: string; value: number }) {
+  return (
+    <Card size="sm">
+      <CardContent>
+        <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide mb-1">
+          {label.replace(/_/g, " ")}
+        </p>
+        <p className="text-3xl sm:text-5xl font-bold text-foreground tabular-nums break-all">
+          {value.toLocaleString()}
+        </p>
+        <div className="flex items-center gap-2 mt-2">
+          <CopyButton text={String(value)} />
+        </div>
+      </CardContent>
+    </Card>
+  );
+}
+
+function JsonOutput({ label, value }: { label: string; value: unknown }) {
+  const json = useMemo(() => JSON.stringify(value, null, 2), [value]);
+  return (
+    <div>
+      <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide mb-1">
+        {label.replace(/_/g, " ")}
+      </p>
+      <pre className="text-xs text-muted-foreground bg-muted p-3 rounded overflow-x-auto max-h-[500px] overflow-y-auto">
+        {json}
       </pre>
+      <div className="flex items-center gap-2 mt-2">
+        <CopyButton text={json} />
+        <DownloadButton
+          label=".json"
+          icon={<FileJson className="size-3" />}
+          onClick={() => downloadBlob(json, `${label}.json`, "application/json")}
+        />
+      </div>
+    </div>
+  );
+}
+
+function MarkdownOutput({ label, value }: { label: string; value: string }) {
+  const html = useMemo(() => markdownToHtml(value), [value]);
+  return (
+    <div>
+      <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide mb-2">
+        {label.replace(/_/g, " ")}
+      </p>
+      <div
+        className="prose prose-sm max-w-none"
+        dangerouslySetInnerHTML={{ __html: html }}
+      />
+      <div className="flex items-center gap-2 mt-2">
+        <CopyButton text={value} />
+        <DownloadButton
+          label=".md"
+          icon={<FileText className="size-3" />}
+          onClick={() => downloadBlob(value, `${label}.md`, "text/markdown")}
+        />
+        <DownloadButton
+          label=".html"
+          icon={<FileText className="size-3" />}
+          onClick={() => {
+            const doc = wrapHtmlDocument(html, label);
+            downloadBlob(doc, `${label}.html`, "text/html");
+          }}
+        />
+        <PrintButton
+          label="Print"
+          onClick={() => printHtml(wrapHtmlDocument(html, label))}
+        />
+      </div>
+    </div>
+  );
+}
+
+function FileOutput({ label, value }: { label: string; value: unknown }) {
+  const file = useMemo(
+    () => resolveFileOutput(value as FileOutputValue, label),
+    [value, label],
+  );
+  return (
+    <div>
+      <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide mb-2">
+        {label.replace(/_/g, " ")}
+      </p>
+      <Card size="sm">
+        <CardContent>
+          <div className="flex items-center gap-3">
+            <File className="size-8 text-muted-foreground shrink-0" />
+            <div className="min-w-0 flex-1">
+              <p className="text-sm font-medium truncate">{file.filename}</p>
+              {file.size !== null && (
+                <p className="text-xs text-muted-foreground">
+                  {formatBytes(file.size)}
+                </p>
+              )}
+              <p className="text-xs text-muted-foreground">{file.mime}</p>
+            </div>
+            <DownloadButton
+              label="Download"
+              icon={<Download className="size-3" />}
+              onClick={() => {
+                const blob = base64ToBlob(file.base64, file.mime);
+                downloadBlob(blob, file.filename, file.mime);
+              }}
+            />
+          </div>
+        </CardContent>
+      </Card>
     </div>
   );
 }
@@ -368,6 +621,17 @@ function HtmlOutput({ label, html }: { label: string; html: string }) {
           title={label}
         />
       </Card>
+      <div className="flex items-center gap-2 mt-2">
+        <DownloadButton
+          label=".html"
+          icon={<FileText className="size-3" />}
+          onClick={() => downloadBlob(html, `${label}.html`, "text/html")}
+        />
+        <PrintButton
+          label="Print"
+          onClick={() => printHtml(html)}
+        />
+      </div>
     </div>
   );
 }
@@ -389,33 +653,12 @@ function PdfOutput({ label, base64 }: { label: string; base64: string }) {
     };
   }, [blobUrl]);
 
-  function downloadPDF() {
-    try {
-      const bytes = Uint8Array.from(atob(base64), (c) => c.charCodeAt(0));
-      const blob = new Blob([bytes], { type: "application/pdf" });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = `${label}.pdf`;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      URL.revokeObjectURL(url);
-    } catch {
-      // ignore
-    }
-  }
-
   return (
     <div>
       <div className="flex items-center justify-between mb-2">
         <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
           {label.replace(/_/g, " ")}
         </p>
-        <Button variant="ghost" size="sm" onClick={downloadPDF}>
-          <Download className="size-3.5" />
-          Download
-        </Button>
       </div>
       {blobUrl ? (
         <Card className="overflow-hidden p-0">
@@ -434,6 +677,16 @@ function PdfOutput({ label, base64 }: { label: string; base64: string }) {
           </CardContent>
         </Card>
       )}
+      <div className="flex items-center gap-2 mt-2">
+        <DownloadButton
+          label=".pdf"
+          icon={<Download className="size-3" />}
+          onClick={() => {
+            const blob = base64ToBlob(base64, "application/pdf");
+            downloadBlob(blob, `${label}.pdf`, "application/pdf");
+          }}
+        />
+      </div>
     </div>
   );
 }
@@ -444,27 +697,28 @@ function ImageOutput({ label, base64 }: { label: string; base64: string }) {
     ? base64
     : `data:${mime};base64,${base64}`;
 
-  function downloadImage() {
-    const a = document.createElement("a");
-    a.href = src;
-    a.download = `${label}.${ext}`;
-    a.click();
-  }
-
   return (
     <div>
       <div className="flex items-center justify-between mb-2">
         <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
           {label.replace(/_/g, " ")}
         </p>
-        <Button variant="link" size="xs" onClick={downloadImage}>
-          <Download className="size-3" />
-          Download
-        </Button>
       </div>
       <Card className="overflow-hidden p-0">
         <img src={src} alt={label} className="w-full" />
       </Card>
+      <div className="flex items-center gap-2 mt-2">
+        <DownloadButton
+          label={`Download .${ext}`}
+          icon={<ImageIcon className="size-3" />}
+          onClick={() => {
+            const a = document.createElement("a");
+            a.href = src;
+            a.download = `${label}.${ext}`;
+            a.click();
+          }}
+        />
+      </div>
     </div>
   );
 }
@@ -478,44 +732,12 @@ function TableOutput({
 }) {
   const columns = rows.length > 0 ? Object.keys(rows[0]) : [];
 
-  function downloadCSV() {
-    const header = columns.join(",");
-    const body = rows
-      .map((r) => columns.map((c) => JSON.stringify(r[c] ?? "")).join(","))
-      .join("\n");
-    const csv = `${header}\n${body}`;
-    const blob = new Blob([csv], { type: "text/csv" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `${label}.csv`;
-    a.click();
-    URL.revokeObjectURL(url);
-  }
-
-  function downloadXLSX() {
-    const ws = XLSX.utils.json_to_sheet(rows);
-    const wb = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(wb, ws, "Sheet1");
-    XLSX.writeFile(wb, `${label}.xlsx`);
-  }
-
   return (
     <div>
       <div className="flex items-center justify-between mb-2">
         <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
           {label.replace(/_/g, " ")}
         </p>
-        <div className="flex items-center gap-2">
-          <Button variant="link" size="xs" onClick={downloadCSV}>
-            <Download className="size-3" />
-            CSV
-          </Button>
-          <Button variant="link" size="xs" onClick={downloadXLSX}>
-            <Download className="size-3" />
-            XLSX
-          </Button>
-        </div>
       </div>
       <div className="rounded-lg border overflow-hidden">
         <div className="overflow-x-auto max-h-[500px] overflow-y-auto">
@@ -569,9 +791,44 @@ function TableOutput({
           </table>
         </div>
       </div>
+      <div className="flex items-center gap-2 mt-2">
+        <DownloadButton
+          label=".csv"
+          icon={<FileSpreadsheet className="size-3" />}
+          onClick={() => {
+            const csv = toCsv(rows, columns);
+            downloadBlob(csv, `${label}.csv`, "text/csv");
+          }}
+        />
+        <DownloadButton
+          label=".xlsx"
+          icon={<FileSpreadsheet className="size-3" />}
+          onClick={() => {
+            const ws = XLSX.utils.json_to_sheet(rows);
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, "Sheet1");
+            XLSX.writeFile(wb, `${label}.xlsx`);
+          }}
+        />
+        <DownloadButton
+          label=".json"
+          icon={<FileJson className="size-3" />}
+          onClick={() =>
+            downloadBlob(
+              JSON.stringify(rows, null, 2),
+              `${label}.json`,
+              "application/json",
+            )
+          }
+        />
+      </div>
     </div>
   );
 }
+
+// ---------------------------------------------------------------------------
+// Timestamp helpers
+// ---------------------------------------------------------------------------
 
 /**
  * Parse a timestamp coming from the server. SQLite's `datetime('now')`

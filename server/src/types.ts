@@ -18,8 +18,10 @@ export type OutputType =
   | 'table'
   | 'number'
   | 'html'
+  | 'markdown'
   | 'pdf'
-  | 'image';
+  | 'image'
+  | 'file';
 
 export interface InputSpec {
   name: string;

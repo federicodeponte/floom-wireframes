@@ -32,8 +32,18 @@ describe('normalizeManifest - v1.0', () => {
     }
   });
 
-  it('accepts all 7 output types', () => {
-    const types = ['text', 'json', 'table', 'number', 'html', 'pdf', 'image'] as const;
+  it('accepts all 9 output types', () => {
+    const types = [
+      'text',
+      'json',
+      'table',
+      'number',
+      'html',
+      'markdown',
+      'pdf',
+      'image',
+      'file',
+    ] as const;
     for (const type of types) {
       const raw = {
         name: 'test',
