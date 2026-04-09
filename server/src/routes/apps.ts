@@ -1,6 +1,7 @@
 import { Hono } from 'hono';
 import {
   mkdirSync,
+  mkdtempSync,
   writeFileSync,
   rmSync,
   existsSync,
@@ -9,6 +10,7 @@ import {
   renameSync,
 } from 'node:fs';
 import { join } from 'node:path';
+import { tmpdir } from 'node:os';
 import { createHash, randomBytes } from 'node:crypto';
 import AdmZip from 'adm-zip';
 import { db, APPS_DIR } from '../db.js';
@@ -233,8 +235,9 @@ appsRouter.post('/', async (c) => {
 });
 
 // POST /api/apps/import/github -- import an app from a public GitHub repo
-// that has a `floom.json` manifest at the repo root. Body:
-//   { repo: "user/name", branch?: "main" }
+// that has a `floom.json` manifest at the repo root (or at `path/` inside
+// the repo for monorepos). Body:
+//   { repo: "user/name", branch?: "main", path?: "subdir" }
 // Registered BEFORE `POST /:id` so the static path matches first.
 appsRouter.post('/import/github', async (c) => {
   const workspaceId = resolveWorkspaceId(c.req.header('cookie'));
@@ -242,6 +245,7 @@ appsRouter.post('/import/github', async (c) => {
   const body = (await c.req.json().catch(() => ({}))) as {
     repo?: unknown;
     branch?: unknown;
+    path?: unknown;
   };
 
   if (typeof body.repo !== 'string' || !body.repo.trim()) {
@@ -270,9 +274,39 @@ appsRouter.post('/import/github', async (c) => {
   const branch =
     typeof body.branch === 'string' && body.branch.trim() ? body.branch.trim() : 'main';
 
-  const manifestUrl = `https://raw.githubusercontent.com/${owner}/${name}/${branch}/floom.json`;
+  // Optional subdirectory inside the repo (for monorepos like floom-examples).
+  // Must be a relative path: no leading slash, no "..", no "\".
+  let subPath = '';
+  if (body.path !== undefined && body.path !== null && body.path !== '') {
+    if (typeof body.path !== 'string') {
+      return c.json({ error: '"path" must be a string' }, 400);
+    }
+    const p = body.path.trim().replace(/^\/+/, '').replace(/\/+$/, '');
+    if (!p) {
+      // empty after trimming: treat as root
+      subPath = '';
+    } else if (p.includes('\\') || p.split('/').some((seg) => seg === '..' || seg === '')) {
+      return c.json(
+        { error: '"path" must be a relative subdirectory (no "..", no leading/trailing slash)' },
+        400,
+      );
+    } else if (!/^[A-Za-z0-9._\-/]+$/.test(p)) {
+      return c.json(
+        { error: '"path" may only contain letters, digits, dashes, underscores, dots, and slashes' },
+        400,
+      );
+    } else {
+      subPath = p;
+    }
+  }
+
+  const manifestUrl = subPath
+    ? `https://raw.githubusercontent.com/${owner}/${name}/${branch}/${subPath}/floom.json`
+    : `https://raw.githubusercontent.com/${owner}/${name}/${branch}/floom.json`;
   const zipUrl = `https://github.com/${owner}/${name}/archive/refs/heads/${branch}.zip`;
-  const sourceUrl = `https://github.com/${owner}/${name}`;
+  const sourceUrl = subPath
+    ? `https://github.com/${owner}/${name}/tree/${branch}/${subPath}`
+    : `https://github.com/${owner}/${name}`;
 
   // 10 minute ceiling for the whole import (fetch + download + docker build).
   const controller = new AbortController();
@@ -360,10 +394,34 @@ appsRouter.post('/import/github', async (c) => {
     try {
       // adm-zip 0.5.16 has zip slip protection built in.
       const zip = new AdmZip(zipBuf);
-      zip.extractAllTo(codeDir, true);
-      // GitHub archives always wrap everything in a single `<repo>-<branch>/` folder.
-      flattenSingleFolder(codeDir);
-      ensureAppModule(codeDir);
+      if (!subPath) {
+        // Simple case: whole-repo import. Extract straight into codeDir and
+        // flatten the single `<repo>-<branch>/` wrapper that GitHub adds.
+        zip.extractAllTo(codeDir, true);
+        flattenSingleFolder(codeDir);
+        ensureAppModule(codeDir);
+      } else {
+        // Monorepo case: extract to a temp dir, then copy only the subPath
+        // contents into codeDir. This keeps the build context minimal and
+        // matches what a user would get from a single-app repo.
+        const stagingDir = mkdtempSync(join(tmpdir(), 'floom-import-'));
+        try {
+          zip.extractAllTo(stagingDir, true);
+          flattenSingleFolder(stagingDir);
+          const sourceDir = join(stagingDir, ...subPath.split('/'));
+          if (!existsSync(sourceDir) || !statSync(sourceDir).isDirectory()) {
+            throw new Error(
+              `Path "${subPath}" not found in repo ${owner}/${name}@${branch}`,
+            );
+          }
+          for (const entry of readdirSync(sourceDir)) {
+            renameSync(join(sourceDir, entry), join(codeDir, entry));
+          }
+        } finally {
+          rmSync(stagingDir, { recursive: true, force: true });
+        }
+        ensureAppModule(codeDir);
+      }
     } catch (err) {
       rmSync(join(APPS_DIR, id), { recursive: true, force: true });
       return c.json(
