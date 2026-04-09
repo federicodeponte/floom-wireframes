@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Search, Plus, Pencil, Trash2, ChevronDown, ChevronRight, FolderOpen } from "lucide-react";
+import { Search, Plus, Pencil, Trash2, ChevronDown, ChevronRight, FolderOpen, MoreHorizontal } from "lucide-react";
 import { api } from "@/lib/api";
 import type { AppSummary, FolderSummary } from "@/lib/types";
 import { getLabelColor } from "@/lib/label-colors";
@@ -8,6 +8,7 @@ import { StatusDot } from "@/components/ui/StatusDot";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
+import { Popover, PopoverTrigger, PopoverContent } from "@/components/ui/popover";
 
 export function Dashboard() {
   const [apps, setApps] = useState<AppSummary[] | null>(null);
@@ -24,6 +25,11 @@ export function Dashboard() {
   const loadFolders = useCallback(() => {
     api.listFolders().then(setFolders).catch(() => {});
   }, []);
+
+  const reloadAll = useCallback(() => {
+    api.listApps().then(setApps).catch(() => {});
+    loadFolders();
+  }, [loadFolders]);
 
   // Poll the app list every 5s so lifecycle changes (deploying -> active,
   // failed, etc.) reflect without a manual refresh.
@@ -303,7 +309,7 @@ export function Dashboard() {
                   folderApps.length > 0 ? (
                     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 pl-6">
                       {folderApps.map((app) => (
-                        <AppCard key={app.id} app={app} />
+                        <AppCard key={app.id} app={app} folders={folders} onMoved={reloadAll} />
                       ))}
                     </div>
                   ) : (
@@ -321,7 +327,7 @@ export function Dashboard() {
               )}
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
                 {ungroupedApps.map((app) => (
-                  <AppCard key={app.id} app={app} />
+                  <AppCard key={app.id} app={app} folders={folders} onMoved={reloadAll} />
                 ))}
               </div>
             </div>
@@ -330,7 +336,7 @@ export function Dashboard() {
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
           {filteredApps.map((app) => (
-            <AppCard key={app.id} app={app} />
+            <AppCard key={app.id} app={app} folders={folders} onMoved={reloadAll} />
           ))}
         </div>
       )}
@@ -338,56 +344,132 @@ export function Dashboard() {
   );
 }
 
-function AppCard({ app }: { app: AppSummary }) {
+function AppCard({
+  app,
+  folders,
+  onMoved,
+}: {
+  app: AppSummary;
+  folders?: FolderSummary[];
+  onMoved?: () => void;
+}) {
   return (
-    <a href={`#/apps/${app.id}`} className="block group">
-      <Card className="h-full transition-colors group-hover:ring-foreground/20">
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <StatusDot
-              status={
-                app.status === "active"
-                  ? "success"
-                  : app.status === "failed"
-                    ? "error"
-                    : "running"
-              }
-              size="sm"
-            />
-            {app.name}
-          </CardTitle>
-          <CardDescription className="line-clamp-2">
-            {app.description}
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <div className="flex flex-wrap items-center gap-1.5">
-            {(app.labels ?? []).map((label) => {
-              const colors = getLabelColor(label);
-              return (
-                <span
-                  key={label}
-                  className={`inline-flex items-center h-4.5 px-1.5 rounded-full text-[10px] font-medium ${colors.bg} ${colors.text}`}
-                >
-                  {label}
-                </span>
-              );
-            })}
-            {Object.keys(app.manifest.actions).map((name) => (
-              <Badge key={name} variant="outline" className="text-[10px]">
-                {name}
-              </Badge>
-            ))}
-            {app.manifest.secrets_needed.length > 0 && (
-              <Badge variant="ghost" className="text-[10px]">
-                {app.manifest.secrets_needed.length} secret
-                {app.manifest.secrets_needed.length > 1 ? "s" : ""}
-              </Badge>
-            )}
-          </div>
-        </CardContent>
-      </Card>
-    </a>
+    <div className="relative group/card">
+      <a href={`#/apps/${app.id}`} className="block group">
+        <Card className="h-full transition-colors group-hover:ring-foreground/20">
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <StatusDot
+                status={
+                  app.status === "active"
+                    ? "success"
+                    : app.status === "failed"
+                      ? "error"
+                      : "running"
+                }
+                size="sm"
+              />
+              <span className="truncate">{app.name}</span>
+            </CardTitle>
+            <CardDescription className="line-clamp-2">
+              {app.description}
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <div className="flex flex-wrap items-center gap-1.5">
+              {(app.labels ?? []).map((label) => {
+                const colors = getLabelColor(label);
+                return (
+                  <span
+                    key={label}
+                    className={`inline-flex items-center h-4.5 px-1.5 rounded-full text-[10px] font-medium ${colors.bg} ${colors.text}`}
+                  >
+                    {label}
+                  </span>
+                );
+              })}
+              {Object.keys(app.manifest.actions).map((name) => (
+                <Badge key={name} variant="outline" className="text-[10px]">
+                  {name}
+                </Badge>
+              ))}
+            </div>
+          </CardContent>
+        </Card>
+      </a>
+      {/* Move to folder menu */}
+      {folders && folders.length > 0 && onMoved && (
+        <MoveToMenu app={app} folders={folders} onMoved={onMoved} />
+      )}
+    </div>
+  );
+}
+
+function MoveToMenu({
+  app,
+  folders,
+  onMoved,
+}: {
+  app: AppSummary;
+  folders: FolderSummary[];
+  onMoved: () => void;
+}) {
+  const [moving, setMoving] = useState(false);
+
+  async function handleMove(folderId: string | null) {
+    setMoving(true);
+    try {
+      await api.updateApp(app.id, { folder_id: folderId });
+      onMoved();
+    } catch {
+      // non-fatal
+    } finally {
+      setMoving(false);
+    }
+  }
+
+  return (
+    <Popover>
+      <PopoverTrigger
+        render={
+          <button
+            type="button"
+            className="absolute top-2 right-2 z-10 inline-flex items-center justify-center size-7 rounded-md bg-background/80 backdrop-blur-sm border border-border text-muted-foreground hover:text-foreground opacity-0 group-hover/card:opacity-100 transition-opacity"
+            title="Move to folder"
+            onClick={(e) => e.preventDefault()}
+          >
+            <MoreHorizontal className="size-4" />
+          </button>
+        }
+      />
+      <PopoverContent align="end" className="w-48 p-1" showCloseButton={false}>
+        <p className="px-2 py-1.5 text-xs font-medium text-muted-foreground">Move to folder</p>
+        {app.folder_id && (
+          <button
+            type="button"
+            disabled={moving}
+            onClick={() => handleMove(null)}
+            className="w-full text-left px-2 py-1.5 text-sm hover:bg-muted rounded-md transition-colors disabled:opacity-50"
+          >
+            No folder
+          </button>
+        )}
+        {folders
+          .filter((f) => f.id !== app.folder_id)
+          .map((folder) => (
+            <button
+              key={folder.id}
+              type="button"
+              disabled={moving}
+              onClick={() => handleMove(folder.id)}
+              className="w-full text-left px-2 py-1.5 text-sm hover:bg-muted rounded-md transition-colors flex items-center gap-2 disabled:opacity-50"
+            >
+              <FolderOpen className="size-3.5 text-muted-foreground" />
+              {folder.name}
+            </button>
+          ))}
+      </PopoverContent>
+    </Popover>
   );
 }
 

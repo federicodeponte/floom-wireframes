@@ -427,6 +427,56 @@ function SuccessOutput({
     run.duration_ms ? ` \u00B7 ${(run.duration_ms / 1000).toFixed(2)}s` : ""
   }`;
 
+  // If multiple outputs and one is html, promote it as primary
+  const hasMultiple = entries.length > 1;
+  const htmlEntry = hasMultiple
+    ? entries.find(([key]) => {
+        const mo = outputSchema.find((o) => o.name === key);
+        return mo?.type === "html";
+      })
+    : null;
+  const primaryKey = htmlEntry ? htmlEntry[0] : null;
+  const secondaryEntries = primaryKey
+    ? entries.filter(([key]) => key !== primaryKey)
+    : [];
+
+  if (primaryKey && htmlEntry) {
+    const manifestOut = outputSchema.find((o) => o.name === primaryKey);
+    return (
+      <div className="p-4 space-y-4">
+        {/* Primary HTML output: full width */}
+        <OutputBlock
+          name={primaryKey}
+          value={htmlEntry[1]}
+          manifestType={manifestOut?.type}
+        />
+
+        {/* Download row for all outputs */}
+        <DownloadRow entries={entries} outputSchema={outputSchema} />
+
+        {/* Secondary outputs: collapsible */}
+        {secondaryEntries.length > 0 && (
+          <div className="space-y-2">
+            {secondaryEntries.map(([key, value]) => {
+              const mo = outputSchema.find((o) => o.name === key);
+              return (
+                <CollapsibleOutput
+                  key={key}
+                  name={key}
+                  value={value}
+                  manifestType={mo?.type}
+                />
+              );
+            })}
+          </div>
+        )}
+
+        <p className="text-xs text-muted-foreground mt-2">{attrLine}</p>
+      </div>
+    );
+  }
+
+  // Default: render all equally (single output or no html primary)
   return (
     <div className="p-4 space-y-4">
       {entries.map(([key, value]) => {
@@ -441,6 +491,117 @@ function SuccessOutput({
         );
       })}
       <p className="text-xs text-muted-foreground mt-2">{attrLine}</p>
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Download row: shows download buttons for ALL output types (always visible)
+// ---------------------------------------------------------------------------
+
+function DownloadRow({
+  entries,
+  outputSchema,
+}: {
+  entries: [string, unknown][];
+  outputSchema: ManifestOutput[];
+}) {
+  return (
+    <div className="flex items-center gap-2 flex-wrap border-t border-border pt-2">
+      <span className="text-xs text-muted-foreground mr-1">Download:</span>
+      {entries.map(([key, value]) => {
+        const mo = outputSchema.find((o) => o.name === key);
+        const type = mo?.type;
+        if (type === "html" && typeof value === "string") {
+          return (
+            <DownloadButton
+              key={key}
+              label="HTML"
+              icon={<Download className="size-3" />}
+              onClick={() => downloadBlob(value, `${key}.html`, "text/html")}
+            />
+          );
+        }
+        if (type === "markdown" && typeof value === "string") {
+          return (
+            <DownloadButton
+              key={key}
+              label="Markdown"
+              icon={<Download className="size-3" />}
+              onClick={() => downloadBlob(value, `${key}.md`, "text/markdown")}
+            />
+          );
+        }
+        if (type === "json") {
+          return (
+            <DownloadButton
+              key={key}
+              label="JSON"
+              icon={<Download className="size-3" />}
+              onClick={() =>
+                downloadBlob(
+                  JSON.stringify(value, null, 2),
+                  `${key}.json`,
+                  "application/json",
+                )
+              }
+            />
+          );
+        }
+        if ((type === "text" || !type) && typeof value === "string") {
+          return (
+            <DownloadButton
+              key={key}
+              label={`${key}.txt`}
+              icon={<Download className="size-3" />}
+              onClick={() => downloadBlob(value, `${key}.txt`, "text/plain")}
+            />
+          );
+        }
+        return null;
+      })}
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Collapsible output (for secondary outputs when HTML is primary)
+// ---------------------------------------------------------------------------
+
+function CollapsibleOutput({
+  name,
+  value,
+  manifestType,
+}: {
+  name: string;
+  value: unknown;
+  manifestType?: ManifestOutputType;
+}) {
+  const [open, setOpen] = useState(false);
+
+  const typeLabel = manifestType
+    ? `${manifestType.charAt(0).toUpperCase()}${manifestType.slice(1)} source`
+    : name.replace(/_/g, " ");
+
+  return (
+    <div className="rounded-lg border border-border">
+      <button
+        type="button"
+        onClick={() => setOpen(!open)}
+        className="w-full flex items-center gap-2 px-3 py-2 text-sm text-muted-foreground hover:text-foreground transition-colors"
+      >
+        <span className={`transition-transform ${open ? "rotate-90" : ""}`}>
+          &#9654;
+        </span>
+        <span className="font-medium text-xs uppercase tracking-wide">
+          {typeLabel}
+        </span>
+      </button>
+      {open && (
+        <div className="px-3 pb-3">
+          <OutputBlock name={name} value={value} manifestType={manifestType} />
+        </div>
+      )}
     </div>
   );
 }

@@ -10,7 +10,6 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { StatusDot } from "@/components/ui/StatusDot";
-import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { Popover, PopoverTrigger, PopoverContent } from "@/components/ui/popover";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
@@ -21,13 +20,13 @@ import {
   SelectContent,
   SelectItem,
 } from "@/components/ui/select";
-import { ArrowLeft, Trash2, ChevronDown, ChevronRight, History, KeyRound, Share2, Copy, Check, Link, Clock, Webhook, RefreshCw, AlertTriangle, Plus, X, FolderOpen, GitBranch, RotateCcw, Rocket } from "lucide-react";
-
-const HISTORY_TAB = "__history__";
-const SECRETS_TAB = "__secrets__";
-const SCHEDULE_TAB = "__schedule__";
-const WEBHOOK_TAB = "__webhook__";
-const VERSIONS_TAB = "__versions__";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { ArrowLeft, Trash2, ChevronDown, ChevronRight, KeyRound, Share2, Copy, Check, Link, Clock, Webhook, RefreshCw, AlertTriangle, Plus, X, FolderOpen, GitBranch, RotateCcw, Rocket, Settings, Code, Blocks } from "lucide-react";
 
 // Emerald primary button styling, matches the login page CTA.
 const EMERALD_BUTTON_CLASS =
@@ -50,24 +49,25 @@ function toViewModel(run: RunRecord): RunViewModel {
 export function AppDetail({ appId }: { appId: string }) {
   const [app, setApp] = useState<AppSummary | null>(null);
   const [err, setErr] = useState<string | null>(null);
-  const [activeTab, setActiveTab] = useState<string | null>(null);
-  // Track the current/latest run for each action so switching tabs does not
-  // lose the output panel.
+  const [selectedAction, setSelectedAction] = useState<string | null>(null);
   const [currentRunByAction, setCurrentRunByAction] = useState<
     Record<string, RunRecord>
   >({});
   const [history, setHistory] = useState<RunRecord[]>([]);
   const [runEnvironment, setRunEnvironment] = useState<"production" | "staging">("production");
   const [promoting, setPromoting] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [settingsTab, setSettingsTab] = useState<"secrets" | "webhooks" | "schedule" | "versions">("secrets");
+  const [apiModalOpen, setApiModalOpen] = useState(false);
+  const [mcpModalOpen, setMcpModalOpen] = useState(false);
 
   const loadApp = useCallback(() => {
     api
       .getApp(appId)
       .then((data) => {
         setApp(data);
-        const actionNames = Object.keys(data.manifest.actions);
-        setActiveTab((prev) => {
-          if (prev === HISTORY_TAB || prev === SECRETS_TAB || prev === SCHEDULE_TAB || prev === WEBHOOK_TAB || prev === VERSIONS_TAB) return prev;
+        setSelectedAction((prev) => {
+          const actionNames = Object.keys(data.manifest.actions);
           if (prev && data.manifest.actions[prev]) return prev;
           return actionNames[0] ?? null;
         });
@@ -122,8 +122,6 @@ export function AppDetail({ appId }: { appId: string }) {
       cancelled = true;
       for (const t of timers) clearTimeout(t);
     };
-    // Only re-run when the set of pending run IDs changes, not on every poll
-    // tick (which would otherwise reset the poll loop immediately).
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [
     Object.entries(currentRunByAction)
@@ -161,7 +159,6 @@ export function AppDetail({ appId }: { appId: string }) {
 
   async function handleRefine(action: string, parentRunId: string, feedback: string) {
     try {
-      // Load the parent run's original inputs to re-send them.
       const parentRun = currentRunByAction[action];
       const originalInputs = parentRun?.inputs ?? {};
       const run = await api.runAction(appId, {
@@ -200,11 +197,25 @@ export function AppDetail({ appId }: { appId: string }) {
   }
 
   const actionNames = Object.keys(app.manifest.actions);
+  const currentAction = selectedAction && app.manifest.actions[selectedAction]
+    ? selectedAction
+    : actionNames[0] ?? null;
+  const actionSpec = currentAction ? app.manifest.actions[currentAction] : null;
+  const currentRun = currentAction ? (currentRunByAction[currentAction] ?? null) : null;
+  const isRunning = currentRun?.status === "pending" || currentRun?.status === "running";
+
+  // Recent history: last 5 runs
+  const recentRuns = useMemo(() => {
+    return [...history]
+      .sort((a, b) => new Date(b.started_at).getTime() - new Date(a.started_at).getTime())
+      .slice(0, 5);
+  }, [history]);
 
   return (
     <div className="space-y-6">
+      {/* --- Header bar --- */}
       <div className="flex items-start justify-between gap-4">
-        <div>
+        <div className="min-w-0">
           <a
             href="#/"
             className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground mb-2"
@@ -238,20 +249,8 @@ export function AppDetail({ appId }: { appId: string }) {
           </div>
           <LabelsEditor app={app} onUpdate={loadApp} />
           <FolderSelector app={app} onUpdate={loadApp} />
-          {app.manifest.secrets_needed.length > 0 && (
-            <div className="mt-3 flex flex-wrap gap-1.5">
-              <span className="text-[10px] text-muted-foreground uppercase tracking-wider">
-                Secrets:
-              </span>
-              {app.manifest.secrets_needed.map((name) => (
-                <Badge key={name} variant="outline" className="text-[10px]">
-                  {name}
-                </Badge>
-              ))}
-            </div>
-          )}
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 shrink-0">
           {app.staging_version && (
             <Button
               size="sm"
@@ -260,186 +259,502 @@ export function AppDetail({ appId }: { appId: string }) {
               disabled={promoting}
             >
               <Rocket className="size-3.5" />
-              {promoting ? "Promoting..." : `Promote v${app.staging_version} to production`}
+              {promoting ? "Promoting..." : `Promote v${app.staging_version}`}
             </Button>
           )}
           <SharePopover app={app} onUpdate={loadApp} />
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => setSettingsOpen(true)}
+            title="Settings"
+          >
+            <Settings className="size-3.5" />
+            Settings
+          </Button>
           <Button variant="ghost" size="sm" onClick={handleDelete}>
             <Trash2 className="size-3.5" />
-            Delete
           </Button>
         </div>
       </div>
 
-      {activeTab && actionNames.length > 0 && (
-        <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as string)}>
-          <TabsList variant="line" className="h-auto">
-            {actionNames.map((name) => (
-              <TabsTrigger key={name} value={name}>
-                {app.manifest.actions[name].label}
-              </TabsTrigger>
-            ))}
-            <TabsTrigger value={SECRETS_TAB}>
-              <KeyRound className="size-3.5" />
-              Secrets
-            </TabsTrigger>
-            <TabsTrigger value={WEBHOOK_TAB}>
-              <Webhook className="size-3.5" />
-              Webhooks
-              {app.webhook_enabled === 1 && (
-                <span className="ml-1 size-1.5 rounded-full bg-emerald-500 inline-block" />
-              )}
-            </TabsTrigger>
-            <TabsTrigger value={SCHEDULE_TAB}>
-              <Clock className="size-3.5" />
-              Schedule
-              {app.schedule_enabled === 1 && (
-                <span className="ml-1 size-1.5 rounded-full bg-emerald-500 inline-block" />
-              )}
-            </TabsTrigger>
-            <TabsTrigger value={HISTORY_TAB}>
-              <History className="size-3.5" />
-              History
-              {history.length > 0 && (
-                <span className="ml-1 text-[10px] text-muted-foreground tabular-nums">
-                  {history.length}
-                </span>
-              )}
-            </TabsTrigger>
-            <TabsTrigger value={VERSIONS_TAB}>
-              <GitBranch className="size-3.5" />
-              Versions
-              {(app.current_version ?? 1) > 1 && (
-                <span className="ml-1 text-[10px] text-muted-foreground tabular-nums">
-                  v{app.current_version}
-                </span>
-              )}
-            </TabsTrigger>
-          </TabsList>
-
+      {/* --- Action bar: action pills + API/MCP --- */}
+      {actionNames.length > 0 && (
+        <div className="flex items-center gap-2 flex-wrap">
           {actionNames.map((name) => {
-            const action = app.manifest.actions[name];
-            const currentRun = currentRunByAction[name] ?? null;
-            const isRunning =
-              currentRun?.status === "pending" ||
-              currentRun?.status === "running";
+            const isActive = name === currentAction;
             return (
-              <TabsContent key={name} value={name} className="pt-6">
-                <div className="mb-5">
-                  <h2
-                    className="text-xl font-semibold tracking-tight"
-                    style={{ color: "#161512" }}
-                  >
-                    {action.label}
-                  </h2>
-                  {action.description && (
-                    <p className="text-sm text-muted-foreground mt-1 max-w-2xl">
-                      {action.description}
-                    </p>
-                  )}
-                </div>
-                <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                  <Card>
-                    <CardHeader>
-                      <div className="flex items-center justify-between">
-                        <CardTitle className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">
-                          Inputs
-                        </CardTitle>
-                        {app.staging_version && (
-                          <div className="flex items-center gap-1 rounded-md border border-border p-0.5">
-                            <button
-                              type="button"
-                              onClick={() => setRunEnvironment("production")}
-                              className={`px-2 py-0.5 rounded text-[11px] font-medium transition-colors ${
-                                runEnvironment === "production"
-                                  ? "bg-emerald-600 text-white"
-                                  : "text-muted-foreground hover:text-foreground"
-                              }`}
-                            >
-                              Production
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => setRunEnvironment("staging")}
-                              className={`px-2 py-0.5 rounded text-[11px] font-medium transition-colors ${
-                                runEnvironment === "staging"
-                                  ? "bg-amber-500 text-white"
-                                  : "text-muted-foreground hover:text-foreground"
-                              }`}
-                            >
-                              Staging
-                            </button>
-                          </div>
-                        )}
-                      </div>
-                    </CardHeader>
-                    <CardContent className="px-0 pt-0">
-                      <RunForm
-                        inputs={action.inputs}
-                        isRunning={isRunning}
-                        submitLabel={action.label}
-                        submitClassName={EMERALD_BUTTON_CLASS}
-                        onSubmit={(values) => handleRun(name, values)}
-                      />
-                    </CardContent>
-                  </Card>
-                  <Card className="border-emerald-600/15 bg-emerald-50/30 dark:bg-emerald-950/10">
-                    <CardHeader>
-                      <CardTitle className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">
-                        Output
-                      </CardTitle>
-                    </CardHeader>
-                    <CardContent className="px-0 pt-0">
-                      <OutputPanel
-                        run={currentRun ? toViewModel(currentRun) : null}
-                        outputSchema={action.outputs}
-                        appId={appId}
-                        feedbackEnabled={action.feedback === true}
-                        onRefine={(parentRunId, feedback) => handleRefine(name, parentRunId, feedback)}
-                      />
-                    </CardContent>
-                  </Card>
-                </div>
-              </TabsContent>
+              <button
+                key={name}
+                type="button"
+                onClick={() => setSelectedAction(name)}
+                className={`inline-flex items-center gap-1.5 h-9 px-4 rounded-full text-sm font-medium transition-colors ${
+                  isActive
+                    ? "bg-emerald-600 text-white shadow-sm"
+                    : "bg-secondary text-secondary-foreground hover:bg-secondary/80"
+                }`}
+              >
+                {app.manifest.actions[name].label}
+              </button>
             );
           })}
-
-          <TabsContent value={SECRETS_TAB} className="pt-6">
-            <AppSecrets appId={appId} secretsNeeded={app.manifest.secrets_needed} />
-          </TabsContent>
-
-          <TabsContent value={WEBHOOK_TAB} className="pt-6">
-            <WebhookSection app={app} onUpdate={loadApp} />
-          </TabsContent>
-
-          <TabsContent value={SCHEDULE_TAB} className="pt-6">
-            <AppSchedule app={app} onUpdate={loadApp} />
-          </TabsContent>
-
-          <TabsContent value={HISTORY_TAB} className="pt-6">
-            <div className="mb-5">
-              <h2
-                className="text-xl font-semibold tracking-tight"
-                style={{ color: "#161512" }}
-              >
-                Run history
-              </h2>
-              <p className="text-sm text-muted-foreground mt-1">
-                All runs across every action, newest first. Click a row to
-                inspect its inputs and outputs.
-              </p>
-            </div>
-            <HistoryList runs={history} app={app} />
-          </TabsContent>
-
-          <TabsContent value={VERSIONS_TAB} className="pt-6">
-            <AppVersions appId={appId} currentVersion={app.current_version ?? 1} stagingVersion={app.staging_version ?? null} onRollback={loadApp} />
-          </TabsContent>
-        </Tabs>
+          <div className="w-px h-6 bg-border mx-1" />
+          <Button variant="outline" size="sm" onClick={() => setApiModalOpen(true)}>
+            <Code className="size-3.5" />
+            API
+          </Button>
+          <Button variant="outline" size="sm" onClick={() => setMcpModalOpen(true)}>
+            <Blocks className="size-3.5" />
+            MCP
+          </Button>
+        </div>
       )}
+
+      {/* --- Main content: Input / Output split --- */}
+      {currentAction && actionSpec && (
+        <>
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <Card>
+              <CardHeader>
+                <div className="flex items-center justify-between">
+                  <CardTitle className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">
+                    Inputs
+                  </CardTitle>
+                  {app.staging_version && (
+                    <div className="flex items-center gap-1 rounded-md border border-border p-0.5">
+                      <button
+                        type="button"
+                        onClick={() => setRunEnvironment("production")}
+                        className={`px-2 py-0.5 rounded text-[11px] font-medium transition-colors ${
+                          runEnvironment === "production"
+                            ? "bg-emerald-600 text-white"
+                            : "text-muted-foreground hover:text-foreground"
+                        }`}
+                      >
+                        Production
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setRunEnvironment("staging")}
+                        className={`px-2 py-0.5 rounded text-[11px] font-medium transition-colors ${
+                          runEnvironment === "staging"
+                            ? "bg-amber-500 text-white"
+                            : "text-muted-foreground hover:text-foreground"
+                        }`}
+                      >
+                        Staging
+                      </button>
+                    </div>
+                  )}
+                </div>
+              </CardHeader>
+              <CardContent className="px-0 pt-0">
+                <RunForm
+                  inputs={actionSpec.inputs}
+                  isRunning={isRunning}
+                  submitLabel={actionSpec.label}
+                  submitClassName={EMERALD_BUTTON_CLASS}
+                  onSubmit={(values) => handleRun(currentAction, values)}
+                />
+              </CardContent>
+            </Card>
+            <Card className="border-emerald-600/15 bg-emerald-50/30 dark:bg-emerald-950/10">
+              <CardHeader>
+                <CardTitle className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">
+                  Output
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="px-0 pt-0">
+                <OutputPanel
+                  run={currentRun ? toViewModel(currentRun) : null}
+                  outputSchema={actionSpec.outputs}
+                  appId={appId}
+                  feedbackEnabled={actionSpec.feedback === true}
+                  onRefine={(parentRunId, feedback) => handleRefine(currentAction, parentRunId, feedback)}
+                />
+              </CardContent>
+            </Card>
+          </div>
+
+          {/* --- Recent runs --- */}
+          <RecentRuns runs={recentRuns} app={app} allRunsCount={history.length} />
+        </>
+      )}
+
+      {/* --- Settings dialog --- */}
+      <Dialog open={settingsOpen} onOpenChange={setSettingsOpen}>
+        <DialogContent className="sm:max-w-3xl max-h-[85vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>Settings</DialogTitle>
+          </DialogHeader>
+          <div className="flex gap-1 border-b border-border pb-2 mb-4">
+            {(["secrets", "webhooks", "schedule", "versions"] as const).map((tab) => (
+              <button
+                key={tab}
+                type="button"
+                onClick={() => setSettingsTab(tab)}
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-sm font-medium transition-colors ${
+                  settingsTab === tab
+                    ? "bg-secondary text-foreground"
+                    : "text-muted-foreground hover:text-foreground hover:bg-muted"
+                }`}
+              >
+                {tab === "secrets" && <KeyRound className="size-3.5" />}
+                {tab === "webhooks" && <Webhook className="size-3.5" />}
+                {tab === "schedule" && <Clock className="size-3.5" />}
+                {tab === "versions" && <GitBranch className="size-3.5" />}
+                {tab.charAt(0).toUpperCase() + tab.slice(1)}
+                {tab === "webhooks" && app.webhook_enabled === 1 && (
+                  <span className="size-1.5 rounded-full bg-emerald-500 inline-block" />
+                )}
+                {tab === "schedule" && app.schedule_enabled === 1 && (
+                  <span className="size-1.5 rounded-full bg-emerald-500 inline-block" />
+                )}
+              </button>
+            ))}
+          </div>
+          {settingsTab === "secrets" && (
+            <AppSecrets appId={appId} secretsNeeded={app.manifest.secrets_needed} />
+          )}
+          {settingsTab === "webhooks" && (
+            <WebhookSection app={app} onUpdate={loadApp} />
+          )}
+          {settingsTab === "schedule" && (
+            <AppSchedule app={app} onUpdate={loadApp} />
+          )}
+          {settingsTab === "versions" && (
+            <AppVersions appId={appId} currentVersion={app.current_version ?? 1} stagingVersion={app.staging_version ?? null} onRollback={loadApp} />
+          )}
+        </DialogContent>
+      </Dialog>
+
+      {/* --- API modal --- */}
+      <ApiModal
+        open={apiModalOpen}
+        onOpenChange={setApiModalOpen}
+        app={app}
+      />
+
+      {/* --- MCP modal --- */}
+      <McpModal
+        open={mcpModalOpen}
+        onOpenChange={setMcpModalOpen}
+        app={app}
+      />
     </div>
   );
 }
+
+// ---------------------------------------------------------------------------
+// Recent runs section (always visible at bottom)
+// ---------------------------------------------------------------------------
+
+function RecentRuns({
+  runs,
+  app,
+  allRunsCount,
+}: {
+  runs: RunRecord[];
+  app: AppSummary;
+  allRunsCount: number;
+}) {
+  const [expanded, setExpanded] = useState<string | null>(null);
+  const [showAll, setShowAll] = useState(false);
+
+  if (runs.length === 0) {
+    return (
+      <div className="rounded-lg border border-dashed border-border bg-card/50 p-6 text-center">
+        <p className="text-sm text-muted-foreground">
+          No runs yet. Run an action to see history here.
+        </p>
+      </div>
+    );
+  }
+
+  return (
+    <div>
+      <div className="flex items-center justify-between mb-3">
+        <h2 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">
+          Recent runs
+        </h2>
+        {allRunsCount > 5 && (
+          <button
+            type="button"
+            onClick={() => setShowAll(!showAll)}
+            className="text-xs text-muted-foreground hover:text-foreground transition-colors"
+          >
+            {showAll ? "Show recent" : `View all ${allRunsCount} runs`}
+          </button>
+        )}
+      </div>
+      <div className="rounded-lg border border-border bg-card overflow-hidden">
+        {runs.map((run) => {
+          const isOpen = expanded === run.id;
+          const actionSpec = app.manifest.actions[run.action];
+          const isFeedbackRun = !!run.parent_run_id;
+          return (
+            <div
+              key={run.id}
+              className="border-b border-border last:border-b-0"
+            >
+              <button
+                type="button"
+                onClick={() => setExpanded(isOpen ? null : run.id)}
+                className={`w-full text-left flex items-center gap-3 py-2 text-sm transition-colors hover:bg-muted/50 ${isFeedbackRun ? "pl-8 pr-3" : "px-3"}`}
+                aria-expanded={isOpen}
+              >
+                {isOpen ? (
+                  <ChevronDown className="size-3.5 text-muted-foreground" />
+                ) : (
+                  <ChevronRight className="size-3.5 text-muted-foreground" />
+                )}
+                <StatusDot
+                  status={
+                    run.status === "pending" || run.status === "running"
+                      ? "running"
+                      : run.status === "success"
+                        ? "success"
+                        : run.status === "timeout"
+                          ? "timeout"
+                          : "error"
+                  }
+                  size="sm"
+                />
+                {isFeedbackRun && (
+                  <Badge variant="secondary" className="text-[10px] gap-1">
+                    <RefreshCw className="size-2.5" />
+                    Refined
+                  </Badge>
+                )}
+                <span className="font-mono text-xs">
+                  {actionSpec?.label ?? run.action}
+                </span>
+                <span className="text-xs text-muted-foreground flex-1">
+                  {new Date(run.started_at).toLocaleString()}
+                </span>
+                {run.duration_ms != null && (
+                  <span className="text-xs text-muted-foreground tabular-nums">
+                    {(run.duration_ms / 1000).toFixed(2)}s
+                  </span>
+                )}
+                <span className="text-xs text-muted-foreground uppercase tracking-wide">
+                  {run.status}
+                </span>
+              </button>
+              {isOpen && (
+                <RunDetail run={run} app={app} />
+              )}
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// API documentation modal
+// ---------------------------------------------------------------------------
+
+function ApiModal({
+  open,
+  onOpenChange,
+  app,
+}: {
+  open: boolean;
+  onOpenChange: (v: boolean) => void;
+  app: AppSummary;
+}) {
+  const [copied, setCopied] = useState<string | null>(null);
+  const baseUrl = window.location.origin;
+  const actionNames = Object.keys(app.manifest.actions);
+
+  function copyText(id: string, text: string) {
+    navigator.clipboard.writeText(text).then(() => {
+      setCopied(id);
+      setTimeout(() => setCopied(null), 1500);
+    });
+  }
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="sm:max-w-2xl max-h-[85vh] overflow-y-auto">
+        <DialogHeader>
+          <DialogTitle>REST API</DialogTitle>
+        </DialogHeader>
+        <p className="text-sm text-muted-foreground mb-4">
+          Trigger this app programmatically via HTTP POST.
+        </p>
+        <div className="space-y-6">
+          {actionNames.map((actionName) => {
+            const action = app.manifest.actions[actionName];
+            const inputPlaceholders: Record<string, string> = {};
+            for (const inp of action.inputs) {
+              inputPlaceholders[inp.name] = inp.type === "url"
+                ? "https://example.com"
+                : inp.type === "number"
+                  ? "0"
+                  : `your ${inp.label.toLowerCase()}`;
+            }
+            const curlBody = JSON.stringify({
+              action: actionName,
+              inputs: inputPlaceholders,
+            }, null, 2);
+            const curlCmd = `curl -X POST ${baseUrl}/api/apps/${app.id}/run \\
+  -H "Content-Type: application/json" \\
+  -H "Cookie: session=<your-session>" \\
+  -d '${curlBody}'`;
+
+            return (
+              <div key={actionName}>
+                <h3 className="text-sm font-semibold mb-2">{action.label}</h3>
+                <div className="relative">
+                  <pre className="rounded-lg bg-muted/50 p-3 text-xs font-mono overflow-x-auto whitespace-pre-wrap break-all">
+                    {curlCmd}
+                  </pre>
+                  <button
+                    type="button"
+                    onClick={() => copyText(actionName, curlCmd)}
+                    className="absolute top-2 right-2 inline-flex items-center gap-1 rounded-md bg-background/80 backdrop-blur-sm border border-border px-2 py-1 text-xs text-muted-foreground hover:text-foreground transition-colors"
+                  >
+                    {copied === actionName ? (
+                      <><Check className="size-3" /> Copied</>
+                    ) : (
+                      <><Copy className="size-3" /> Copy</>
+                    )}
+                  </button>
+                </div>
+              </div>
+            );
+          })}
+
+          {app.webhook_enabled === 1 && (
+            <div>
+              <h3 className="text-sm font-semibold mb-2">Webhook endpoint</h3>
+              <pre className="rounded-lg bg-muted/50 p-3 text-xs font-mono overflow-x-auto whitespace-pre-wrap break-all">
+{`POST ${baseUrl}/api/hooks/${app.id}/<token>
+Content-Type: application/json
+
+{"action": "${actionNames[0] ?? "run"}", "inputs": {}}`}
+              </pre>
+              <p className="text-xs text-muted-foreground mt-1">
+                Add <code className="font-mono">?wait=30</code> to poll synchronously (max 30s).
+              </p>
+            </div>
+          )}
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// MCP documentation modal
+// ---------------------------------------------------------------------------
+
+function McpModal({
+  open,
+  onOpenChange,
+  app,
+}: {
+  open: boolean;
+  onOpenChange: (v: boolean) => void;
+  app: AppSummary;
+}) {
+  const [copied, setCopied] = useState(false);
+  const baseUrl = window.location.origin;
+  const actionNames = Object.keys(app.manifest.actions);
+
+  const mcpConfig = JSON.stringify({
+    mcpServers: {
+      floom: {
+        url: `${baseUrl}/mcp`,
+      },
+    },
+  }, null, 2);
+
+  function handleCopy() {
+    navigator.clipboard.writeText(mcpConfig).then(() => {
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1500);
+    });
+  }
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="sm:max-w-2xl max-h-[85vh] overflow-y-auto">
+        <DialogHeader>
+          <DialogTitle>MCP Integration</DialogTitle>
+        </DialogHeader>
+        <p className="text-sm text-muted-foreground mb-4">
+          Connect this server to Claude Desktop or any MCP-compatible client.
+        </p>
+
+        <div className="space-y-4">
+          <div>
+            <h3 className="text-sm font-semibold mb-2">Claude Desktop config</h3>
+            <p className="text-xs text-muted-foreground mb-2">
+              Add to <code className="font-mono">claude_desktop_config.json</code>:
+            </p>
+            <div className="relative">
+              <pre className="rounded-lg bg-muted/50 p-3 text-xs font-mono overflow-x-auto whitespace-pre">
+                {mcpConfig}
+              </pre>
+              <button
+                type="button"
+                onClick={handleCopy}
+                className="absolute top-2 right-2 inline-flex items-center gap-1 rounded-md bg-background/80 backdrop-blur-sm border border-border px-2 py-1 text-xs text-muted-foreground hover:text-foreground transition-colors"
+              >
+                {copied ? (
+                  <><Check className="size-3" /> Copied</>
+                ) : (
+                  <><Copy className="size-3" /> Copy</>
+                )}
+              </button>
+            </div>
+          </div>
+
+          <div>
+            <h3 className="text-sm font-semibold mb-2">Available tools</h3>
+            <p className="text-xs text-muted-foreground mb-2">
+              This app exposes {actionNames.length} tool{actionNames.length !== 1 ? "s" : ""} via MCP:
+            </p>
+            <div className="space-y-2">
+              {actionNames.map((name) => {
+                const action = app.manifest.actions[name];
+                return (
+                  <div key={name} className="rounded-md border border-border p-2.5">
+                    <p className="text-xs font-mono font-medium">
+                      floom_run({name})
+                    </p>
+                    {action.description && (
+                      <p className="text-xs text-muted-foreground mt-0.5">
+                        {action.description}
+                      </p>
+                    )}
+                    {action.inputs.length > 0 && (
+                      <div className="mt-1.5 flex flex-wrap gap-1">
+                        {action.inputs.map((inp) => (
+                          <Badge key={inp.name} variant="outline" className="text-[10px] font-mono">
+                            {inp.name}: {inp.type}
+                          </Badge>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Share popover
+// ---------------------------------------------------------------------------
 
 function SharePopover({
   app,
@@ -536,6 +851,10 @@ function SharePopover({
   );
 }
 
+// ---------------------------------------------------------------------------
+// Secrets settings panel
+// ---------------------------------------------------------------------------
+
 function AppSecrets({
   appId,
   secretsNeeded,
@@ -560,10 +879,7 @@ function AppSecrets({
   const appSecrets = secrets.filter((s) => s.app_id === appId);
   const globalSecrets = secrets.filter((s) => s.app_id === null);
 
-  // Names that have per-app overrides.
   const appSecretNames = new Set(appSecrets.map((s) => s.name));
-
-  // Secrets the manifest needs but are not provided by either scope.
   const allProvidedNames = new Set(secrets.map((s) => s.name));
   const missingSecrets = secretsNeeded.filter((n) => !allProvidedNames.has(n));
 
@@ -591,10 +907,10 @@ function AppSecrets({
   }
 
   return (
-    <div className="space-y-6 max-w-2xl">
-      <div className="mb-5">
+    <div className="space-y-6">
+      <div className="mb-3">
         <h2
-          className="text-xl font-semibold tracking-tight"
+          className="text-lg font-semibold tracking-tight"
           style={{ color: "#161512" }}
         >
           Secrets
@@ -722,6 +1038,46 @@ function AppSecrets({
   );
 }
 
+// ---------------------------------------------------------------------------
+// Schedule (visual frequency picker)
+// ---------------------------------------------------------------------------
+
+type FrequencyPreset = "hourly" | "daily" | "weekly" | "monthly" | "custom";
+
+function cronToPreset(expr: string): { preset: FrequencyPreset; minute: string; hour: string; dow: string; dom: string } {
+  const parts = expr.trim().split(/\s+/);
+  if (parts.length !== 5) return { preset: "custom", minute: "0", hour: "7", dow: "1", dom: "1" };
+  const [min, hour, dom, mon, dow] = parts;
+
+  // Hourly: N * * * *
+  if (hour === "*" && dom === "*" && mon === "*" && dow === "*" && min !== "*") {
+    return { preset: "hourly", minute: min, hour: "7", dow: "1", dom: "1" };
+  }
+  // Daily: N H * * *
+  if (dom === "*" && mon === "*" && dow === "*" && min !== "*" && hour !== "*") {
+    return { preset: "daily", minute: min, hour, dow: "1", dom: "1" };
+  }
+  // Weekly: N H * * D
+  if (dom === "*" && mon === "*" && dow !== "*" && min !== "*" && hour !== "*") {
+    return { preset: "weekly", minute: min, hour, dow, dom: "1" };
+  }
+  // Monthly: N H D * *
+  if (mon === "*" && dow === "*" && dom !== "*" && min !== "*" && hour !== "*") {
+    return { preset: "monthly", minute: min, hour, dow: "1", dom };
+  }
+  return { preset: "custom", minute: min === "*" ? "0" : min, hour: hour === "*" ? "7" : hour, dow: dow === "*" ? "1" : dow, dom: dom === "*" ? "1" : dom };
+}
+
+function presetToCron(preset: FrequencyPreset, minute: string, hour: string, dow: string, dom: string): string {
+  switch (preset) {
+    case "hourly": return `${minute} * * * *`;
+    case "daily": return `${minute} ${hour} * * *`;
+    case "weekly": return `${minute} ${hour} * * ${dow}`;
+    case "monthly": return `${minute} ${hour} ${dom} * *`;
+    case "custom": return "";
+  }
+}
+
 function describeCron(expr: string): string {
   const parts = expr.trim().split(/\s+/);
   if (parts.length !== 5) return expr;
@@ -742,8 +1098,13 @@ function describeCron(expr: string): string {
   if (min !== "*" && hour === "*" && dom === "*" && mon === "*" && dow === "*") {
     return `Hourly at :${min.padStart(2, "0")}`;
   }
+  if (min !== "*" && hour !== "*" && dom !== "*" && mon === "*" && dow === "*") {
+    return `Monthly on day ${dom} at ${hour}:${min.padStart(2, "0")} UTC`;
+  }
   return `Cron: ${expr}`;
 }
+
+const DOW_LABELS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
 function AppSchedule({
   app,
@@ -752,7 +1113,17 @@ function AppSchedule({
   app: AppSummary;
   onUpdate: () => void;
 }) {
-  const [cronExpr, setCronExpr] = useState(app.schedule || "");
+  const initialParsed = useMemo(() => {
+    if (!app.schedule) return { preset: "daily" as FrequencyPreset, minute: "0", hour: "7", dow: "1", dom: "1" };
+    return cronToPreset(app.schedule);
+  }, [app.schedule]);
+
+  const [preset, setPreset] = useState<FrequencyPreset>(initialParsed.preset);
+  const [minute, setMinute] = useState(initialParsed.minute);
+  const [hour, setHour] = useState(initialParsed.hour);
+  const [dow, setDow] = useState(initialParsed.dow);
+  const [dom, setDom] = useState(initialParsed.dom);
+  const [customCron, setCustomCron] = useState(app.schedule || "");
   const [action, setAction] = useState(
     app.schedule_action || Object.keys(app.manifest.actions)[0] || "run",
   );
@@ -765,7 +1136,13 @@ function AppSchedule({
   const [success, setSuccess] = useState(false);
 
   useEffect(() => {
-    setCronExpr(app.schedule || "");
+    const parsed = app.schedule ? cronToPreset(app.schedule) : { preset: "daily" as FrequencyPreset, minute: "0", hour: "7", dow: "1", dom: "1" };
+    setPreset(parsed.preset);
+    setMinute(parsed.minute);
+    setHour(parsed.hour);
+    setDow(parsed.dow);
+    setDom(parsed.dom);
+    setCustomCron(app.schedule || "");
     setAction(
       app.schedule_action || Object.keys(app.manifest.actions)[0] || "run",
     );
@@ -775,6 +1152,7 @@ function AppSchedule({
     setEnabled(app.schedule_enabled === 1);
   }, [app.schedule, app.schedule_action, app.schedule_inputs, app.schedule_enabled, app.manifest.actions]);
 
+  const cronExpr = preset === "custom" ? customCron : presetToCron(preset, minute, hour, dow, dom);
   const actionNames = Object.keys(app.manifest.actions);
 
   async function handleSave() {
@@ -823,39 +1201,210 @@ function AppSchedule({
   }
 
   return (
-    <div className="space-y-6 max-w-2xl">
-      <div className="mb-5">
+    <div className="space-y-6">
+      <div className="mb-3">
         <h2
-          className="text-xl font-semibold tracking-tight"
+          className="text-lg font-semibold tracking-tight"
           style={{ color: "#161512" }}
         >
           Schedule
         </h2>
         <p className="text-sm text-muted-foreground mt-1">
-          Run an action automatically on a cron schedule. Times are in UTC.
+          Run an action automatically on a schedule. Times are in UTC.
         </p>
       </div>
 
       <Card>
-        <CardHeader>
-          <CardTitle className="text-sm">Cron configuration</CardTitle>
-        </CardHeader>
-        <CardContent>
+        <CardContent className="pt-4">
           <div className="space-y-4">
+            {/* Frequency picker */}
             <div className="space-y-1.5">
-              <Label>Cron expression (5-field)</Label>
-              <Input
-                value={cronExpr}
-                onChange={(e) => setCronExpr(e.target.value)}
-                placeholder="0 7 * * *"
-                className="font-mono"
-              />
-              {cronExpr.trim() && (
-                <p className="text-xs text-muted-foreground">
+              <Label>Frequency</Label>
+              <Select value={preset} onValueChange={(v) => { if (v) setPreset(v as FrequencyPreset); }}>
+                <SelectTrigger className="w-full">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="hourly">Every hour</SelectItem>
+                  <SelectItem value="daily">Every day</SelectItem>
+                  <SelectItem value="weekly">Every week</SelectItem>
+                  <SelectItem value="monthly">Every month</SelectItem>
+                  <SelectItem value="custom">Custom (cron)</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+
+            {/* Hourly: minute picker */}
+            {preset === "hourly" && (
+              <div className="space-y-1.5">
+                <Label>At minute</Label>
+                <Select value={minute} onValueChange={(v) => { if (v) setMinute(v); }}>
+                  <SelectTrigger className="w-32">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {Array.from({ length: 60 }, (_, i) => (
+                      <SelectItem key={i} value={String(i)}>:{String(i).padStart(2, "0")}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            )}
+
+            {/* Daily: hour + minute */}
+            {preset === "daily" && (
+              <div className="flex items-end gap-3">
+                <div className="space-y-1.5">
+                  <Label>Hour (UTC)</Label>
+                  <Select value={hour} onValueChange={(v) => { if (v) setHour(v); }}>
+                    <SelectTrigger className="w-24">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {Array.from({ length: 24 }, (_, i) => (
+                        <SelectItem key={i} value={String(i)}>{String(i).padStart(2, "0")}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div className="space-y-1.5">
+                  <Label>Minute</Label>
+                  <Select value={minute} onValueChange={(v) => { if (v) setMinute(v); }}>
+                    <SelectTrigger className="w-24">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {[0, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55].map((m) => (
+                        <SelectItem key={m} value={String(m)}>:{String(m).padStart(2, "0")}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+              </div>
+            )}
+
+            {/* Weekly: day of week + hour + minute */}
+            {preset === "weekly" && (
+              <div className="space-y-3">
+                <div className="space-y-1.5">
+                  <Label>Day of week</Label>
+                  <div className="flex gap-1">
+                    {DOW_LABELS.map((label, i) => (
+                      <button
+                        key={i}
+                        type="button"
+                        onClick={() => setDow(String(i))}
+                        className={`h-8 w-10 rounded-md text-xs font-medium transition-colors ${
+                          dow === String(i)
+                            ? "bg-emerald-600 text-white"
+                            : "bg-secondary text-secondary-foreground hover:bg-secondary/80"
+                        }`}
+                      >
+                        {label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+                <div className="flex items-end gap-3">
+                  <div className="space-y-1.5">
+                    <Label>Hour (UTC)</Label>
+                    <Select value={hour} onValueChange={(v) => { if (v) setHour(v); }}>
+                      <SelectTrigger className="w-24">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {Array.from({ length: 24 }, (_, i) => (
+                          <SelectItem key={i} value={String(i)}>{String(i).padStart(2, "0")}</SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label>Minute</Label>
+                    <Select value={minute} onValueChange={(v) => { if (v) setMinute(v); }}>
+                      <SelectTrigger className="w-24">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {[0, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55].map((m) => (
+                          <SelectItem key={m} value={String(m)}>:{String(m).padStart(2, "0")}</SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* Monthly: day of month + hour + minute */}
+            {preset === "monthly" && (
+              <div className="flex items-end gap-3 flex-wrap">
+                <div className="space-y-1.5">
+                  <Label>Day of month</Label>
+                  <Select value={dom} onValueChange={(v) => { if (v) setDom(v); }}>
+                    <SelectTrigger className="w-24">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {Array.from({ length: 31 }, (_, i) => (
+                        <SelectItem key={i + 1} value={String(i + 1)}>{i + 1}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div className="space-y-1.5">
+                  <Label>Hour (UTC)</Label>
+                  <Select value={hour} onValueChange={(v) => { if (v) setHour(v); }}>
+                    <SelectTrigger className="w-24">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {Array.from({ length: 24 }, (_, i) => (
+                        <SelectItem key={i} value={String(i)}>{String(i).padStart(2, "0")}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div className="space-y-1.5">
+                  <Label>Minute</Label>
+                  <Select value={minute} onValueChange={(v) => { if (v) setMinute(v); }}>
+                    <SelectTrigger className="w-24">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {[0, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55].map((m) => (
+                        <SelectItem key={m} value={String(m)}>:{String(m).padStart(2, "0")}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+              </div>
+            )}
+
+            {/* Custom cron */}
+            {preset === "custom" && (
+              <div className="space-y-1.5">
+                <Label>Cron expression (5-field)</Label>
+                <Input
+                  value={customCron}
+                  onChange={(e) => setCustomCron(e.target.value)}
+                  placeholder="0 7 * * *"
+                  className="font-mono"
+                />
+              </div>
+            )}
+
+            {/* Human-readable preview */}
+            {cronExpr.trim() && (
+              <div className="rounded-md bg-muted/50 px-3 py-2">
+                <p className="text-sm text-foreground font-medium">
                   {describeCron(cronExpr.trim())}
                 </p>
-              )}
-            </div>
+                <p className="text-xs text-muted-foreground font-mono mt-0.5">
+                  {cronExpr.trim()}
+                </p>
+              </div>
+            )}
 
             <div className="space-y-1.5">
               <Label>Action</Label>
@@ -962,6 +1511,10 @@ function AppSchedule({
   );
 }
 
+// ---------------------------------------------------------------------------
+// Webhook settings panel
+// ---------------------------------------------------------------------------
+
 function WebhookSection({
   app,
   onUpdate,
@@ -1036,10 +1589,10 @@ function WebhookSection({
   const firstAction = Object.keys(app.manifest.actions)[0] ?? "run";
 
   return (
-    <div className="space-y-6 max-w-2xl">
-      <div className="mb-5">
+    <div className="space-y-6">
+      <div className="mb-3">
         <h2
-          className="text-xl font-semibold tracking-tight"
+          className="text-lg font-semibold tracking-tight"
           style={{ color: "#161512" }}
         >
           Webhooks
@@ -1181,90 +1734,9 @@ function WebhookSection({
   );
 }
 
-function HistoryList({ runs, app }: { runs: RunRecord[]; app: AppSummary }) {
-  const [expanded, setExpanded] = useState<string | null>(null);
-
-  const sorted = useMemo(() => {
-    return [...runs].sort(
-      (a, b) =>
-        new Date(b.started_at).getTime() - new Date(a.started_at).getTime(),
-    );
-  }, [runs]);
-
-  if (sorted.length === 0) {
-    return (
-      <div className="rounded-lg border border-dashed border-border bg-card/50 p-8 text-center">
-        <p className="text-sm text-muted-foreground">
-          No runs yet. Pick an action tab and run it to see history here.
-        </p>
-      </div>
-    );
-  }
-
-  return (
-    <div className="rounded-lg border border-border bg-card overflow-hidden">
-      {sorted.map((run) => {
-        const isOpen = expanded === run.id;
-        const actionSpec = app.manifest.actions[run.action];
-        const isFeedbackRun = !!run.parent_run_id;
-        return (
-          <div
-            key={run.id}
-            className="border-b border-border last:border-b-0"
-          >
-            <button
-              type="button"
-              onClick={() => setExpanded(isOpen ? null : run.id)}
-              className={`w-full text-left flex items-center gap-3 py-2 text-sm transition-colors hover:bg-muted/50 ${isFeedbackRun ? "pl-8 pr-3" : "px-3"}`}
-              aria-expanded={isOpen}
-            >
-              {isOpen ? (
-                <ChevronDown className="size-3.5 text-muted-foreground" />
-              ) : (
-                <ChevronRight className="size-3.5 text-muted-foreground" />
-              )}
-              <StatusDot
-                status={
-                  run.status === "pending" || run.status === "running"
-                    ? "running"
-                    : run.status === "success"
-                      ? "success"
-                      : run.status === "timeout"
-                        ? "timeout"
-                        : "error"
-                }
-                size="sm"
-              />
-              {isFeedbackRun && (
-                <Badge variant="secondary" className="text-[10px] gap-1">
-                  <RefreshCw className="size-2.5" />
-                  Refined
-                </Badge>
-              )}
-              <span className="font-mono text-xs">
-                {actionSpec?.label ?? run.action}
-              </span>
-              <span className="text-xs text-muted-foreground flex-1">
-                {new Date(run.started_at).toLocaleString()}
-              </span>
-              {run.duration_ms != null && (
-                <span className="text-xs text-muted-foreground tabular-nums">
-                  {(run.duration_ms / 1000).toFixed(2)}s
-                </span>
-              )}
-              <span className="text-xs text-muted-foreground uppercase tracking-wide">
-                {run.status}
-              </span>
-            </button>
-            {isOpen && (
-              <RunDetail run={run} app={app} />
-            )}
-          </div>
-        );
-      })}
-    </div>
-  );
-}
+// ---------------------------------------------------------------------------
+// Run detail (expanded history row)
+// ---------------------------------------------------------------------------
 
 function RunDetail({ run, app }: { run: RunRecord; app: AppSummary }) {
   const actionSpec = app.manifest.actions[run.action];
@@ -1348,6 +1820,10 @@ function RunDetail({ run, app }: { run: RunRecord; app: AppSummary }) {
     </div>
   );
 }
+
+// ---------------------------------------------------------------------------
+// Labels editor
+// ---------------------------------------------------------------------------
 
 function LabelsEditor({
   app,
@@ -1456,6 +1932,10 @@ function LabelsEditor({
   );
 }
 
+// ---------------------------------------------------------------------------
+// Folder selector
+// ---------------------------------------------------------------------------
+
 function FolderSelector({
   app,
   onUpdate,
@@ -1502,9 +1982,9 @@ function FolderSelector({
 
 
 function formatInputValue(value: unknown): string {
-  if (value === null || value === undefined) return "—";
+  if (value === null || value === undefined) return "\u2014";
   if (typeof value === "string") {
-    return value.length > 200 ? `${value.slice(0, 200)}…` : value;
+    return value.length > 200 ? `${value.slice(0, 200)}\u2026` : value;
   }
   if (typeof value === "number" || typeof value === "boolean") {
     return String(value);
@@ -1515,7 +1995,7 @@ function formatInputValue(value: unknown): string {
   }
   try {
     const json = JSON.stringify(value);
-    return json.length > 200 ? `${json.slice(0, 200)}…` : json;
+    return json.length > 200 ? `${json.slice(0, 200)}\u2026` : json;
   } catch {
     return String(value);
   }
@@ -1576,10 +2056,10 @@ function AppVersions({
   }
 
   return (
-    <div className="space-y-6 max-w-2xl">
-      <div className="mb-5">
+    <div className="space-y-6">
+      <div className="mb-3">
         <h2
-          className="text-xl font-semibold tracking-tight"
+          className="text-lg font-semibold tracking-tight"
           style={{ color: "#161512" }}
         >
           Versions
