@@ -74,11 +74,11 @@ export function FeedbackInbox() {
           {entries.map((e) => (
             <Card key={e.id} className="overflow-hidden">
               <CardContent className="p-4">
-                <div className="flex items-start justify-between gap-4">
+                <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
                   <div className="flex items-start gap-3 flex-1 min-w-0">
-                    <div className="mt-0.5 text-muted-foreground">{CATEGORY_ICONS[e.category]}</div>
+                    <div className="mt-0.5 text-muted-foreground shrink-0">{CATEGORY_ICONS[e.category]}</div>
                     <div className="flex-1 min-w-0">
-                      <div className="flex items-center gap-2 mb-1">
+                      <div className="flex items-center gap-2 mb-1 flex-wrap">
                         <Badge variant={e.status === "new" ? "default" : "outline"}>
                           {e.status}
                         </Badge>
@@ -89,10 +89,10 @@ export function FeedbackInbox() {
                       </div>
                       <p className={`text-sm ${expanded === e.id ? "" : "line-clamp-2"}`}>{e.message}</p>
                       {expanded === e.id && (
-                        <div className="mt-3 space-y-1 text-xs text-muted-foreground">
+                        <div className="mt-3 space-y-1 text-xs text-muted-foreground break-all">
                           {e.email && (
                             <div className="flex items-center gap-1.5">
-                              <Mail className="size-3" />
+                              <Mail className="size-3 shrink-0" />
                               <span>{e.email}</span>
                             </div>
                           )}
@@ -109,7 +109,7 @@ export function FeedbackInbox() {
                       </button>
                     </div>
                   </div>
-                  <div className="flex items-center gap-1 shrink-0">
+                  <div className="flex items-center gap-1 shrink-0 self-end sm:self-start">
                     {e.status !== "read" && e.status !== "resolved" && (
                       <Button variant="ghost" size="sm" onClick={() => updateStatus(e.id, "read")}>
                         Mark read

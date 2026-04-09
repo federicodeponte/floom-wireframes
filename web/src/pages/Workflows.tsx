@@ -330,7 +330,7 @@ function WorkflowDetail({
           <CardTitle className="text-sm">Workflow definition</CardTitle>
         </CardHeader>
         <CardContent className="space-y-3">
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div className="space-y-1.5">
               <Label>Name</Label>
               <Input value={nameText} onChange={(e) => setNameText(e.target.value)} />

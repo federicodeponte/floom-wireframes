@@ -157,7 +157,7 @@ export function Dashboard() {
 
   return (
     <div>
-      <div className="flex items-baseline justify-between mb-4">
+      <div className="flex flex-col sm:flex-row sm:items-baseline sm:justify-between gap-2 sm:gap-4 mb-4">
         <div className="flex items-center gap-2">
           <h1 className="text-2xl font-semibold tracking-tight">Apps</h1>
           <button
@@ -177,9 +177,9 @@ export function Dashboard() {
             onClick={() => setShowImport(true)}
           >
             <Github className="size-3.5 mr-1.5" />
-            Import from GitHub
+            <span className="hidden sm:inline">Import from </span>GitHub
           </Button>
-          <p className="text-sm text-muted-foreground">
+          <p className="text-sm text-muted-foreground shrink-0">
             {query.trim() || activeLabel
               ? `${filteredApps.length} of ${apps.length}`
               : `${apps.length} deployed`}
@@ -517,10 +517,10 @@ function EmptyState({ onImportFromGithub }: { onImportFromGithub?: () => void })
           Import from GitHub
         </Button>
         <a
-          href="#/hub"
+          href="#/marketplace"
           className="text-sm text-muted-foreground hover:text-foreground underline underline-offset-2"
         >
-          Browse the Hub
+          Browse the Marketplace
         </a>
       </div>
       <div className="text-left rounded-xl border border-border bg-card p-4">

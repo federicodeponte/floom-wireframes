@@ -18,7 +18,7 @@ import { AppDetail } from "./pages/AppDetail";
 import { Secrets } from "./pages/Secrets";
 import { Documents } from "./pages/Documents";
 import { Connections } from "./pages/Connections";
-import { Hub } from "./pages/Hub";
+import { Marketplace } from "./pages/Marketplace";
 import { Workflows } from "./pages/Workflows";
 import { Login } from "./pages/Login";
 import { PublicRun } from "./pages/PublicRun";
@@ -36,6 +36,7 @@ import { Button } from "./components/ui/button";
 //   #/              -> Dashboard
 //   #/apps/:id      -> AppDetail
 //   #/secrets       -> Secrets
+//   #/marketplace   -> Marketplace (Hub)
 //   #/p/:slug       -> PublicRun (no auth required)
 type RouteName =
   | "dashboard"
@@ -44,7 +45,7 @@ type RouteName =
   | "documents"
   | "connections"
   | "workspaces"
-  | "hub"
+  | "marketplace"
   | "workflows"
   | "public"
   | "feedback"
@@ -54,6 +55,7 @@ type RouteName =
 // Common aliases/typos that should resolve to real routes instead of silently
 // landing on the dashboard. Anything not in the alias table or exact match
 // falls through to the 404 view so the user gets feedback.
+// `hub` is kept as an alias for backwards-compatibility with older links.
 const ROUTE_ALIASES: Record<string, string> = {
   knowledge: "documents",
   docs: "documents",
@@ -61,6 +63,7 @@ const ROUTE_ALIASES: Record<string, string> = {
   workflow: "workflows",
   apps: "dashboard",
   home: "dashboard",
+  hub: "marketplace",
 };
 
 function parseHash(hash: string): { name: RouteName; id?: string; slug?: string } {
@@ -77,7 +80,7 @@ function parseHash(hash: string): { name: RouteName; id?: string; slug?: string 
   if (resolved === "documents") return { name: "documents" };
   if (resolved === "connections") return { name: "connections" };
   if (resolved === "workspaces") return { name: "workspaces" };
-  if (resolved === "hub") return { name: "hub" };
+  if (resolved === "marketplace") return { name: "marketplace" };
   if (resolved === "workflows") return { name: "workflows" };
   if (resolved === "feedback") return { name: "feedback" };
   if (resolved === "branding") return { name: "branding" };
@@ -177,12 +180,12 @@ export function App() {
       style={{ backgroundColor: "#fafaf7" }}
     >
       <header className="border-b border-border" style={{ backgroundColor: "#ffffff" }}>
-        <div className="max-w-6xl mx-auto px-6 py-4 flex items-center justify-between">
-          {/* --- Left: logo + 2 primary nav items (Apps, Hub) --- */}
-          <div className="flex items-center gap-6">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 py-4 flex items-center justify-between gap-2">
+          {/* --- Left: logo + 2 primary nav items (Apps, Marketplace) --- */}
+          <div className="flex items-center gap-3 sm:gap-6 min-w-0">
             <a
               href="#/"
-              className="font-semibold text-lg tracking-tight hover:opacity-70 transition-opacity flex items-center gap-2"
+              className="font-semibold text-base sm:text-lg tracking-tight hover:opacity-70 transition-opacity flex items-center gap-2 shrink-0"
             >
               <svg
                 className="h-5 w-5"
@@ -196,10 +199,10 @@ export function App() {
                 />
               </svg>
               <span>
-                Floom<span className="text-muted-foreground"> Docker</span>
+                Floom<span className="text-muted-foreground hidden sm:inline"> Docker</span>
               </span>
             </a>
-            <nav className="flex items-center gap-5 text-sm">
+            <nav className="flex items-center gap-3 sm:gap-5 text-sm min-w-0">
               <a
                 href="#/"
                 className={
@@ -211,37 +214,37 @@ export function App() {
                 Apps
               </a>
               <a
-                href="#/hub"
+                href="#/marketplace"
                 className={
-                  route.name === "hub"
+                  route.name === "marketplace"
                     ? "font-medium"
                     : "text-muted-foreground hover:text-foreground"
                 }
               >
-                Hub
+                Marketplace
               </a>
             </nav>
           </div>
 
           {/* --- Right: workspace switcher, workspace gear, account avatar --- */}
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1 sm:gap-2 shrink-0">
             {workspaces.length > 1 && activeWorkspace && (
-              <WorkspaceSwitcher
+              <div className="hidden sm:block"><WorkspaceSwitcher
                 workspaces={workspaces}
                 active={activeWorkspace}
                 onSwitch={handleSwitchWorkspace}
                 onCreated={loadWorkspaces}
-              />
+              /></div>
             )}
             <WorkspaceSettingsMenu currentRoute={route.name} />
             <AccountMenu onLogout={handleLogout} currentRoute={route.name} />
           </div>
         </div>
       </header>
-      <main className="max-w-6xl mx-auto px-6 py-8">
+      <main className="max-w-6xl mx-auto px-4 sm:px-6 py-6 sm:py-8">
         {route.name === "dashboard" && <Dashboard key={wsKey} />}
         {route.name === "app" && route.id && <AppDetail appId={route.id} />}
-        {route.name === "hub" && <Hub key={wsKey} />}
+        {route.name === "marketplace" && <Marketplace key={wsKey} />}
         {route.name === "workflows" && <Workflows key={wsKey} />}
         {route.name === "secrets" && <Secrets key={wsKey} />}
         {route.name === "documents" && <Documents key={wsKey} />}
@@ -320,10 +323,10 @@ function WorkspaceSwitcher({
         render={
           <button
             type="button"
-            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border border-border text-sm font-medium hover:bg-muted transition-colors"
+            className="inline-flex items-center gap-1.5 px-2 sm:px-2.5 py-1 rounded-md border border-border text-sm font-medium hover:bg-muted transition-colors"
           >
             {active.icon && <span>{active.icon}</span>}
-            <span className="max-w-[120px] truncate">{active.name}</span>
+            <span className="max-w-[80px] sm:max-w-[120px] truncate">{active.name}</span>
             <ChevronDown className="size-3.5 text-muted-foreground" />
           </button>
         }

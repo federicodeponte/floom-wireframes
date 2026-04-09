@@ -57,9 +57,10 @@ export function AppDetail({ appId }: { appId: string }) {
   const [runEnvironment, setRunEnvironment] = useState<"production" | "staging">("production");
   const [promoting, setPromoting] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
-  const [settingsTab, setSettingsTab] = useState<"secrets" | "webhooks" | "schedule" | "versions">("secrets");
+  const [settingsTab, setSettingsTab] = useState<"secrets" | "webhooks" | "versions">("secrets");
   const [apiModalOpen, setApiModalOpen] = useState(false);
   const [mcpModalOpen, setMcpModalOpen] = useState(false);
+  const [scheduleOpen, setScheduleOpen] = useState(false);
 
   const loadApp = useCallback(() => {
     api
@@ -213,90 +214,102 @@ export function AppDetail({ appId }: { appId: string }) {
   const isRunning = currentRun?.status === "pending" || currentRun?.status === "running";
 
   return (
-    <div className="space-y-6">
-      {/* --- Header: back link + one row with title/meta on left, primary CTAs + overflow on right --- */}
+    <div className="space-y-5 sm:space-y-6">
+      {/* --- Header: 3 lines max (back link, title+description, meta) then action pills + Run/Schedule --- */}
       <div>
-        <a
-          href="#/"
-          className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground mb-3"
-        >
-          <ArrowLeft className="size-3" />
-          Back
-        </a>
-        <div className="flex items-start justify-between gap-4">
-          <div className="min-w-0 flex-1">
-            {/* Inline title row: name + status dot + version as small muted text. No separate badge row. */}
-            <h1 className="text-2xl font-semibold tracking-tight flex items-center gap-2 flex-wrap">
-              <span>{app.name}</span>
-              <StatusDot
-                status={
-                  app.status === "active"
-                    ? "success"
-                    : app.status === "failed"
-                      ? "error"
-                      : "running"
-                }
-                size="sm"
-              />
-              <span className="text-sm font-normal text-muted-foreground">
-                v{app.current_version ?? 1}
-              </span>
+        {/* Line 1: Back link (and overflow menu on the right, no visible Promote) */}
+        <div className="flex items-center justify-between gap-2">
+          <a
+            href="#/"
+            className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground"
+          >
+            <ArrowLeft className="size-3" />
+            Back
+          </a>
+          <AppOverflowMenu
+            app={app}
+            onUpdate={loadApp}
+            onOpenSettings={() => setSettingsOpen(true)}
+            onOpenApi={() => setApiModalOpen(true)}
+            onOpenMcp={() => setMcpModalOpen(true)}
+            onPromote={app.staging_version ? handlePromote : undefined}
+            promoting={promoting}
+            onDelete={handleDelete}
+          />
+        </div>
+
+        {/* Line 2: title + status dot + version (inline) then separator + description (inline on sm+) */}
+        <div className="mt-2 flex flex-col sm:flex-row sm:items-baseline sm:gap-3 min-w-0">
+          <h1 className="text-xl sm:text-[20px] font-semibold tracking-tight flex items-center gap-2 shrink-0 min-w-0">
+            <span className="truncate">{app.name}</span>
+            <StatusDot
+              status={
+                app.status === "active"
+                  ? "success"
+                  : app.status === "failed"
+                    ? "error"
+                    : "running"
+              }
+              size="sm"
+            />
+            <span className="text-sm font-normal text-muted-foreground tabular-nums">
+              v{app.current_version ?? 1}
               {app.staging_version && (
-                <span className="text-xs font-normal text-amber-600">
-                  staging v{app.staging_version}
+                <span className="text-amber-600">
+                  {" \u2192 "}staging v{app.staging_version}
                 </span>
               )}
-            </h1>
-            <p className="text-sm text-muted-foreground mt-1">{app.description}</p>
-            {/* Collapsed metadata line: folder + labels as a single muted summary.
-                Click expands to edit mode. Hidden by default to reduce clutter. */}
-            <AppMetaSummary app={app} onUpdate={loadApp} />
-          </div>
-          <div className="flex items-center gap-2 shrink-0">
-            {app.staging_version && (
-              <Button
-                size="sm"
-                className={EMERALD_BUTTON_CLASS}
-                onClick={handlePromote}
-                disabled={promoting}
-              >
-                <Rocket className="size-3.5" />
-                {promoting ? "Promoting..." : `Promote v${app.staging_version}`}
-              </Button>
-            )}
-            {/* One overflow menu replaces: Share, Settings, API, MCP, Edit labels, Move to folder, Delete. */}
-            <AppOverflowMenu
-              app={app}
-              onUpdate={loadApp}
-              onOpenSettings={() => setSettingsOpen(true)}
-              onOpenApi={() => setApiModalOpen(true)}
-              onOpenMcp={() => setMcpModalOpen(true)}
-              onDelete={handleDelete}
-            />
-          </div>
+            </span>
+          </h1>
+          {app.description && (
+            <p className="text-sm text-muted-foreground truncate mt-0.5 sm:mt-0 min-w-0">
+              {app.description}
+            </p>
+          )}
         </div>
+
+        {/* Line 3: muted meta line (labels + folder). Click to edit inline. */}
+        <AppMetaSummary app={app} onUpdate={loadApp} />
       </div>
 
-      {/* --- Action bar: action pills ONLY. API/MCP moved into overflow menu. --- */}
+      {/* --- Action bar: action pills on the left, Run/Schedule on the right --- */}
       {actionNames.length > 0 && (
-        <div className="flex items-center gap-2 flex-wrap">
-          {actionNames.map((name) => {
-            const isActive = name === currentAction;
-            return (
-              <button
-                key={name}
-                type="button"
-                onClick={() => setSelectedAction(name)}
-                className={`inline-flex items-center gap-1.5 h-9 px-4 rounded-full text-sm font-medium transition-colors ${
-                  isActive
-                    ? "bg-emerald-600 text-white shadow-sm"
-                    : "bg-secondary text-secondary-foreground hover:bg-secondary/80"
-                }`}
-              >
-                {app.manifest.actions[name].label}
-              </button>
-            );
-          })}
+        <div className="flex items-center gap-2 flex-wrap justify-between">
+          <div className="flex items-center gap-2 flex-wrap">
+            {actionNames.map((name) => {
+              const isActive = name === currentAction;
+              return (
+                <button
+                  key={name}
+                  type="button"
+                  onClick={() => setSelectedAction(name)}
+                  className={`inline-flex items-center gap-1.5 h-9 px-4 rounded-full text-sm font-medium transition-colors ${
+                    isActive
+                      ? "bg-emerald-600 text-white shadow-sm"
+                      : "bg-secondary text-secondary-foreground hover:bg-secondary/80"
+                  }`}
+                >
+                  {app.manifest.actions[name].label}
+                </button>
+              );
+            })}
+          </div>
+          {/* Schedule is a primary action, not buried in Settings.
+              Emerald for enabled, outline for not. */}
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={() => setScheduleOpen(true)}
+            className={`h-9 ${app.schedule_enabled === 1 ? "border-emerald-600/40 text-emerald-700 hover:text-emerald-800" : ""}`}
+            title={
+              app.schedule
+                ? `Schedule: ${app.schedule}${app.schedule_enabled === 1 ? "" : " (paused)"}`
+                : "Schedule this app to run automatically"
+            }
+          >
+            <Clock className="size-3.5" />
+            <span className="hidden sm:inline">Schedule</span>
+          </Button>
         </div>
       )}
 
@@ -371,14 +384,14 @@ export function AppDetail({ appId }: { appId: string }) {
         </>
       )}
 
-      {/* --- Settings dialog --- */}
+      {/* --- Settings dialog (3 tabs: Secrets, Webhooks, Versions) --- */}
       <Dialog open={settingsOpen} onOpenChange={setSettingsOpen}>
         <DialogContent className="sm:max-w-3xl max-h-[85vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>Settings</DialogTitle>
           </DialogHeader>
-          <div className="flex gap-1 border-b border-border pb-2 mb-4">
-            {(["secrets", "webhooks", "schedule", "versions"] as const).map((tab) => (
+          <div className="flex gap-1 border-b border-border pb-2 mb-4 flex-wrap">
+            {(["secrets", "webhooks", "versions"] as const).map((tab) => (
               <button
                 key={tab}
                 type="button"
@@ -391,13 +404,9 @@ export function AppDetail({ appId }: { appId: string }) {
               >
                 {tab === "secrets" && <KeyRound className="size-3.5" />}
                 {tab === "webhooks" && <Webhook className="size-3.5" />}
-                {tab === "schedule" && <Clock className="size-3.5" />}
                 {tab === "versions" && <GitBranch className="size-3.5" />}
                 {tab.charAt(0).toUpperCase() + tab.slice(1)}
                 {tab === "webhooks" && app.webhook_enabled === 1 && (
-                  <span className="size-1.5 rounded-full bg-emerald-500 inline-block" />
-                )}
-                {tab === "schedule" && app.schedule_enabled === 1 && (
                   <span className="size-1.5 rounded-full bg-emerald-500 inline-block" />
                 )}
               </button>
@@ -409,12 +418,19 @@ export function AppDetail({ appId }: { appId: string }) {
           {settingsTab === "webhooks" && (
             <WebhookSection app={app} onUpdate={loadApp} />
           )}
-          {settingsTab === "schedule" && (
-            <AppSchedule app={app} onUpdate={loadApp} />
-          )}
           {settingsTab === "versions" && (
             <AppVersions appId={appId} currentVersion={app.current_version ?? 1} stagingVersion={app.staging_version ?? null} onRollback={loadApp} />
           )}
+        </DialogContent>
+      </Dialog>
+
+      {/* --- Schedule dialog (surfaced from Settings as a primary action) --- */}
+      <Dialog open={scheduleOpen} onOpenChange={setScheduleOpen}>
+        <DialogContent className="sm:max-w-2xl max-h-[85vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>Schedule this app</DialogTitle>
+          </DialogHeader>
+          <AppSchedule app={app} onUpdate={loadApp} />
         </DialogContent>
       </Dialog>
 
@@ -1842,6 +1858,8 @@ function AppOverflowMenu({
   onOpenSettings,
   onOpenApi,
   onOpenMcp,
+  onPromote,
+  promoting,
   onDelete,
 }: {
   app: AppSummary;
@@ -1849,6 +1867,8 @@ function AppOverflowMenu({
   onOpenSettings: () => void;
   onOpenApi: () => void;
   onOpenMcp: () => void;
+  onPromote?: () => void;
+  promoting?: boolean;
   onDelete: () => void;
 }) {
   const [shareOpen, setShareOpen] = useState(false);
@@ -1984,6 +2004,16 @@ function AppOverflowMenu({
                   </button>
                 }
               />
+              {onPromote && (
+                <PopoverClose
+                  render={
+                    <button type="button" className={itemClass} onClick={onPromote} disabled={promoting}>
+                      <Rocket className="size-3.5 text-muted-foreground" />
+                      <span>{promoting ? "Promoting..." : `Promote staging to production`}</span>
+                    </button>
+                  }
+                />
+              )}
               <div className="my-1 h-px bg-border" />
               <PopoverClose
                 render={

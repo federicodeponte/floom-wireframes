@@ -23,7 +23,7 @@ const CATEGORY_LABELS: Record<string, string> = {
   other: "Other",
 };
 
-export function Hub() {
+export function Marketplace() {
   const [entries, setEntries] = useState<HubEntry[] | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [query, setQuery] = useState("");
@@ -96,7 +96,7 @@ export function Hub() {
   if (err) {
     return (
       <div className="rounded-lg border border-destructive/30 bg-destructive/5 p-4 text-sm text-destructive">
-        Failed to load hub: {err}
+        Failed to load marketplace: {err}
       </div>
     );
   }
@@ -107,12 +107,12 @@ export function Hub() {
 
   return (
     <div>
-      <div className="flex items-baseline justify-between mb-2">
+      <div className="flex items-baseline justify-between mb-2 gap-3">
         <h1 className="text-2xl font-semibold tracking-tight flex items-center gap-2">
           <Sparkles className="size-5 text-muted-foreground" />
-          Hub
+          Marketplace
         </h1>
-        <p className="text-sm text-muted-foreground">
+        <p className="text-sm text-muted-foreground shrink-0">
           {query.trim() || activeCategory
             ? `${filtered.length} of ${entries.length}`
             : `${entries.length} apps`}
@@ -128,8 +128,8 @@ export function Hub() {
           type="search"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          placeholder="Search hub apps..."
-          aria-label="Search hub"
+          placeholder="Search marketplace..."
+          aria-label="Search marketplace"
           className="pl-9"
         />
       </div>
@@ -177,8 +177,8 @@ export function Hub() {
         <div className="rounded-lg border border-dashed border-border bg-card/50 p-8 text-center">
           <p className="text-sm text-muted-foreground">
             {entries.length === 0
-              ? "No apps in the hub yet."
-              : `No hub apps match${activeCategory ? ` category "${activeCategory}"` : ""}${
+              ? "No apps in the marketplace yet."
+              : `No apps match${activeCategory ? ` category "${activeCategory}"` : ""}${
                   query ? ` "${query}"` : ""
                 }.`}
           </p>
