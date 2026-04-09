@@ -1,6 +1,7 @@
 import { Hono } from 'hono';
 import { db } from '../db.js';
 import { newHubEntryId } from '../lib/ids.js';
+import { ensureHubEntryDemo } from '../services/hub-demo.js';
 import type { HubEntryRecord } from '../types.js';
 
 export const hubRouter = new Hono();
@@ -19,9 +20,28 @@ function rowToEntry(row: HubEntryRecord): Record<string, unknown> {
     featured: row.featured === 1,
     deploy_count: row.deploy_count,
     created_at: row.created_at,
-    // Optional live demo link. Coerce nulls to '' so the client can treat empty as "no try button".
+    // Optional live demo link. Coerce nulls to '' so the client can treat empty as "no run button".
     try_url: row.try_url ?? '',
+    demo_app_id: row.demo_app_id ?? null,
   };
+}
+
+/**
+ * Fire-and-forget wrapper around ensureHubEntryDemo so the HTTP caller
+ * doesn't block on a 30-60s docker build. Errors are already logged by the
+ * service; we just swallow them here so an unhandled rejection can't crash
+ * the server.
+ */
+function triggerDemoInBackground(entryId: string): void {
+  setImmediate(() => {
+    const row = db
+      .prepare('SELECT * FROM hub_entries WHERE id = ?')
+      .get(entryId) as HubEntryRecord | undefined;
+    if (!row) return;
+    ensureHubEntryDemo(row).catch((err) => {
+      console.error(`[hub] background demo import failed for ${entryId}:`, err);
+    });
+  });
 }
 
 // GET /api/hub -- list hub entries. Featured first, then newest. Optional
@@ -135,7 +155,48 @@ hubRouter.post('/', async (c) => {
   const row = db
     .prepare('SELECT * FROM hub_entries WHERE id = ?')
     .get(id) as HubEntryRecord;
+
+  // Kick off auto-deploy into the shared hub-demos workspace. Runs in the
+  // background so the create response returns immediately; the client polls
+  // GET /api/hub to pick up the populated try_url once the build finishes.
+  triggerDemoInBackground(id);
+
   return c.json(rowToEntry(row), 201);
+});
+
+// POST /api/hub/:id/refresh-demo -- force a fresh auto-deploy for an entry.
+// Useful when the upstream repo has changed or the last attempt failed.
+// Clears demo_app_id + try_url first so ensureHubEntryDemo re-imports from
+// scratch rather than reusing the stale app.
+hubRouter.post('/:id/refresh-demo', async (c) => {
+  const id = c.req.param('id');
+  const row = db
+    .prepare('SELECT * FROM hub_entries WHERE id = ?')
+    .get(id) as HubEntryRecord | undefined;
+  if (!row) return c.json({ error: 'Hub entry not found' }, 404);
+
+  // Reset so ensureHubEntryDemo treats this as a fresh import. We deliberately
+  // do NOT delete the old app row here; if the re-import fails, the previous
+  // demo_app_id is already cleared and the hub entry simply falls back to
+  // "Deploy to my instance" until a future refresh succeeds.
+  db.prepare('UPDATE hub_entries SET demo_app_id = NULL, try_url = \'\' WHERE id = ?').run(id);
+
+  const fresh = db
+    .prepare('SELECT * FROM hub_entries WHERE id = ?')
+    .get(id) as HubEntryRecord;
+
+  const result = await ensureHubEntryDemo(fresh, { force: true });
+  if (!result) {
+    return c.json(
+      { ok: false, error: 'Demo import failed, see server logs' },
+      502,
+    );
+  }
+
+  const updated = db
+    .prepare('SELECT * FROM hub_entries WHERE id = ?')
+    .get(id) as HubEntryRecord;
+  return c.json(rowToEntry(updated));
 });
 
 // PATCH /api/hub/:id -- update an entry

@@ -17,6 +17,7 @@ import { workspacesRouter } from './routes/workspaces.js';
 import { documentsRouter } from './routes/documents.js';
 import { initScheduler } from './services/scheduler.js';
 import { startTokenRefresher } from './services/token-refresher.js';
+import { backfillHubDemos } from './services/hub-demo.js';
 import { oauthRouter } from './routes/oauth.js';
 import { feedbackRouter } from './routes/feedback.js';
 import { brandingRouter } from './routes/branding.js';
@@ -185,4 +186,14 @@ serve({ fetch: app.fetch, port, hostname: host }, (info) => {
   console.log(`[floom] listening on http://${info.address}:${info.port}`);
   initScheduler();
   startTokenRefresher();
+
+  // Kick off hub demo backfill in the background. Each entry takes ~30-60s
+  // to build, so doing this synchronously would block the server from
+  // accepting requests for several minutes on first boot. Errors inside
+  // backfillHubDemos are already logged per-entry.
+  setImmediate(() => {
+    backfillHubDemos().catch((err) => {
+      console.error('[floom] hub demo backfill crashed:', err);
+    });
+  });
 });

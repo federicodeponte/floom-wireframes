@@ -129,9 +129,15 @@ export interface HubEntryRecord {
   featured: number; // 0 or 1
   deploy_count: number;
   created_at: string;
-  // Optional live-demo URL. When set, the hub card shows a "Try now" button
-  // that opens this URL in a new tab. Empty/null = hidden. Admin-set via PATCH /api/hub/:id.
+  // Optional live-demo URL. When set, the hub card shows a "Run" button
+  // that opens this URL. Populated automatically by the hub-demo service
+  // after a successful auto-deploy into the shared hub-demos workspace.
+  // Empty/null = no demo available; the card falls back to "Deploy to my instance".
   try_url: string | null;
+  // Points to the app auto-deployed in the shared hub-demos workspace.
+  // NULL = no demo yet (never attempted, or the last attempt failed and
+  // the entry is waiting to be retried).
+  demo_app_id: string | null;
 }
 
 export interface AppVersionRecord {

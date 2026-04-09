@@ -67,9 +67,12 @@ export type HubEntry = {
   featured: boolean;
   deploy_count: number;
   created_at: string;
-  // Empty string when unset; when non-empty, the hub card renders a "Try now"
-  // button that opens this URL in a new tab.
+  // Empty string when unset; when non-empty, the hub card renders a "Run"
+  // button that opens this URL. Populated automatically by the server after
+  // the entry is auto-deployed into the shared hub-demos workspace.
   try_url: string;
+  // Points to the app in the shared hub-demos workspace. Null = no demo yet.
+  demo_app_id: string | null;
 };
 
 export type FolderSummary = {

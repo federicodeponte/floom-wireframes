@@ -1,5 +1,13 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Search, Sparkles, ExternalLink, Download, Loader2, ArrowRight } from "lucide-react";
+import {
+  Search,
+  Sparkles,
+  ExternalLink,
+  Download,
+  Loader2,
+  Play,
+  CheckCircle2,
+} from "lucide-react";
 import { api } from "@/lib/api";
 import type { HubEntry } from "@/lib/types";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -111,8 +119,7 @@ export function Hub() {
         </p>
       </div>
       <p className="text-sm text-muted-foreground mb-6">
-        Run any GitHub repo in one click. Pick an app below, or paste your own repo on the
-        dashboard.
+        Click Run to use a live demo instantly, or deploy a copy to your own workspace.
       </p>
 
       <div className="mb-4 relative max-w-md">
@@ -209,14 +216,25 @@ function HubCard({
             {entry.icon || entry.name.charAt(0).toUpperCase()}
           </span>
           <span className="truncate">{entry.name}</span>
-          {entry.featured && (
-            <span
-              className="ml-auto text-[10px] font-medium uppercase tracking-wider text-muted-foreground shrink-0"
-              title="Featured"
-            >
-              Featured
-            </span>
-          )}
+          <div className="ml-auto flex items-center gap-1.5 shrink-0">
+            {entry.try_url && (
+              <span
+                className="inline-flex items-center gap-1 text-[10px] font-medium uppercase tracking-wider text-emerald-700 dark:text-emerald-400"
+                title="Demo app is live — click Run to try it without deploying"
+              >
+                <CheckCircle2 className="size-3" />
+                Demo ready
+              </span>
+            )}
+            {entry.featured && (
+              <span
+                className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground"
+                title="Featured"
+              >
+                Featured
+              </span>
+            )}
+          </div>
         </CardTitle>
         <CardDescription className="line-clamp-2">{entry.description}</CardDescription>
       </CardHeader>
@@ -235,17 +253,20 @@ function HubCard({
         <div className="flex items-center gap-2 mt-auto pt-2">
           {entry.try_url ? (
             <>
-              {/* Primary emerald CTA: opens a live demo in a new tab.
-                  Deploy becomes the secondary action when a try link exists. */}
+              {/* Primary emerald CTA: opens the shared public run page.
+                  No login required — the app is already deployed and
+                  published in the shared hub-demos workspace. Secondary
+                  action is "Deploy to my instance" to fork it. */}
               <a
                 href={entry.try_url}
                 target="_blank"
                 rel="noreferrer"
                 className="inline-flex items-center justify-center gap-1.5 h-8 px-3 rounded-md bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-medium flex-1 transition-colors"
                 onClick={(e) => e.stopPropagation()}
+                title="Run this app (no deploy needed)"
               >
-                Try now
-                <ArrowRight className="size-3.5" />
+                <Play className="size-3.5" />
+                Run
               </a>
               <Button
                 size="sm"
@@ -268,6 +289,7 @@ function HubCard({
               className="h-8 flex-1"
               onClick={onDeploy}
               disabled={deploying}
+              title="Demo not available yet — deploy to your own instance instead"
             >
               {deploying ? (
                 <>
@@ -277,7 +299,7 @@ function HubCard({
               ) : (
                 <>
                   <Download className="size-3.5 mr-1.5" />
-                  Deploy
+                  Deploy to my instance
                 </>
               )}
             </Button>

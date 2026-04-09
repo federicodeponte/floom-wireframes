@@ -243,6 +243,10 @@ try {
 
 // ---------- workspaces table + migration ----------
 export const DEFAULT_WORKSPACE_ID = 'ws_default';
+// Shared workspace that owns auto-deployed hub demo apps. Hub entries that
+// successfully import point their demo_app_id at an app in this workspace,
+// and the public try_url sends visitors to that app's published run page.
+export const HUB_DEMO_WORKSPACE_ID = 'ws_hub_demos';
 
 db.exec(`
   CREATE TABLE IF NOT EXISTS workspaces (
@@ -261,6 +265,16 @@ db.exec(`
     db.prepare(
       'INSERT INTO workspaces (id, name, slug) VALUES (?, ?, ?)',
     ).run(DEFAULT_WORKSPACE_ID, 'Default', 'default');
+  }
+}
+
+// Ensure shared hub-demos workspace exists.
+{
+  const existing = db.prepare('SELECT id FROM workspaces WHERE id = ?').get(HUB_DEMO_WORKSPACE_ID) as { id: string } | undefined;
+  if (!existing) {
+    db.prepare(
+      'INSERT INTO workspaces (id, name, slug) VALUES (?, ?, ?)',
+    ).run(HUB_DEMO_WORKSPACE_ID, 'Hub Demos', 'hub-demos');
   }
 }
 
@@ -404,6 +418,15 @@ db.exec(`
 // Added after initial schema; wrapped in try/catch so re-runs don't fail.
 try {
   db.exec("ALTER TABLE hub_entries ADD COLUMN try_url TEXT DEFAULT ''");
+} catch {
+  // column already exists
+}
+
+// demo_app_id points to the app auto-deployed into the shared ws_hub_demos
+// workspace on behalf of this hub entry. NULL = no demo yet (either never
+// attempted, or the last attempt failed). The hub-demo service owns this.
+try {
+  db.exec('ALTER TABLE hub_entries ADD COLUMN demo_app_id TEXT');
 } catch {
   // column already exists
 }

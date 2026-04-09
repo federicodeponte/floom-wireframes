@@ -1,7 +1,6 @@
 import { Hono } from 'hono';
 import {
   mkdirSync,
-  mkdtempSync,
   writeFileSync,
   rmSync,
   existsSync,
@@ -20,6 +19,10 @@ import { buildAppImage, removeAppImage, removeAppImages } from '../services/dock
 import { dispatchRun, getRun } from '../services/runner.js';
 import { refreshJob, removeJob } from '../services/scheduler.js';
 import { resolveWorkspaceId } from '../lib/workspace.js';
+import {
+  GithubImportError,
+  importFromGithub as importFromGithubService,
+} from '../services/github-import.js';
 import type { AppRecord, AppVersionRecord, Environment, NormalizedManifest, RunRecord } from '../types.js';
 
 export const appsRouter = new Hono();
@@ -238,6 +241,9 @@ appsRouter.post('/', async (c) => {
 // the repo for monorepos). Body:
 //   { repo: "user/name", branch?: "main", path?: "subdir" }
 // Registered BEFORE `POST /:id` so the static path matches first.
+//
+// The heavy lifting lives in services/github-import.ts so the hub-demo
+// auto-deploy service can reuse the same logic without duplication.
 appsRouter.post('/import/github', async (c) => {
   const workspaceId = resolveWorkspaceId(c.req.header('cookie'));
 
@@ -250,226 +256,29 @@ appsRouter.post('/import/github', async (c) => {
   if (typeof body.repo !== 'string' || !body.repo.trim()) {
     return c.json({ error: 'Body must include "repo" (e.g. "user/name")' }, 400);
   }
-
-  // Accept "user/name", "github.com/user/name", or "https://github.com/user/name[.git]".
-  const normalized = body.repo
-    .trim()
-    .replace(/^https?:\/\//, '')
-    .replace(/^github\.com\//, '')
-    .replace(/\.git$/, '')
-    .replace(/\/$/, '');
-  const match = normalized.match(/^([A-Za-z0-9._-]+)\/([A-Za-z0-9._-]+)$/);
-  if (!match) {
-    return c.json(
-      {
-        error:
-          'Invalid repo format. Expected "user/name", "github.com/user/name", or a full GitHub URL.',
-      },
-      400,
-    );
+  if (body.branch !== undefined && body.branch !== null && typeof body.branch !== 'string') {
+    return c.json({ error: '"branch" must be a string' }, 400);
   }
-  const owner = match[1];
-  const name = match[2];
-  const branch =
-    typeof body.branch === 'string' && body.branch.trim() ? body.branch.trim() : 'main';
-
-  // Optional subdirectory inside the repo (for monorepos like floom-examples).
-  // Must be a relative path: no leading slash, no "..", no "\".
-  let subPath = '';
-  if (body.path !== undefined && body.path !== null && body.path !== '') {
-    if (typeof body.path !== 'string') {
-      return c.json({ error: '"path" must be a string' }, 400);
-    }
-    const p = body.path.trim().replace(/^\/+/, '').replace(/\/+$/, '');
-    if (!p) {
-      // empty after trimming: treat as root
-      subPath = '';
-    } else if (p.includes('\\') || p.split('/').some((seg) => seg === '..' || seg === '')) {
-      return c.json(
-        { error: '"path" must be a relative subdirectory (no "..", no leading/trailing slash)' },
-        400,
-      );
-    } else if (!/^[A-Za-z0-9._\-/]+$/.test(p)) {
-      return c.json(
-        { error: '"path" may only contain letters, digits, dashes, underscores, dots, and slashes' },
-        400,
-      );
-    } else {
-      subPath = p;
-    }
+  if (body.path !== undefined && body.path !== null && typeof body.path !== 'string') {
+    return c.json({ error: '"path" must be a string' }, 400);
   }
-
-  const manifestUrl = subPath
-    ? `https://raw.githubusercontent.com/${owner}/${name}/${branch}/${subPath}/floom.json`
-    : `https://raw.githubusercontent.com/${owner}/${name}/${branch}/floom.json`;
-  const zipUrl = `https://github.com/${owner}/${name}/archive/refs/heads/${branch}.zip`;
-  const sourceUrl = subPath
-    ? `https://github.com/${owner}/${name}/tree/${branch}/${subPath}`
-    : `https://github.com/${owner}/${name}`;
-
-  // 10 minute ceiling for the whole import (fetch + download + docker build).
-  const controller = new AbortController();
-  const overallTimeout = setTimeout(() => controller.abort(), 10 * 60 * 1000);
 
   try {
-    // 1. Fetch floom.json
-    let manifestRes: Response;
-    try {
-      manifestRes = await fetch(manifestUrl, { signal: controller.signal });
-    } catch (err) {
-      return c.json(
-        { error: `Failed to fetch manifest: ${(err as Error).message}` },
-        502,
-      );
-    }
-    if (manifestRes.status === 404) {
-      return c.json(
-        {
-          error: `No floom.json at repo root for ${owner}/${name}@${branch}. Add a floom.json manifest to the repo root to make it importable.`,
-        },
-        400,
-      );
-    }
-    if (manifestRes.status === 401 || manifestRes.status === 403) {
-      return c.json(
-        {
-          error: `Repo ${owner}/${name} is private or requires authentication. GitHub auth for private repos is not yet supported.`,
-        },
-        401,
-      );
-    }
-    if (!manifestRes.ok) {
-      return c.json(
-        { error: `Failed to fetch manifest (HTTP ${manifestRes.status})` },
-        502,
-      );
-    }
-
-    let manifestRaw: unknown;
-    try {
-      manifestRaw = await manifestRes.json();
-    } catch {
-      return c.json({ error: 'floom.json is not valid JSON' }, 400);
-    }
-
-    let manifest: NormalizedManifest;
-    try {
-      manifest = normalizeManifest(manifestRaw);
-    } catch (err) {
-      const e = err as ManifestError;
-      return c.json({ error: `Invalid manifest: ${e.message}`, field: e.field }, 400);
-    }
-
-    // 2. Download the repo zip
-    let zipRes: Response;
-    try {
-      zipRes = await fetch(zipUrl, { signal: controller.signal, redirect: 'follow' });
-    } catch (err) {
-      return c.json(
-        { error: `Failed to download repo archive: ${(err as Error).message}` },
-        502,
-      );
-    }
-    if (zipRes.status === 404) {
-      return c.json(
-        { error: `Repo archive not found for ${owner}/${name}@${branch}` },
-        400,
-      );
-    }
-    if (!zipRes.ok) {
-      return c.json(
-        { error: `Failed to download repo archive (HTTP ${zipRes.status})` },
-        502,
-      );
-    }
-    const zipBuf = Buffer.from(await zipRes.arrayBuffer());
-
-    // 3. Extract into a fresh app code dir
-    const id = newAppId();
-    const version = 1;
-    const codeDir = join(APPS_DIR, id, `v${version}`);
-    mkdirSync(codeDir, { recursive: true });
-
-    try {
-      // adm-zip 0.5.16 has zip slip protection built in.
-      const zip = new AdmZip(zipBuf);
-      if (!subPath) {
-        // Simple case: whole-repo import. Extract straight into codeDir and
-        // flatten the single `<repo>-<branch>/` wrapper that GitHub adds.
-        zip.extractAllTo(codeDir, true);
-        flattenSingleFolder(codeDir);
-        ensureAppModule(codeDir);
-      } else {
-        // Monorepo case: extract to a sibling staging dir on the SAME
-        // filesystem as codeDir (so renameSync works — /tmp and /data are
-        // on different devices in some deployments), then move only the
-        // subPath contents into codeDir. Keeps the build context minimal
-        // and matches what a user would get from a single-app repo.
-        const stagingDir = mkdtempSync(join(APPS_DIR, id, 'staging-'));
-        try {
-          zip.extractAllTo(stagingDir, true);
-          flattenSingleFolder(stagingDir);
-          const sourceDir = join(stagingDir, ...subPath.split('/'));
-          if (!existsSync(sourceDir) || !statSync(sourceDir).isDirectory()) {
-            throw new Error(
-              `Path "${subPath}" not found in repo ${owner}/${name}@${branch}`,
-            );
-          }
-          for (const entry of readdirSync(sourceDir)) {
-            renameSync(join(sourceDir, entry), join(codeDir, entry));
-          }
-        } finally {
-          rmSync(stagingDir, { recursive: true, force: true });
-        }
-        ensureAppModule(codeDir);
-      }
-    } catch (err) {
-      rmSync(join(APPS_DIR, id), { recursive: true, force: true });
-      return c.json(
-        { error: `Failed to extract repo archive: ${(err as Error).message}` },
-        400,
-      );
-    }
-
-    // 4. Insert the app row, then build the image (same flow as POST /api/apps).
-    db.prepare(
-      `INSERT INTO apps (id, name, description, manifest, status, code_path, current_version, workspace_id, source_url)
-       VALUES (?, ?, ?, ?, 'deploying', ?, ?, ?, ?)`,
-    ).run(
-      id,
-      manifest.name,
-      manifest.description,
-      JSON.stringify(manifest),
-      codeDir,
-      version,
+    const row = await importFromGithubService({
+      repo: body.repo,
+      branch: typeof body.branch === 'string' ? body.branch : undefined,
+      path: typeof body.path === 'string' ? body.path : undefined,
       workspaceId,
-      sourceUrl,
-    );
-
-    try {
-      const { tag } = await buildAppImage(id, codeDir, manifest, version);
-      db.prepare(
-        `UPDATE apps SET docker_image = ?, status = 'active', updated_at = datetime('now') WHERE id = ?`,
-      ).run(tag, id);
-
-      db.prepare(
-        `INSERT INTO app_versions (id, app_id, version, code_path, docker_image) VALUES (?, ?, ?, ?, ?)`,
-      ).run(newVersionId(), id, version, codeDir, tag);
-    } catch (err) {
-      const e = err as Error;
-      db.prepare(
-        `UPDATE apps SET status = 'failed', updated_at = datetime('now') WHERE id = ?`,
-      ).run(id);
-      return c.json(
-        { error: 'Docker build failed', detail: e.message, app_id: id },
-        400,
-      );
-    }
-
-    const row = db.prepare('SELECT * FROM apps WHERE id = ?').get(id) as AppRecord;
+    });
     return c.json(rowToApp(row), 201);
-  } finally {
-    clearTimeout(overallTimeout);
+  } catch (err) {
+    if (err instanceof GithubImportError) {
+      const payload: Record<string, unknown> = { error: err.message };
+      if (err.detail) payload.detail = err.detail;
+      if (err.appId) payload.app_id = err.appId;
+      return c.json(payload, err.status as 400 | 401 | 502);
+    }
+    throw err;
   }
 });
 
