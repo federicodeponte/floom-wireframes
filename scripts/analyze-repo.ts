@@ -110,10 +110,10 @@ function cloneRepo(owner: string, repo: string): string | null {
 // Find entry point
 // ---------------------------------------------------------------------------
 
-const PRIORITY_FILES = ['main.py', 'app.py', 'run.py', 'cli.py', 'script.py'];
+const PRIORITY_FILES = ['main.py', 'app.py', 'run.py', 'cli.py', 'script.py', '__main__.py'];
 
 function findEntryPoint(repoDir: string): { file: string; functions: string[]; hasTypeHints: boolean } | null {
-  // Check priority files first
+  // Check priority files at root first
   for (const f of PRIORITY_FILES) {
     const fullPath = join(repoDir, f);
     if (existsSync(fullPath)) {
@@ -130,7 +130,7 @@ function findEntryPoint(repoDir: string): { file: string; functions: string[]; h
     .sort();
 
   for (const f of pyFiles) {
-    if (PRIORITY_FILES.includes(f)) continue; // already checked
+    if (PRIORITY_FILES.includes(f)) continue;
     const fullPath = join(repoDir, f);
     const result = parsePythonFile(fullPath);
     if (result && result.functions.length > 0) {
@@ -138,18 +138,44 @@ function findEntryPoint(repoDir: string): { file: string; functions: string[]; h
     }
   }
 
-  // Check src/ directory
-  const srcDir = join(repoDir, 'src');
-  if (existsSync(srcDir)) {
-    try {
-      const srcFiles = readdirSync(srcDir).filter((f) => f.endsWith('.py'));
-      for (const f of srcFiles) {
-        const result = parsePythonFile(join(srcDir, f));
-        if (result && result.functions.length > 0) {
-          return { file: `src/${f}`, ...result };
+  // Check first-level subdirectories (src/, package dirs with __init__.py)
+  const searchDirs = ['src'];
+  try {
+    const entries = readdirSync(repoDir, { withFileTypes: true });
+    for (const e of entries) {
+      if (e.isDirectory() && !e.name.startsWith('.') && !['node_modules', 'tests', 'test', 'docs', 'examples', '.git', '__pycache__', 'venv', '.venv'].includes(e.name)) {
+        const initPath = join(repoDir, e.name, '__init__.py');
+        const mainPath = join(repoDir, e.name, '__main__.py');
+        if (existsSync(initPath) || existsSync(mainPath)) {
+          searchDirs.push(e.name);
         }
       }
-    } catch { /* not a dir */ }
+    }
+  } catch { /* skip */ }
+
+  for (const dir of searchDirs) {
+    const dirPath = join(repoDir, dir);
+    if (!existsSync(dirPath)) continue;
+    try {
+      // Check __main__.py first in subdirs
+      for (const pf of ['__main__.py', 'main.py', 'app.py', 'cli.py']) {
+        const pfPath = join(dirPath, pf);
+        if (existsSync(pfPath)) {
+          const result = parsePythonFile(pfPath);
+          if (result && result.functions.length > 0) {
+            return { file: `${dir}/${pf}`, ...result };
+          }
+        }
+      }
+      // Then scan all .py files in the subdir
+      const subFiles = readdirSync(dirPath).filter((f) => f.endsWith('.py') && !f.startsWith('test_'));
+      for (const f of subFiles) {
+        const result = parsePythonFile(join(dirPath, f));
+        if (result && result.functions.length > 0) {
+          return { file: `${dir}/${f}`, ...result };
+        }
+      }
+    } catch { /* not a dir or no access */ }
   }
 
   return null;
@@ -262,15 +288,28 @@ function getReadmeExcerpt(repoDir: string): string {
             !trimmed.startsWith('#') &&
             !trimmed.startsWith('![') &&
             !trimmed.startsWith('[![') &&
+            !trimmed.startsWith('<img') &&
+            !trimmed.startsWith('<p') &&
+            !trimmed.startsWith('<div') &&
             !trimmed.startsWith('---') &&
             !trimmed.startsWith('===') &&
+            !trimmed.startsWith('|') &&
+            !/^<[a-z]/.test(trimmed) &&
             trimmed.length > 20
           ) {
             current += (current ? ' ' : '') + trimmed;
           }
         }
         if (current) paragraphs.push(current);
-        const excerpt = paragraphs[0] || '';
+        // Strip leftover markdown formatting
+        let excerpt = paragraphs[0] || '';
+        excerpt = excerpt
+          .replace(/\*\*([^*]+)\*\*/g, '$1')  // bold
+          .replace(/\*([^*]+)\*/g, '$1')       // italic
+          .replace(/`([^`]+)`/g, '$1')         // inline code
+          .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')  // links
+          .replace(/<[^>]+>/g, '')              // HTML tags
+          .trim();
         return excerpt.slice(0, 300);
       } catch { /* skip */ }
     }

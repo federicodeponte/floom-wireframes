@@ -175,7 +175,16 @@ async function registerEntry(
   }
 
   const name = titleCase(entry.repo);
-  const description = (entry.readme_excerpt || entry.description || `${name} - Python tool from GitHub`).slice(0, 500);
+  let rawDesc = entry.readme_excerpt || entry.description || `${name} - Python tool from GitHub`;
+  // Strip markdown/HTML
+  rawDesc = rawDesc
+    .replace(/\*\*([^*]+)\*\*/g, '$1')
+    .replace(/\*([^*]+)\*/g, '$1')
+    .replace(/`([^`]+)`/g, '$1')
+    .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
+    .replace(/<[^>]+>/g, '')
+    .trim();
+  const description = rawDesc.slice(0, 500);
   const category = categorize(entry);
 
   const body = {
