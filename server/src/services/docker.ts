@@ -49,6 +49,25 @@ function entrypointPath(runtime: 'python' | 'node' = 'python'): string {
 }
 
 /**
+ * Returns the path to the bundled floom SDK compat shim for the given runtime.
+ * Only python has a shim today; node returns null.
+ */
+function shimPath(runtime: 'python' | 'node'): string | null {
+  if (runtime !== 'python') return null;
+  const filename = 'floom_shim.py';
+  const here = dirname(fileURLToPath(import.meta.url));
+  const candidates = [
+    join(here, '..', 'lib', filename),
+    join(here, '..', '..', 'src', 'lib', filename),
+  ];
+  for (const c of candidates) {
+    if (existsSync(c)) return c;
+  }
+  // Shim is optional; if missing, apps that don't use it still work.
+  return null;
+}
+
+/**
  * Build a Python Dockerfile string.
  */
 function buildPythonDockerfile(manifest: NormalizedManifest): string {
@@ -121,6 +140,14 @@ export async function buildAppImage(
     writeFileSync(join(codeDir, 'Dockerfile'), buildNodeDockerfile());
   } else {
     copyFileSync(entrypointPath('python'), join(codeDir, '_entrypoint.py'));
+    // Inject the floom SDK compat shim so old cloud apps
+    // (from floom import app, context) run unchanged. If the user already
+    // ships a floom.py in their zip, leave it alone.
+    const shim = shimPath('python');
+    const userFloom = join(codeDir, 'floom.py');
+    if (shim && !existsSync(userFloom)) {
+      copyFileSync(shim, userFloom);
+    }
     writeFileSync(join(codeDir, 'Dockerfile'), buildPythonDockerfile(manifest));
   }
 

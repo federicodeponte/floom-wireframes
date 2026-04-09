@@ -140,10 +140,28 @@ def main() -> int:
         })
         return 1
 
+    # If the user app imported the floom SDK shim, merge any artifacts it
+    # collected via save_artifact / save_dataframe into the result dict. The
+    # action's explicit return takes priority over collected artifacts.
+    try:
+        import floom  # type: ignore
+
+        collected = floom._get_collected_outputs()  # type: ignore[attr-defined]
+    except Exception:  # noqa: BLE001
+        collected = {}
+
     # Success. Wrap non-dict results in {"result": value} so the server always
     # gets a dict shape back.
     if not isinstance(result, dict):
-        result = {"result": result}
+        if result is None and collected:
+            result = {}
+        else:
+            result = {"result": result}
+
+    if collected:
+        for k, v in collected.items():
+            if k not in result:
+                result[k] = v
 
     try:
         emit({"ok": True, "outputs": result})

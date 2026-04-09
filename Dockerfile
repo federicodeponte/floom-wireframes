@@ -41,6 +41,9 @@ COPY --from=web-build /web/dist ./web/dist
 COPY server/src/lib/entrypoint.py ./server/dist/lib/entrypoint.py
 COPY server/src/lib/entrypoint.mjs ./server/dist/lib/entrypoint.mjs
 
+# Floom SDK compatibility shim for python apps (from floom import app, context)
+COPY server/src/lib/floom_shim.py ./server/dist/lib/floom_shim.py
+
 ENV NODE_ENV=production
 ENV DATA_DIR=/data
 ENV PORT=3000
