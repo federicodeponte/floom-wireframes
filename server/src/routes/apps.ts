@@ -27,6 +27,8 @@ function rowToApp(row: AppRecord): Record<string, unknown> {
     manifest: JSON.parse(row.manifest) as NormalizedManifest,
     status: row.status,
     docker_image: row.docker_image,
+    published_slug: row.published_slug,
+    public_access: row.public_access,
     created_at: row.created_at,
     updated_at: row.updated_at,
   };
@@ -371,4 +373,47 @@ appsRouter.get('/:id/runs/:runId', (c) => {
   const row = getRun(runId);
   if (!row) return c.json({ error: 'Run not found' }, 404);
   return c.json(rowToRun(row));
+});
+
+// POST /api/apps/:id/publish -- generate slug, set public_access=1
+appsRouter.post('/:id/publish', (c) => {
+  const id = c.req.param('id');
+  const row = db.prepare('SELECT * FROM apps WHERE id = ?').get(id) as AppRecord | undefined;
+  if (!row) return c.json({ error: 'App not found' }, 404);
+
+  let slug = row.published_slug;
+  if (!slug) {
+    // Generate kebab-case slug from app name + 6 random chars
+    const base = row.name
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-+|-+$/g, '')
+      .slice(0, 30);
+    const rand = Array.from({ length: 6 }, () =>
+      '23456789abcdefghjkmnpqrstuvwxyz'[Math.floor(Math.random() * 30)],
+    ).join('');
+    slug = `${base}-${rand}`;
+    db.prepare(
+      `UPDATE apps SET published_slug = ?, public_access = 1, updated_at = datetime('now') WHERE id = ?`,
+    ).run(slug, id);
+  } else {
+    db.prepare(
+      `UPDATE apps SET public_access = 1, updated_at = datetime('now') WHERE id = ?`,
+    ).run(id);
+  }
+
+  return c.json({ slug, url: `/p/${slug}` });
+});
+
+// POST /api/apps/:id/unpublish -- set public_access=0, keep slug reserved
+appsRouter.post('/:id/unpublish', (c) => {
+  const id = c.req.param('id');
+  const row = db.prepare('SELECT * FROM apps WHERE id = ?').get(id) as AppRecord | undefined;
+  if (!row) return c.json({ error: 'App not found' }, 404);
+
+  db.prepare(
+    `UPDATE apps SET public_access = 0, updated_at = datetime('now') WHERE id = ?`,
+  ).run(id);
+
+  return c.json({ ok: true });
 });

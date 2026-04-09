@@ -32,6 +32,8 @@ export type AppSummary = {
   manifest: NormalizedManifest;
   status: "active" | "deploying" | "failed";
   docker_image: string | null;
+  published_slug: string | null;
+  public_access: number;
   created_at: string;
   updated_at: string;
   run_count?: number;

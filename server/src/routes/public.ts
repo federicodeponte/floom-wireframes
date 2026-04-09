@@ -1,0 +1,145 @@
+import { Hono } from 'hono';
+import { db } from '../db.js';
+import { newRunId } from '../lib/ids.js';
+import { ManifestError, validateInputs } from '../services/manifest.js';
+import { dispatchRun, getRun } from '../services/runner.js';
+import type { AppRecord, NormalizedManifest, RunRecord } from '../types.js';
+
+export const publicRouter = new Hono();
+
+function rowToRun(row: RunRecord): Record<string, unknown> {
+  return {
+    id: row.id,
+    app_id: row.app_id,
+    action: row.action,
+    inputs: row.inputs ? JSON.parse(row.inputs) : null,
+    outputs: row.outputs ? JSON.parse(row.outputs) : null,
+    logs: row.logs,
+    status: row.status,
+    error: row.error,
+    error_type: row.error_type,
+    duration_ms: row.duration_ms,
+    started_at: row.started_at,
+    finished_at: row.finished_at,
+  };
+}
+
+// GET /api/public/:slug -- returns sanitized app details (no code, no secrets)
+publicRouter.get('/:slug', (c) => {
+  const slug = c.req.param('slug');
+  const row = db
+    .prepare('SELECT * FROM apps WHERE published_slug = ? AND public_access = 1')
+    .get(slug) as AppRecord | undefined;
+  if (!row) return c.json({ error: 'App not found' }, 404);
+
+  const manifest = JSON.parse(row.manifest) as NormalizedManifest;
+
+  return c.json({
+    id: row.id,
+    name: row.name,
+    description: row.description,
+    manifest: {
+      name: manifest.name,
+      description: manifest.description,
+      actions: manifest.actions,
+      manifest_version: manifest.manifest_version,
+    },
+    status: row.status,
+    published_slug: row.published_slug,
+  });
+});
+
+// POST /api/public/:slug/run -- run an action on a published app (no auth)
+publicRouter.post('/:slug/run', async (c) => {
+  const slug = c.req.param('slug');
+  const row = db
+    .prepare('SELECT * FROM apps WHERE published_slug = ? AND public_access = 1')
+    .get(slug) as AppRecord | undefined;
+  if (!row) return c.json({ error: 'App not found' }, 404);
+  if (row.status !== 'active') {
+    return c.json({ error: `App is ${row.status}, cannot run` }, 400);
+  }
+
+  // Rate limit: max 10 runs per hour per app via public route
+  const recentCount = db
+    .prepare(
+      "SELECT COUNT(*) as cnt FROM runs WHERE app_id = ? AND triggered_by = 'published' AND started_at > datetime('now', '-1 hour')",
+    )
+    .get(row.id) as { cnt: number };
+  if (recentCount.cnt >= 10) {
+    return c.json({ error: 'Rate limit: max 10 public runs per hour' }, 429);
+  }
+
+  const manifest = JSON.parse(row.manifest) as NormalizedManifest;
+
+  const body = (await c.req.json().catch(() => ({}))) as {
+    action?: string;
+    inputs?: Record<string, unknown>;
+  };
+
+  const actionNames = Object.keys(manifest.actions);
+  let actionName = body.action;
+  if (!actionName) {
+    if (manifest.actions.run) actionName = 'run';
+    else if (actionNames.length === 1) actionName = actionNames[0];
+    else
+      return c.json(
+        {
+          error: `Missing "action". Available: ${actionNames.join(', ')}`,
+          error_type: 'invalid_action',
+        },
+        400,
+      );
+  }
+
+  const action = manifest.actions[actionName];
+  if (!action) {
+    return c.json(
+      {
+        error: `Action "${actionName}" not found. Available: ${actionNames.join(', ')}`,
+        error_type: 'invalid_action',
+      },
+      400,
+    );
+  }
+
+  let inputs: Record<string, unknown>;
+  try {
+    inputs = validateInputs(action, body.inputs ?? {});
+  } catch (err) {
+    const e = err as ManifestError;
+    return c.json({ error: e.message, field: e.field }, 400);
+  }
+
+  const runId = newRunId();
+  db.prepare(
+    `INSERT INTO runs (id, app_id, action, inputs, status, triggered_by) VALUES (?, ?, ?, ?, 'pending', 'published')`,
+  ).run(runId, row.id, actionName, JSON.stringify(inputs));
+
+  dispatchRun(row, manifest, runId, actionName, inputs);
+
+  const runRow = db.prepare('SELECT * FROM runs WHERE id = ?').get(runId) as RunRecord;
+  return c.json(rowToRun(runRow), 202);
+});
+
+// GET /api/public/:slug/runs/:runId -- poll run status (public runs only)
+publicRouter.get('/:slug/runs/:runId', (c) => {
+  const slug = c.req.param('slug');
+  const runId = c.req.param('runId');
+
+  // Verify the app is still public
+  const app = db
+    .prepare('SELECT id FROM apps WHERE published_slug = ? AND public_access = 1')
+    .get(slug) as { id: string } | undefined;
+  if (!app) return c.json({ error: 'App not found' }, 404);
+
+  const row = getRun(runId);
+  if (!row) return c.json({ error: 'Run not found' }, 404);
+
+  // Only expose runs triggered via the public route
+  if (row.triggered_by !== 'published' || row.app_id !== app.id) {
+    return c.json({ error: 'Run not found' }, 404);
+  }
+
+  return c.json(rowToRun(row));
+});

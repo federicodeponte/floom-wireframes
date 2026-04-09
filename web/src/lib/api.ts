@@ -117,4 +117,67 @@ export const api = {
       `/secrets/${encodeURIComponent(name)}${appId ? `?app_id=${encodeURIComponent(appId)}` : ""}`,
       { method: "DELETE" },
     ),
+
+  // public sharing
+  publishApp: (id: string) =>
+    req<{ slug: string; url: string }>(
+      `/apps/${encodeURIComponent(id)}/publish`,
+      { method: "POST" },
+    ),
+  unpublishApp: (id: string) =>
+    req<{ ok: true }>(`/apps/${encodeURIComponent(id)}/unpublish`, {
+      method: "POST",
+    }),
+};
+
+// Public API methods (no credentials needed)
+async function publicReq<T>(path: string, init?: RequestInit): Promise<T> {
+  const res = await fetch(`${BASE}${path}`, {
+    headers: {
+      "Content-Type": "application/json",
+      ...(init?.headers || {}),
+    },
+    ...init,
+  });
+  const text = await res.text();
+  let data: unknown;
+  try {
+    data = text ? JSON.parse(text) : null;
+  } catch {
+    data = text;
+  }
+  if (!res.ok) {
+    const msg =
+      (data as { error?: string })?.error || `HTTP ${res.status} on ${path}`;
+    const err = new Error(msg) as Error & { status?: number };
+    err.status = res.status;
+    throw err;
+  }
+  return data as T;
+}
+
+export const publicApi = {
+  getApp: (slug: string) =>
+    publicReq<{
+      id: string;
+      name: string;
+      description: string;
+      manifest: { name: string; description: string; actions: Record<string, import("./types").ActionSpec>; manifest_version: string };
+      status: string;
+      published_slug: string;
+    }>(`/public/${encodeURIComponent(slug)}`),
+
+  runApp: (
+    slug: string,
+    body: { action?: string; inputs: Record<string, unknown> },
+  ) =>
+    publicReq<import("./types").RunRecord>(
+      `/public/${encodeURIComponent(slug)}/run`,
+      { method: "POST", body: JSON.stringify(body) },
+    ),
+
+  getRun: (slug: string, runId: string) =>
+    publicReq<import("./types").RunRecord>(
+      `/public/${encodeURIComponent(slug)}/runs/${encodeURIComponent(runId)}`,
+    ),
 };

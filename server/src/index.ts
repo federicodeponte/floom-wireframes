@@ -9,6 +9,7 @@ import { mcpRouter } from './routes/mcp.js';
 import { appsRouter } from './routes/apps.js';
 import { secretsRouter } from './routes/secrets.js';
 import { authRouter } from './routes/auth.js';
+import { publicRouter } from './routes/public.js';
 import {
   getCookieSecret,
   getPassword,
@@ -56,6 +57,7 @@ app.onError((err, c) => {
 // Public routes first. Auth and health are always reachable.
 app.route('/api/health', healthRouter);
 app.route('/api/auth', authRouter);
+app.route('/api/public', publicRouter);
 app.route('/mcp', mcpRouter);
 
 // Gate every other /api/* route behind a valid session cookie. Non-API routes
@@ -63,7 +65,7 @@ app.route('/mcp', mcpRouter);
 // renders the login page when it returns 401.
 app.use('/api/*', async (c, next) => {
   const path = new URL(c.req.url).pathname;
-  if (path === '/api/health' || path.startsWith('/api/auth/')) {
+  if (path === '/api/health' || path.startsWith('/api/auth/') || path.startsWith('/api/public/')) {
     return next();
   }
   const session = readSessionCookie(c.req.header('cookie'));

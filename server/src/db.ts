@@ -97,3 +97,25 @@ if (secretsCols.length === 0) {
     'CREATE UNIQUE INDEX IF NOT EXISTS idx_secrets_unique ON secrets(name, COALESCE(app_id, \'__global__\'))',
   );
 }
+
+// ---------- public sharing migration ----------
+try {
+  db.exec('ALTER TABLE apps ADD COLUMN published_slug TEXT');
+} catch {
+  // column already exists
+}
+try {
+  db.exec('ALTER TABLE apps ADD COLUMN public_access INTEGER DEFAULT 0');
+} catch {
+  // column already exists
+}
+db.exec(
+  'CREATE UNIQUE INDEX IF NOT EXISTS idx_apps_published_slug ON apps(published_slug) WHERE published_slug IS NOT NULL',
+);
+
+// ---------- runs triggered_by migration ----------
+try {
+  db.exec("ALTER TABLE runs ADD COLUMN triggered_by TEXT DEFAULT 'manual'");
+} catch {
+  // column already exists
+}

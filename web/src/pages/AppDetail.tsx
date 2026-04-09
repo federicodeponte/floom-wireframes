@@ -10,7 +10,9 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { StatusDot } from "@/components/ui/StatusDot";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
-import { ArrowLeft, Trash2, ChevronDown, ChevronRight, History, KeyRound } from "lucide-react";
+import { Popover, PopoverTrigger, PopoverContent } from "@/components/ui/popover";
+import { Switch } from "@/components/ui/switch";
+import { ArrowLeft, Trash2, ChevronDown, ChevronRight, History, KeyRound, Share2, Copy, Check, Link } from "lucide-react";
 
 const HISTORY_TAB = "__history__";
 const SECRETS_TAB = "__secrets__";
@@ -190,10 +192,13 @@ export function AppDetail({ appId }: { appId: string }) {
             </div>
           )}
         </div>
-        <Button variant="ghost" size="sm" onClick={handleDelete}>
-          <Trash2 className="size-3.5" />
-          Delete
-        </Button>
+        <div className="flex items-center gap-2">
+          <SharePopover app={app} onUpdate={loadApp} />
+          <Button variant="ghost" size="sm" onClick={handleDelete}>
+            <Trash2 className="size-3.5" />
+            Delete
+          </Button>
+        </div>
       </div>
 
       {activeTab && actionNames.length > 0 && (
@@ -297,6 +302,101 @@ export function AppDetail({ appId }: { appId: string }) {
         </Tabs>
       )}
     </div>
+  );
+}
+
+function SharePopover({
+  app,
+  onUpdate,
+}: {
+  app: AppSummary;
+  onUpdate: () => void;
+}) {
+  const [toggling, setToggling] = useState(false);
+  const [copied, setCopied] = useState(false);
+  const isPublic = app.public_access === 1;
+  const publicUrl = app.published_slug
+    ? `${window.location.origin}/#/p/${app.published_slug}`
+    : null;
+
+  async function handleToggle() {
+    setToggling(true);
+    try {
+      if (isPublic) {
+        await api.unpublishApp(app.id);
+      } else {
+        await api.publishApp(app.id);
+      }
+      onUpdate();
+    } catch {
+      // non-fatal
+    } finally {
+      setToggling(false);
+    }
+  }
+
+  function handleCopy() {
+    if (!publicUrl) return;
+    navigator.clipboard.writeText(publicUrl).then(() => {
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1500);
+    });
+  }
+
+  return (
+    <Popover>
+      <PopoverTrigger
+        render={
+          <Button variant="outline" size="sm">
+            <Share2 className="size-3.5" />
+            Share
+          </Button>
+        }
+      />
+      <PopoverContent align="end" className="w-80" showCloseButton={false}>
+        <div className="space-y-3">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <Link className="size-3.5 text-muted-foreground" />
+              <span className="text-sm font-medium">Public access</span>
+            </div>
+            <Switch
+              checked={isPublic}
+              onCheckedChange={handleToggle}
+              disabled={toggling}
+              size="sm"
+            />
+          </div>
+          <p className="text-xs text-muted-foreground">
+            {isPublic
+              ? "Anyone with the link can run this app."
+              : "Only you can access this app."}
+          </p>
+          {isPublic && publicUrl && (
+            <div className="flex items-center gap-2">
+              <Input
+                value={publicUrl}
+                readOnly
+                className="text-xs h-8 font-mono"
+                onClick={(e) => (e.target as HTMLInputElement).select()}
+              />
+              <Button
+                variant="outline"
+                size="sm"
+                className="shrink-0 h-8 px-2"
+                onClick={handleCopy}
+              >
+                {copied ? (
+                  <Check className="size-3.5" />
+                ) : (
+                  <Copy className="size-3.5" />
+                )}
+              </Button>
+            </div>
+          )}
+        </div>
+      </PopoverContent>
+    </Popover>
   );
 }
 

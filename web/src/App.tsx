@@ -3,6 +3,7 @@ import { Dashboard } from "./pages/Dashboard";
 import { AppDetail } from "./pages/AppDetail";
 import { Secrets } from "./pages/Secrets";
 import { Login } from "./pages/Login";
+import { PublicRun } from "./pages/PublicRun";
 import { api } from "./lib/api";
 
 // Dead-simple hash-based routing. No react-router dependency for v0.
@@ -10,10 +11,13 @@ import { api } from "./lib/api";
 //   #/              -> Dashboard
 //   #/apps/:id      -> AppDetail
 //   #/secrets       -> Secrets
-function parseHash(hash: string): { name: "dashboard" | "app" | "secrets"; id?: string } {
+//   #/p/:slug       -> PublicRun (no auth required)
+function parseHash(hash: string): { name: "dashboard" | "app" | "secrets" | "public"; id?: string; slug?: string } {
   const clean = hash.replace(/^#/, "").replace(/^\//, "");
   if (clean === "" || clean === "/") return { name: "dashboard" };
   if (clean === "secrets") return { name: "secrets" };
+  const publicMatch = clean.match(/^p\/([^/]+)/);
+  if (publicMatch) return { name: "public", slug: publicMatch[1] };
   const match = clean.match(/^apps\/([^/]+)/);
   if (match) return { name: "app", id: match[1] };
   return { name: "dashboard" };
@@ -54,6 +58,11 @@ export function App() {
       // ignore; we reload regardless
     }
     window.location.reload();
+  }
+
+  // Public routes bypass auth entirely
+  if (route.name === "public" && route.slug) {
+    return <PublicRun slug={route.slug} />;
   }
 
   if (auth === "loading") {

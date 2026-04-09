@@ -91,6 +91,8 @@ export interface AppRecord {
   status: 'active' | 'deploying' | 'failed';
   docker_image: string | null;
   code_path: string;
+  published_slug: string | null;
+  public_access: number; // 0 or 1
   created_at: string;
   updated_at: string;
 }
@@ -106,6 +108,8 @@ export type ErrorType =
   | 'invalid_action'
   | 'build_error';
 
+export type TriggeredBy = 'manual' | 'api' | 'published' | 'mcp' | 'schedule';
+
 export interface RunRecord {
   id: string;
   app_id: string;
@@ -119,6 +123,7 @@ export interface RunRecord {
   duration_ms: number | null;
   started_at: string;
   finished_at: string | null;
+  triggered_by: TriggeredBy;
 }
 
 export interface SecretRecord {
