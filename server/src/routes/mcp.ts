@@ -231,7 +231,7 @@ function createMcpServer(): McpServer {
 
     const runId = newRunId();
     db.prepare(
-      `INSERT INTO runs (id, app_id, action, inputs, status) VALUES (?, ?, ?, ?, 'pending')`,
+      `INSERT INTO runs (id, app_id, action, inputs, status, triggered_by) VALUES (?, ?, ?, ?, 'pending', 'mcp')`,
     ).run(runId, appId, actionName, JSON.stringify(validatedInputs));
 
     dispatchRun(row, manifest, runId, actionName, validatedInputs);

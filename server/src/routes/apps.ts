@@ -466,7 +466,7 @@ appsRouter.post('/:id/run', async (c) => {
 
   const runId = newRunId();
   db.prepare(
-    `INSERT INTO runs (id, app_id, action, inputs, status, parent_run_id, feedback) VALUES (?, ?, ?, ?, 'pending', ?, ?)`,
+    `INSERT INTO runs (id, app_id, action, inputs, status, triggered_by, parent_run_id, feedback) VALUES (?, ?, ?, ?, 'pending', 'manual', ?, ?)`,
   ).run(runId, id, actionName, JSON.stringify(inputs), parentRunId, feedbackText);
 
   dispatchRun(row, manifest, runId, actionName, inputs);

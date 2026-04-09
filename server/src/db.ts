@@ -1,7 +1,7 @@
 import Database from 'better-sqlite3';
 import { mkdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
-import { newSecretId } from './lib/ids.js';
+import { newSecretId, newVersionId } from './lib/ids.js';
 
 export const DATA_DIR = process.env.DATA_DIR || './data';
 export const APPS_DIR = join(DATA_DIR, 'apps');
@@ -156,6 +156,21 @@ db.exec(`
   );
   CREATE INDEX IF NOT EXISTS idx_versions_app ON app_versions(app_id, version DESC);
 `);
+
+// ---------- backfill v1 for pre-versioning apps ----------
+{
+  const missing = db.prepare(`
+    SELECT a.id, a.code_path, a.docker_image
+    FROM apps a
+    LEFT JOIN app_versions v ON v.app_id = a.id AND v.version = 1
+    WHERE v.id IS NULL AND a.docker_image IS NOT NULL
+  `).all() as Array<{ id: string; code_path: string; docker_image: string }>;
+  for (const app of missing) {
+    db.prepare(
+      `INSERT INTO app_versions (id, app_id, version, code_path, docker_image) VALUES (?, ?, 1, ?, ?)`,
+    ).run(newVersionId(), app.id, app.code_path, app.docker_image);
+  }
+}
 
 // ---------- schedule columns migration ----------
 try {
