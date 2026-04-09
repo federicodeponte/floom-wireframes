@@ -577,6 +577,9 @@ function ApiModal({
     });
   }
 
+  const webhookEnabled = app.webhook_enabled === 1;
+  const webhookPrefix = app.webhook_token_prefix ?? "";
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-2xl max-h-[85vh] overflow-y-auto">
@@ -586,6 +589,13 @@ function ApiModal({
         <p className="text-sm text-muted-foreground mb-4">
           Trigger this app programmatically via HTTP POST.
         </p>
+        {!webhookEnabled && (
+          <div className="mb-4 rounded-md border border-amber-500/30 bg-amber-500/5 px-3 py-2 text-xs text-amber-800">
+            Enable a webhook in <span className="font-medium">Settings &rarr; Webhooks</span> to
+            get a trigger URL for programmatic access without session cookies.
+            Until then, the examples below require an active browser session.
+          </div>
+        )}
         <div className="space-y-6">
           {actionNames.map((actionName) => {
             const action = app.manifest.actions[actionName];
@@ -601,47 +611,82 @@ function ApiModal({
               action: actionName,
               inputs: inputPlaceholders,
             }, null, 2);
-            const curlCmd = `curl -X POST ${baseUrl}/api/apps/${app.id}/run \\
+
+            // Preferred: webhook-token-based trigger (no session cookie).
+            const webhookTokenHint = webhookPrefix
+              ? `${webhookPrefix}...`
+              : "<your-webhook-token>";
+            const webhookCurl = `curl -X POST ${baseUrl}/api/hooks/${app.id}/${webhookTokenHint} \\
+  -H "Content-Type: application/json" \\
+  -d '${curlBody}'`;
+
+            // Fallback: browser session (works without enabling a webhook, but fragile).
+            const sessionCurl = `curl -X POST ${baseUrl}/api/apps/${app.id}/run \\
   -H "Content-Type: application/json" \\
   -H "Cookie: session=<your-session>" \\
   -d '${curlBody}'`;
 
+            const primaryCurl = webhookEnabled ? webhookCurl : sessionCurl;
+            const primaryLabel = webhookEnabled
+              ? "Webhook (token-based, recommended)"
+              : "Browser-authenticated (requires active session)";
+            const copyIdPrimary = `${actionName}-primary`;
+            const copyIdFallback = `${actionName}-fallback`;
+
             return (
               <div key={actionName}>
                 <h3 className="text-sm font-semibold mb-2">{action.label}</h3>
+                <p className="text-[11px] uppercase tracking-wide text-muted-foreground mb-1.5 font-medium">
+                  {primaryLabel}
+                </p>
                 <div className="relative">
                   <pre className="rounded-lg bg-muted/50 p-3 text-xs font-mono overflow-x-auto whitespace-pre-wrap break-all">
-                    {curlCmd}
+                    {primaryCurl}
                   </pre>
                   <button
                     type="button"
-                    onClick={() => copyText(actionName, curlCmd)}
+                    onClick={() => copyText(copyIdPrimary, primaryCurl)}
                     className="absolute top-2 right-2 inline-flex items-center gap-1 rounded-md bg-background/80 backdrop-blur-sm border border-border px-2 py-1 text-xs text-muted-foreground hover:text-foreground transition-colors"
                   >
-                    {copied === actionName ? (
+                    {copied === copyIdPrimary ? (
                       <><Check className="size-3" /> Copied</>
                     ) : (
                       <><Copy className="size-3" /> Copy</>
                     )}
                   </button>
                 </div>
+                {webhookEnabled && (
+                  <>
+                    <p className="text-[11px] uppercase tracking-wide text-muted-foreground mt-3 mb-1.5 font-medium">
+                      Browser-authenticated (requires active session)
+                    </p>
+                    <div className="relative">
+                      <pre className="rounded-lg bg-muted/50 p-3 text-xs font-mono overflow-x-auto whitespace-pre-wrap break-all">
+                        {sessionCurl}
+                      </pre>
+                      <button
+                        type="button"
+                        onClick={() => copyText(copyIdFallback, sessionCurl)}
+                        className="absolute top-2 right-2 inline-flex items-center gap-1 rounded-md bg-background/80 backdrop-blur-sm border border-border px-2 py-1 text-xs text-muted-foreground hover:text-foreground transition-colors"
+                      >
+                        {copied === copyIdFallback ? (
+                          <><Check className="size-3" /> Copied</>
+                        ) : (
+                          <><Copy className="size-3" /> Copy</>
+                        )}
+                      </button>
+                    </div>
+                  </>
+                )}
               </div>
             );
           })}
 
-          {app.webhook_enabled === 1 && (
-            <div>
-              <h3 className="text-sm font-semibold mb-2">Webhook endpoint</h3>
-              <pre className="rounded-lg bg-muted/50 p-3 text-xs font-mono overflow-x-auto whitespace-pre-wrap break-all">
-{`POST ${baseUrl}/api/hooks/${app.id}/<token>
-Content-Type: application/json
-
-{"action": "${actionNames[0] ?? "run"}", "inputs": {}}`}
-              </pre>
-              <p className="text-xs text-muted-foreground mt-1">
-                Add <code className="font-mono">?wait=30</code> to poll synchronously (max 30s).
-              </p>
-            </div>
+          {webhookEnabled && (
+            <p className="text-xs text-muted-foreground">
+              Add <code className="font-mono">?wait=30</code> to the webhook URL
+              to poll synchronously (max 30s).
+            </p>
           )}
         </div>
       </DialogContent>
@@ -1958,6 +2003,12 @@ function FolderSelector({
 
   if (folders.length === 0) return null;
 
+  // Resolve the current folder_id to a display name. If the id exists but no
+  // folder matches (stale reference), show "Unknown folder" instead of the raw id.
+  const currentName = app.folder_id
+    ? folders.find((f) => f.id === app.folder_id)?.name ?? "Unknown folder"
+    : "No folder";
+
   return (
     <div className="mt-2 flex items-center gap-2">
       <FolderOpen className="size-3.5 text-muted-foreground" />
@@ -1966,7 +2017,7 @@ function FolderSelector({
         onValueChange={handleChange}
       >
         <SelectTrigger className="h-7 text-xs w-auto min-w-[120px]">
-          <SelectValue placeholder="No folder" />
+          <span className="text-xs">{currentName}</span>
         </SelectTrigger>
         <SelectContent>
           <SelectItem value="__none__">No folder</SelectItem>

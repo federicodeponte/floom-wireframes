@@ -22,22 +22,38 @@ import { Button } from "./components/ui/button";
 //   #/apps/:id      -> AppDetail
 //   #/secrets       -> Secrets
 //   #/p/:slug       -> PublicRun (no auth required)
-type RouteName = "dashboard" | "app" | "secrets" | "documents" | "connections" | "workspaces" | "public" | "feedback" | "branding";
+type RouteName = "dashboard" | "app" | "secrets" | "documents" | "connections" | "workspaces" | "public" | "feedback" | "branding" | "not-found";
+
+// Common aliases/typos that should resolve to real routes instead of silently
+// landing on the dashboard. Anything not in the alias table or exact match
+// falls through to the 404 view so the user gets feedback.
+const ROUTE_ALIASES: Record<string, string> = {
+  knowledge: "documents",
+  docs: "documents",
+  doc: "documents",
+  workflow: "dashboard",
+  workflows: "dashboard",
+  apps: "dashboard",
+  home: "dashboard",
+};
 
 function parseHash(hash: string): { name: RouteName; id?: string; slug?: string } {
   const clean = hash.replace(/^#/, "").replace(/^\//, "").split("?")[0];
   if (clean === "" || clean === "/") return { name: "dashboard" };
-  if (clean === "secrets") return { name: "secrets" };
-  if (clean === "documents") return { name: "documents" };
-  if (clean === "connections") return { name: "connections" };
-  if (clean === "workspaces") return { name: "workspaces" };
-  if (clean === "feedback") return { name: "feedback" };
-  if (clean === "branding") return { name: "branding" };
   const publicMatch = clean.match(/^p\/([^/]+)/);
   if (publicMatch) return { name: "public", slug: publicMatch[1] };
   const match = clean.match(/^apps\/([^/]+)/);
   if (match) return { name: "app", id: match[1] };
-  return { name: "dashboard" };
+
+  const resolved = ROUTE_ALIASES[clean] ?? clean;
+  if (resolved === "dashboard") return { name: "dashboard" };
+  if (resolved === "secrets") return { name: "secrets" };
+  if (resolved === "documents") return { name: "documents" };
+  if (resolved === "connections") return { name: "connections" };
+  if (resolved === "workspaces") return { name: "workspaces" };
+  if (resolved === "feedback") return { name: "feedback" };
+  if (resolved === "branding") return { name: "branding" };
+  return { name: "not-found" };
 }
 
 type AuthState = "loading" | "authed" | "anon";
@@ -268,8 +284,26 @@ export function App() {
         )}
         {route.name === "feedback" && <FeedbackInbox />}
         {route.name === "branding" && <BrandingSettings />}
+        {route.name === "not-found" && <NotFound />}
       </main>
       <FeedbackWidget />
+    </div>
+  );
+}
+
+function NotFound() {
+  return (
+    <div className="flex flex-col items-center justify-center py-24 text-center">
+      <h1 className="text-2xl font-semibold tracking-tight mb-2">Page not found</h1>
+      <p className="text-sm text-muted-foreground mb-6">
+        The URL <code className="font-mono bg-muted px-1.5 py-0.5 rounded">{window.location.hash || "/"}</code> does not match any known route.
+      </p>
+      <a
+        href="#/"
+        className="inline-flex items-center gap-1.5 rounded-md bg-foreground text-background text-sm font-medium px-3 py-2 hover:opacity-90 transition-opacity"
+      >
+        Back to Apps
+      </a>
     </div>
   );
 }

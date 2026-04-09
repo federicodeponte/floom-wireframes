@@ -56,7 +56,17 @@ export const api = {
     req<{ ok: true }>("/auth/logout", {
       method: "POST",
     }),
-  me: () => req<{ authenticated: boolean }>("/auth/me"),
+  me: async (): Promise<{ authenticated: boolean }> => {
+    // The auth probe is expected to return 401 before login. Catching it here
+    // avoids a noisy Error in the browser console on the login screen.
+    try {
+      return await req<{ authenticated: boolean }>("/auth/me");
+    } catch (e) {
+      const err = e as Error & { status?: number };
+      if (err.status === 401) return { authenticated: false };
+      throw e;
+    }
+  },
 
   // apps
   listApps: () => req<AppSummary[]>("/apps"),

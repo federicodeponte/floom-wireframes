@@ -306,32 +306,41 @@ function StreamingLogs({ appId, runId, streamUrl }: { appId?: string; runId: str
     };
 
     return () => es.close();
-  }, [appId, runId]);
+  }, [appId, runId, streamUrl]);
 
   // Auto-scroll to bottom
   useEffect(() => {
     scrollRef.current?.scrollTo(0, scrollRef.current.scrollHeight);
   }, [lines]);
 
-  if (lines.length === 0) return null;
-
   return (
-    <div
-      ref={scrollRef}
-      className="mt-4 max-h-[300px] overflow-y-auto bg-muted rounded-lg p-3 font-mono text-xs"
-    >
-      {lines.map((l, i) => (
-        <div
-          key={i}
-          className={
-            l.stream === "stderr"
-              ? "text-amber-600"
-              : "text-muted-foreground"
-          }
-        >
-          {l.line}
-        </div>
-      ))}
+    <div className="mt-4 mx-4">
+      <div className="text-[10px] uppercase tracking-wide text-muted-foreground mb-1.5 font-medium">
+        Live logs
+      </div>
+      <div
+        ref={scrollRef}
+        className="max-h-[300px] min-h-[120px] overflow-y-auto bg-muted rounded-lg p-3 font-mono text-xs"
+      >
+        {lines.length === 0 ? (
+          <div className="text-muted-foreground/70 italic">
+            Waiting for logs&hellip;
+          </div>
+        ) : (
+          lines.map((l, i) => (
+            <div
+              key={i}
+              className={
+                l.stream === "stderr"
+                  ? "text-amber-600 whitespace-pre-wrap break-words"
+                  : "text-muted-foreground whitespace-pre-wrap break-words"
+              }
+            >
+              {l.line}
+            </div>
+          ))
+        )}
+      </div>
     </div>
   );
 }
