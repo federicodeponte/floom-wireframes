@@ -10,7 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { StatusDot } from "@/components/ui/StatusDot";
-import { Popover, PopoverTrigger, PopoverContent } from "@/components/ui/popover";
+import { Popover, PopoverTrigger, PopoverContent, PopoverClose } from "@/components/ui/popover";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import {
@@ -26,7 +26,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { ArrowLeft, Trash2, ChevronDown, ChevronRight, KeyRound, Share2, Copy, Check, Link, Clock, Webhook, RefreshCw, AlertTriangle, Plus, X, FolderOpen, GitBranch, RotateCcw, Rocket, Settings, Code, Blocks } from "lucide-react";
+import { ArrowLeft, Trash2, ChevronDown, ChevronRight, KeyRound, Share2, Copy, Check, Link, Clock, Webhook, RefreshCw, AlertTriangle, Plus, X, FolderOpen, GitBranch, RotateCcw, Rocket, Settings, Code, Blocks, MoreHorizontal, Tag } from "lucide-react";
 
 // Emerald primary button styling, matches the login page CTA.
 const EMERALD_BUTTON_CLASS =
@@ -214,72 +214,70 @@ export function AppDetail({ appId }: { appId: string }) {
 
   return (
     <div className="space-y-6">
-      {/* --- Header bar --- */}
-      <div className="flex items-start justify-between gap-4">
-        <div className="min-w-0">
-          <a
-            href="#/"
-            className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground mb-2"
-          >
-            <ArrowLeft className="size-3" />
-            Back
-          </a>
-          <h1 className="text-2xl font-semibold tracking-tight flex items-center gap-2">
-            <StatusDot
-              status={
-                app.status === "active"
-                  ? "success"
-                  : app.status === "failed"
-                    ? "error"
-                    : "running"
-              }
-              size="sm"
-            />
-            {app.name}
-          </h1>
-          <p className="text-sm text-muted-foreground mt-1">{app.description}</p>
-          <div className="mt-2 flex items-center gap-2 flex-wrap">
-            <Badge className="bg-emerald-600 text-white text-[10px]">
-              Production: v{app.current_version ?? 1}
-            </Badge>
-            {app.staging_version && (
-              <Badge className="bg-amber-500 text-white text-[10px]">
-                Staging: v{app.staging_version}
-              </Badge>
-            )}
+      {/* --- Header: back link + one row with title/meta on left, primary CTAs + overflow on right --- */}
+      <div>
+        <a
+          href="#/"
+          className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground mb-3"
+        >
+          <ArrowLeft className="size-3" />
+          Back
+        </a>
+        <div className="flex items-start justify-between gap-4">
+          <div className="min-w-0 flex-1">
+            {/* Inline title row: name + status dot + version as small muted text. No separate badge row. */}
+            <h1 className="text-2xl font-semibold tracking-tight flex items-center gap-2 flex-wrap">
+              <span>{app.name}</span>
+              <StatusDot
+                status={
+                  app.status === "active"
+                    ? "success"
+                    : app.status === "failed"
+                      ? "error"
+                      : "running"
+                }
+                size="sm"
+              />
+              <span className="text-sm font-normal text-muted-foreground">
+                v{app.current_version ?? 1}
+              </span>
+              {app.staging_version && (
+                <span className="text-xs font-normal text-amber-600">
+                  staging v{app.staging_version}
+                </span>
+              )}
+            </h1>
+            <p className="text-sm text-muted-foreground mt-1">{app.description}</p>
+            {/* Collapsed metadata line: folder + labels as a single muted summary.
+                Click expands to edit mode. Hidden by default to reduce clutter. */}
+            <AppMetaSummary app={app} onUpdate={loadApp} />
           </div>
-          <LabelsEditor app={app} onUpdate={loadApp} />
-          <FolderSelector app={app} onUpdate={loadApp} />
-        </div>
-        <div className="flex items-center gap-2 shrink-0">
-          {app.staging_version && (
-            <Button
-              size="sm"
-              className={EMERALD_BUTTON_CLASS}
-              onClick={handlePromote}
-              disabled={promoting}
-            >
-              <Rocket className="size-3.5" />
-              {promoting ? "Promoting..." : `Promote v${app.staging_version}`}
-            </Button>
-          )}
-          <SharePopover app={app} onUpdate={loadApp} />
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => setSettingsOpen(true)}
-            title="Settings"
-          >
-            <Settings className="size-3.5" />
-            Settings
-          </Button>
-          <Button variant="ghost" size="sm" onClick={handleDelete}>
-            <Trash2 className="size-3.5" />
-          </Button>
+          <div className="flex items-center gap-2 shrink-0">
+            {app.staging_version && (
+              <Button
+                size="sm"
+                className={EMERALD_BUTTON_CLASS}
+                onClick={handlePromote}
+                disabled={promoting}
+              >
+                <Rocket className="size-3.5" />
+                {promoting ? "Promoting..." : `Promote v${app.staging_version}`}
+              </Button>
+            )}
+            {/* One overflow menu replaces: Share, Settings, API, MCP, Edit labels, Move to folder, Delete. */}
+            <AppOverflowMenu
+              app={app}
+              onUpdate={loadApp}
+              onOpenSettings={() => setSettingsOpen(true)}
+              onOpenApi={() => setApiModalOpen(true)}
+              onOpenMcp={() => setMcpModalOpen(true)}
+              onDelete={handleDelete}
+            />
+          </div>
         </div>
       </div>
 
-      {/* --- Action bar: action pills + API/MCP --- */}
+      {/* --- Action bar: action pills ONLY. API/MCP moved into overflow menu. --- */}
       {actionNames.length > 0 && (
         <div className="flex items-center gap-2 flex-wrap">
           {actionNames.map((name) => {
@@ -299,15 +297,6 @@ export function AppDetail({ appId }: { appId: string }) {
               </button>
             );
           })}
-          <div className="w-px h-6 bg-border mx-1" />
-          <Button variant="outline" size="sm" onClick={() => setApiModalOpen(true)}>
-            <Code className="size-3.5" />
-            API
-          </Button>
-          <Button variant="outline" size="sm" onClick={() => setMcpModalOpen(true)}>
-            <Blocks className="size-3.5" />
-            MCP
-          </Button>
         </div>
       )}
 
@@ -460,35 +449,34 @@ function RecentRuns({
   allRunsCount: number;
 }) {
   const [expanded, setExpanded] = useState<string | null>(null);
-  const [showAll, setShowAll] = useState(false);
+  // Section is COLLAPSED by default. Click the header to reveal the list.
+  const [open, setOpen] = useState(false);
 
   if (runs.length === 0) {
-    return (
-      <div className="rounded-lg border border-dashed border-border bg-card/50 p-6 text-center">
-        <p className="text-sm text-muted-foreground">
-          No runs yet. Run an action to see history here.
-        </p>
-      </div>
-    );
+    // Render nothing when there are no runs. Empty state used to show a big
+    // "No runs yet" box that added visual weight without being useful.
+    return null;
   }
 
   return (
     <div>
-      <div className="flex items-center justify-between mb-3">
-        <h2 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">
-          Recent runs
-        </h2>
-        {allRunsCount > 5 && (
-          <button
-            type="button"
-            onClick={() => setShowAll(!showAll)}
-            className="text-xs text-muted-foreground hover:text-foreground transition-colors"
-          >
-            {showAll ? "Show recent" : `View all ${allRunsCount} runs`}
-          </button>
+      <button
+        type="button"
+        onClick={() => setOpen(!open)}
+        className="w-full flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground transition-colors py-1"
+        aria-expanded={open}
+      >
+        {open ? (
+          <ChevronDown className="size-3.5" />
+        ) : (
+          <ChevronRight className="size-3.5" />
         )}
-      </div>
-      <div className="rounded-lg border border-border bg-card overflow-hidden">
+        <span>
+          Recent runs ({allRunsCount})
+        </span>
+      </button>
+      {!open ? null : (
+      <div className="mt-3 rounded-lg border border-border bg-card overflow-hidden">
         {runs.map((run) => {
           const isOpen = expanded === run.id;
           const actionSpec = app.manifest.actions[run.action];
@@ -549,6 +537,7 @@ function RecentRuns({
           );
         })}
       </div>
+      )}
     </div>
   );
 }
@@ -795,105 +784,6 @@ function McpModal({
         </div>
       </DialogContent>
     </Dialog>
-  );
-}
-
-// ---------------------------------------------------------------------------
-// Share popover
-// ---------------------------------------------------------------------------
-
-function SharePopover({
-  app,
-  onUpdate,
-}: {
-  app: AppSummary;
-  onUpdate: () => void;
-}) {
-  const [toggling, setToggling] = useState(false);
-  const [copied, setCopied] = useState(false);
-  const isPublic = app.public_access === 1;
-  const publicUrl = app.published_slug
-    ? `${window.location.origin}/#/p/${app.published_slug}`
-    : null;
-
-  async function handleToggle() {
-    setToggling(true);
-    try {
-      if (isPublic) {
-        await api.unpublishApp(app.id);
-      } else {
-        await api.publishApp(app.id);
-      }
-      onUpdate();
-    } catch {
-      // non-fatal
-    } finally {
-      setToggling(false);
-    }
-  }
-
-  function handleCopy() {
-    if (!publicUrl) return;
-    navigator.clipboard.writeText(publicUrl).then(() => {
-      setCopied(true);
-      setTimeout(() => setCopied(false), 1500);
-    });
-  }
-
-  return (
-    <Popover>
-      <PopoverTrigger
-        render={
-          <Button variant="outline" size="sm">
-            <Share2 className="size-3.5" />
-            Share
-          </Button>
-        }
-      />
-      <PopoverContent align="end" className="w-80" showCloseButton={false}>
-        <div className="space-y-3">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <Link className="size-3.5 text-muted-foreground" />
-              <span className="text-sm font-medium">Public access</span>
-            </div>
-            <Switch
-              checked={isPublic}
-              onCheckedChange={handleToggle}
-              disabled={toggling}
-              size="sm"
-            />
-          </div>
-          <p className="text-xs text-muted-foreground">
-            {isPublic
-              ? "Anyone with the link can run this app."
-              : "Only you can access this app."}
-          </p>
-          {isPublic && publicUrl && (
-            <div className="flex items-center gap-2">
-              <Input
-                value={publicUrl}
-                readOnly
-                className="text-xs h-8 font-mono"
-                onClick={(e) => (e.target as HTMLInputElement).select()}
-              />
-              <Button
-                variant="outline"
-                size="sm"
-                className="shrink-0 h-8 px-2"
-                onClick={handleCopy}
-              >
-                {copied ? (
-                  <Check className="size-3.5" />
-                ) : (
-                  <Copy className="size-3.5" />
-                )}
-              </Button>
-            </div>
-          )}
-        </div>
-      </PopoverContent>
-    </Popover>
   );
 }
 
@@ -1870,6 +1760,270 @@ function RunDetail({ run, app }: { run: RunRecord; app: AppSummary }) {
 // ---------------------------------------------------------------------------
 // Labels editor
 // ---------------------------------------------------------------------------
+
+// ---------------------------------------------------------------------------
+// Collapsed metadata summary: labels + folder as one muted line.
+// Click to expand into LabelsEditor + FolderSelector for inline editing.
+// When there's nothing to show yet, renders a tiny "Add labels or folder" link.
+// ---------------------------------------------------------------------------
+
+function AppMetaSummary({
+  app,
+  onUpdate,
+}: {
+  app: AppSummary;
+  onUpdate: () => void;
+}) {
+  const [editing, setEditing] = useState(false);
+  const [folders, setFolders] = useState<FolderSummary[]>([]);
+  const labels = app.labels ?? [];
+
+  useEffect(() => {
+    api.listFolders().then(setFolders).catch(() => {});
+  }, []);
+
+  const folderName = app.folder_id
+    ? folders.find((f) => f.id === app.folder_id)?.name ?? null
+    : null;
+
+  const summaryParts: string[] = [];
+  if (labels.length > 0) summaryParts.push(labels.join(" · "));
+  if (folderName) summaryParts.push(folderName);
+
+  if (editing) {
+    return (
+      <div className="mt-2">
+        <LabelsEditor app={app} onUpdate={onUpdate} />
+        <FolderSelector app={app} onUpdate={onUpdate} />
+        <button
+          type="button"
+          onClick={() => setEditing(false)}
+          className="mt-2 text-xs text-muted-foreground hover:text-foreground"
+        >
+          Done
+        </button>
+      </div>
+    );
+  }
+
+  if (summaryParts.length === 0) {
+    return (
+      <button
+        type="button"
+        onClick={() => setEditing(true)}
+        className="mt-1.5 text-xs text-muted-foreground/60 hover:text-foreground transition-colors"
+      >
+        + labels or folder
+      </button>
+    );
+  }
+
+  return (
+    <button
+      type="button"
+      onClick={() => setEditing(true)}
+      className="mt-1.5 text-xs text-muted-foreground hover:text-foreground transition-colors flex items-center gap-1.5"
+      title="Edit labels and folder"
+    >
+      {folderName && <FolderOpen className="size-3" />}
+      <span>{summaryParts.join(" · ")}</span>
+    </button>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Overflow menu: consolidates Share, Settings, API, MCP, Edit labels, Move to folder, Delete.
+// Replaces the previous cluster of 7 top-right buttons with one [...] dropdown.
+// ---------------------------------------------------------------------------
+
+function AppOverflowMenu({
+  app,
+  onUpdate,
+  onOpenSettings,
+  onOpenApi,
+  onOpenMcp,
+  onDelete,
+}: {
+  app: AppSummary;
+  onUpdate: () => void;
+  onOpenSettings: () => void;
+  onOpenApi: () => void;
+  onOpenMcp: () => void;
+  onDelete: () => void;
+}) {
+  const [shareOpen, setShareOpen] = useState(false);
+  const [editMetaOpen, setEditMetaOpen] = useState(false);
+  const isPublic = app.public_access === 1;
+  const publicUrl = app.published_slug
+    ? `${window.location.origin}/#/p/${app.published_slug}`
+    : null;
+  const [copied, setCopied] = useState(false);
+  const [toggling, setToggling] = useState(false);
+
+  async function handleTogglePublic() {
+    setToggling(true);
+    try {
+      if (isPublic) {
+        await api.unpublishApp(app.id);
+      } else {
+        await api.publishApp(app.id);
+      }
+      onUpdate();
+    } catch {
+      // non-fatal
+    } finally {
+      setToggling(false);
+    }
+  }
+
+  function handleCopy() {
+    if (!publicUrl) return;
+    navigator.clipboard.writeText(publicUrl).then(() => {
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1500);
+    });
+  }
+
+  const itemClass =
+    "w-full text-left flex items-center gap-2 px-2 py-1.5 text-sm rounded-md transition-colors hover:bg-muted";
+  const dangerItemClass =
+    "w-full text-left flex items-center gap-2 px-2 py-1.5 text-sm rounded-md transition-colors text-destructive hover:bg-destructive/10";
+
+  return (
+    <>
+      <Popover>
+        <PopoverTrigger
+          render={
+            <Button variant="outline" size="sm" aria-label="More actions" title="More">
+              <MoreHorizontal className="size-3.5" />
+            </Button>
+          }
+        />
+        <PopoverContent align="end" className="w-56 p-1" showCloseButton={false}>
+          {/* Share sub-panel: clicking "Share" opens an inline sub-view inside the menu. */}
+          {shareOpen ? (
+            <div className="space-y-3 p-2">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <Link className="size-3.5 text-muted-foreground" />
+                  <span className="text-sm font-medium">Public access</span>
+                </div>
+                <Switch
+                  checked={isPublic}
+                  onCheckedChange={handleTogglePublic}
+                  disabled={toggling}
+                  size="sm"
+                />
+              </div>
+              <p className="text-xs text-muted-foreground">
+                {isPublic
+                  ? "Anyone with the link can run this app."
+                  : "Only you can access this app."}
+              </p>
+              {isPublic && publicUrl && (
+                <div className="flex items-center gap-2">
+                  <Input
+                    value={publicUrl}
+                    readOnly
+                    className="text-xs h-8 font-mono"
+                    onClick={(e) => (e.target as HTMLInputElement).select()}
+                  />
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="shrink-0 h-8 px-2"
+                    onClick={handleCopy}
+                  >
+                    {copied ? <Check className="size-3.5" /> : <Copy className="size-3.5" />}
+                  </Button>
+                </div>
+              )}
+              <button
+                type="button"
+                onClick={() => setShareOpen(false)}
+                className="text-xs text-muted-foreground hover:text-foreground"
+              >
+                Back
+              </button>
+            </div>
+          ) : (
+            <>
+              <button type="button" className={itemClass} onClick={() => setShareOpen(true)}>
+                <Share2 className="size-3.5 text-muted-foreground" />
+                <span>Share</span>
+              </button>
+              <PopoverClose
+                render={
+                  <button type="button" className={itemClass} onClick={onOpenSettings}>
+                    <Settings className="size-3.5 text-muted-foreground" />
+                    <span>Settings</span>
+                  </button>
+                }
+              />
+              <PopoverClose
+                render={
+                  <button type="button" className={itemClass} onClick={onOpenApi}>
+                    <Code className="size-3.5 text-muted-foreground" />
+                    <span>API</span>
+                  </button>
+                }
+              />
+              <PopoverClose
+                render={
+                  <button type="button" className={itemClass} onClick={onOpenMcp}>
+                    <Blocks className="size-3.5 text-muted-foreground" />
+                    <span>MCP</span>
+                  </button>
+                }
+              />
+              <PopoverClose
+                render={
+                  <button type="button" className={itemClass} onClick={() => setEditMetaOpen(true)}>
+                    <Tag className="size-3.5 text-muted-foreground" />
+                    <span>Edit labels &amp; folder</span>
+                  </button>
+                }
+              />
+              <div className="my-1 h-px bg-border" />
+              <PopoverClose
+                render={
+                  <button type="button" className={dangerItemClass} onClick={onDelete}>
+                    <Trash2 className="size-3.5" />
+                    <span>Delete</span>
+                  </button>
+                }
+              />
+            </>
+          )}
+        </PopoverContent>
+      </Popover>
+
+      {/* Secondary dialog used when user picks "Edit labels & folder" from the overflow menu.
+          Reuses the existing LabelsEditor + FolderSelector so we keep behavior identical. */}
+      <Dialog open={editMetaOpen} onOpenChange={setEditMetaOpen}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle>Labels &amp; folder</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4">
+            <div>
+              <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider mb-2">
+                Labels
+              </p>
+              <LabelsEditor app={app} onUpdate={onUpdate} />
+            </div>
+            <div>
+              <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider mb-2">
+                Folder
+              </p>
+              <FolderSelector app={app} onUpdate={onUpdate} />
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
+    </>
+  );
+}
 
 function LabelsEditor({
   app,

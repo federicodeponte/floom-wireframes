@@ -1,5 +1,18 @@
 import { useCallback, useEffect, useState } from "react";
-import { ChevronDown, Plus, Settings } from "lucide-react";
+import {
+  ChevronDown,
+  Plus,
+  Settings,
+  User as UserIcon,
+  KeyRound,
+  BookOpen,
+  GitBranch,
+  Inbox,
+  Palette,
+  Users,
+  ExternalLink,
+  LogOut,
+} from "lucide-react";
 import { Dashboard } from "./pages/Dashboard";
 import { AppDetail } from "./pages/AppDetail";
 import { Secrets } from "./pages/Secrets";
@@ -14,7 +27,7 @@ import { BrandingSettings } from "./pages/BrandingSettings";
 import { FeedbackWidget } from "./components/FeedbackWidget";
 import { api } from "./lib/api";
 import type { Workspace } from "./lib/types";
-import { Popover, PopoverTrigger, PopoverContent } from "./components/ui/popover";
+import { Popover, PopoverTrigger, PopoverContent, PopoverClose } from "./components/ui/popover";
 import { Input } from "./components/ui/input";
 import { Button } from "./components/ui/button";
 
@@ -24,7 +37,19 @@ import { Button } from "./components/ui/button";
 //   #/apps/:id      -> AppDetail
 //   #/secrets       -> Secrets
 //   #/p/:slug       -> PublicRun (no auth required)
-type RouteName = "dashboard" | "app" | "secrets" | "documents" | "connections" | "workspaces" | "hub" | "workflows" | "public" | "feedback" | "branding" | "not-found";
+type RouteName =
+  | "dashboard"
+  | "app"
+  | "secrets"
+  | "documents"
+  | "connections"
+  | "workspaces"
+  | "hub"
+  | "workflows"
+  | "public"
+  | "feedback"
+  | "branding"
+  | "not-found";
 
 // Common aliases/typos that should resolve to real routes instead of silently
 // landing on the dashboard. Anything not in the alias table or exact match
@@ -153,7 +178,8 @@ export function App() {
     >
       <header className="border-b border-border" style={{ backgroundColor: "#ffffff" }}>
         <div className="max-w-6xl mx-auto px-6 py-4 flex items-center justify-between">
-          <div className="flex items-center gap-3">
+          {/* --- Left: logo + 2 primary nav items (Apps, Hub) --- */}
+          <div className="flex items-center gap-6">
             <a
               href="#/"
               className="font-semibold text-lg tracking-tight hover:opacity-70 transition-opacity flex items-center gap-2"
@@ -173,6 +199,32 @@ export function App() {
                 Floom<span className="text-muted-foreground"> Docker</span>
               </span>
             </a>
+            <nav className="flex items-center gap-5 text-sm">
+              <a
+                href="#/"
+                className={
+                  route.name === "dashboard"
+                    ? "font-medium"
+                    : "text-muted-foreground hover:text-foreground"
+                }
+              >
+                Apps
+              </a>
+              <a
+                href="#/hub"
+                className={
+                  route.name === "hub"
+                    ? "font-medium"
+                    : "text-muted-foreground hover:text-foreground"
+                }
+              >
+                Hub
+              </a>
+            </nav>
+          </div>
+
+          {/* --- Right: workspace switcher, workspace gear, account avatar --- */}
+          <div className="flex items-center gap-2">
             {workspaces.length > 1 && activeWorkspace && (
               <WorkspaceSwitcher
                 workspaces={workspaces}
@@ -181,114 +233,9 @@ export function App() {
                 onCreated={loadWorkspaces}
               />
             )}
+            <WorkspaceSettingsMenu currentRoute={route.name} />
+            <AccountMenu onLogout={handleLogout} currentRoute={route.name} />
           </div>
-          <nav className="flex items-center gap-5 text-sm">
-            <a
-              href="#/"
-              className={
-                route.name === "dashboard"
-                  ? "font-medium"
-                  : "text-muted-foreground hover:text-foreground"
-              }
-            >
-              Apps
-            </a>
-            <a
-              href="#/hub"
-              className={
-                route.name === "hub"
-                  ? "font-medium"
-                  : "text-muted-foreground hover:text-foreground"
-              }
-            >
-              Hub
-            </a>
-            <a
-              href="#/workflows"
-              className={
-                route.name === "workflows"
-                  ? "font-medium"
-                  : "text-muted-foreground hover:text-foreground"
-              }
-            >
-              Workflows
-            </a>
-            <a
-              href="#/secrets"
-              className={
-                route.name === "secrets"
-                  ? "font-medium"
-                  : "text-muted-foreground hover:text-foreground"
-              }
-            >
-              Secrets
-            </a>
-            <a
-              href="#/documents"
-              className={
-                route.name === "documents"
-                  ? "font-medium"
-                  : "text-muted-foreground hover:text-foreground"
-              }
-            >
-              Knowledge
-            </a>
-            <a
-              href="#/connections"
-              className={
-                route.name === "connections"
-                  ? "font-medium"
-                  : "text-muted-foreground hover:text-foreground"
-              }
-            >
-              Connections
-            </a>
-            <a
-              href="#/workspaces"
-              className={
-                route.name === "workspaces"
-                  ? "font-medium"
-                  : "text-muted-foreground hover:text-foreground"
-              }
-            >
-              Workspaces
-            </a>
-            <a
-              href="#/feedback"
-              className={
-                route.name === "feedback"
-                  ? "font-medium"
-                  : "text-muted-foreground hover:text-foreground"
-              }
-            >
-              Inbox
-            </a>
-            <a
-              href="#/branding"
-              className={
-                route.name === "branding"
-                  ? "font-medium"
-                  : "text-muted-foreground hover:text-foreground"
-              }
-            >
-              Branding
-            </a>
-            <a
-              href="https://github.com/floomhq/floom-docker"
-              target="_blank"
-              rel="noreferrer"
-              className="text-muted-foreground hover:text-foreground"
-            >
-              Docs
-            </a>
-            <button
-              type="button"
-              onClick={handleLogout}
-              className="text-muted-foreground hover:text-foreground cursor-pointer"
-            >
-              Log out
-            </button>
-          </nav>
         </div>
       </header>
       <main className="max-w-6xl mx-auto px-6 py-8">
@@ -427,6 +374,190 @@ function WorkspaceSwitcher({
             </Button>
           </div>
         </div>
+      </PopoverContent>
+    </Popover>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Workspace Settings dropdown (gear icon) — per-workspace settings ONLY
+// Current-workspace scope: Secrets, Knowledge, Workflows.
+// Account-level items (Workspaces, Branding, Inbox) live in AccountMenu.
+// ---------------------------------------------------------------------------
+
+function MenuItem({
+  href,
+  icon,
+  label,
+  active,
+  external,
+  onClick,
+  danger,
+}: {
+  href?: string;
+  icon: React.ReactNode;
+  label: string;
+  active?: boolean;
+  external?: boolean;
+  onClick?: () => void;
+  danger?: boolean;
+}) {
+  const baseClasses = `w-full text-left flex items-center gap-2 px-2 py-1.5 text-sm rounded-md transition-colors ${
+    active
+      ? "bg-muted font-medium"
+      : danger
+        ? "text-destructive hover:bg-destructive/10"
+        : "hover:bg-muted"
+  }`;
+  if (href) {
+    return (
+      <PopoverClose
+        render={
+          <a
+            href={href}
+            target={external ? "_blank" : undefined}
+            rel={external ? "noreferrer" : undefined}
+            className={baseClasses}
+          >
+            <span className="text-muted-foreground">{icon}</span>
+            <span className="flex-1">{label}</span>
+            {external && <ExternalLink className="size-3 text-muted-foreground" />}
+          </a>
+        }
+      />
+    );
+  }
+  return (
+    <PopoverClose
+      render={
+        <button type="button" onClick={onClick} className={baseClasses}>
+          <span className="text-muted-foreground">{icon}</span>
+          <span className="flex-1">{label}</span>
+        </button>
+      }
+    />
+  );
+}
+
+function WorkspaceSettingsMenu({ currentRoute }: { currentRoute: RouteName }) {
+  const isActive =
+    currentRoute === "secrets" ||
+    currentRoute === "documents" ||
+    currentRoute === "workflows";
+  return (
+    <Popover>
+      <PopoverTrigger
+        render={
+          <button
+            type="button"
+            className={`inline-flex items-center justify-center size-9 rounded-md border border-transparent transition-colors ${
+              isActive
+                ? "bg-muted text-foreground"
+                : "text-muted-foreground hover:text-foreground hover:bg-muted"
+            }`}
+            aria-label="Workspace settings"
+            title="Workspace settings"
+          >
+            <Settings className="size-4" />
+          </button>
+        }
+      />
+      <PopoverContent align="end" className="w-52 p-1" showCloseButton={false}>
+        <p className="px-2 py-1.5 text-xs font-medium text-muted-foreground">
+          Workspace
+        </p>
+        <MenuItem
+          href="#/secrets"
+          icon={<KeyRound className="size-3.5" />}
+          label="Secrets"
+          active={currentRoute === "secrets"}
+        />
+        <MenuItem
+          href="#/documents"
+          icon={<BookOpen className="size-3.5" />}
+          label="Knowledge"
+          active={currentRoute === "documents"}
+        />
+        <MenuItem
+          href="#/workflows"
+          icon={<GitBranch className="size-3.5" />}
+          label="Workflows"
+          active={currentRoute === "workflows"}
+        />
+      </PopoverContent>
+    </Popover>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Account menu (avatar button) — account-level items
+// Inbox, Branding, Manage workspaces, Docs, Log out.
+// ---------------------------------------------------------------------------
+
+function AccountMenu({
+  onLogout,
+  currentRoute,
+}: {
+  onLogout: () => void;
+  currentRoute: RouteName;
+}) {
+  const isActive =
+    currentRoute === "feedback" ||
+    currentRoute === "branding" ||
+    currentRoute === "workspaces";
+  return (
+    <Popover>
+      <PopoverTrigger
+        render={
+          <button
+            type="button"
+            className={`inline-flex items-center justify-center size-9 rounded-full border transition-colors ${
+              isActive
+                ? "border-foreground/30 bg-muted"
+                : "border-border hover:bg-muted"
+            }`}
+            aria-label="Account menu"
+            title="Account"
+          >
+            <UserIcon className="size-4 text-muted-foreground" />
+          </button>
+        }
+      />
+      <PopoverContent align="end" className="w-56 p-1" showCloseButton={false}>
+        <p className="px-2 py-1.5 text-xs font-medium text-muted-foreground">
+          Account
+        </p>
+        <MenuItem
+          href="#/feedback"
+          icon={<Inbox className="size-3.5" />}
+          label="Inbox"
+          active={currentRoute === "feedback"}
+        />
+        <MenuItem
+          href="#/branding"
+          icon={<Palette className="size-3.5" />}
+          label="Branding"
+          active={currentRoute === "branding"}
+        />
+        <MenuItem
+          href="#/workspaces"
+          icon={<Users className="size-3.5" />}
+          label="Manage workspaces"
+          active={currentRoute === "workspaces"}
+        />
+        <MenuItem
+          href="https://github.com/floomhq/floom-docker"
+          icon={<BookOpen className="size-3.5" />}
+          label="Docs"
+          external
+        />
+        <div className="my-1 h-px bg-border" />
+        <MenuItem
+          icon={<LogOut className="size-3.5" />}
+          label="Log out"
+          onClick={onLogout}
+          danger
+        />
       </PopoverContent>
     </Popover>
   );

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Search, Sparkles, ExternalLink, Download, Loader2 } from "lucide-react";
+import { Search, Sparkles, ExternalLink, Download, Loader2, ArrowRight } from "lucide-react";
 import { api } from "@/lib/api";
 import type { HubEntry } from "@/lib/types";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -233,24 +233,55 @@ function HubCard({
           </span>
         </div>
         <div className="flex items-center gap-2 mt-auto pt-2">
-          <Button
-            size="sm"
-            className="h-8 flex-1"
-            onClick={onDeploy}
-            disabled={deploying}
-          >
-            {deploying ? (
-              <>
-                <Loader2 className="size-3.5 mr-1.5 animate-spin" />
-                Deploying
-              </>
-            ) : (
-              <>
-                <Download className="size-3.5 mr-1.5" />
-                Deploy
-              </>
-            )}
-          </Button>
+          {entry.try_url ? (
+            <>
+              {/* Primary emerald CTA: opens a live demo in a new tab.
+                  Deploy becomes the secondary action when a try link exists. */}
+              <a
+                href={entry.try_url}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex items-center justify-center gap-1.5 h-8 px-3 rounded-md bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-medium flex-1 transition-colors"
+                onClick={(e) => e.stopPropagation()}
+              >
+                Try now
+                <ArrowRight className="size-3.5" />
+              </a>
+              <Button
+                size="sm"
+                variant="outline"
+                className="h-8"
+                onClick={onDeploy}
+                disabled={deploying}
+                title="Deploy to my instance"
+              >
+                {deploying ? (
+                  <Loader2 className="size-3.5 animate-spin" />
+                ) : (
+                  <Download className="size-3.5" />
+                )}
+              </Button>
+            </>
+          ) : (
+            <Button
+              size="sm"
+              className="h-8 flex-1"
+              onClick={onDeploy}
+              disabled={deploying}
+            >
+              {deploying ? (
+                <>
+                  <Loader2 className="size-3.5 mr-1.5 animate-spin" />
+                  Deploying
+                </>
+              ) : (
+                <>
+                  <Download className="size-3.5 mr-1.5" />
+                  Deploy
+                </>
+              )}
+            </Button>
+          )}
           <a
             href={entry.source_url}
             target="_blank"

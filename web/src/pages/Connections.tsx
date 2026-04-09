@@ -138,6 +138,18 @@ export function Connections() {
         </p>
       </div>
 
+      {/* OAuth setup requires admins to configure a client_id + secret for each
+          provider. Until we ship a hosted OAuth proxy, the happy path is just
+          "add an API key as a secret". This banner makes that obvious. */}
+      <div className="rounded-md border border-amber-500/30 bg-amber-500/5 px-4 py-3 text-sm text-amber-900 dark:text-amber-200">
+        OAuth connections require admin setup. For quick start, add API keys
+        directly in{" "}
+        <a href="#/secrets" className="underline font-medium">
+          Secrets
+        </a>
+        .
+      </div>
+
       {err && (
         <div className="rounded-md border border-destructive/50 bg-destructive/5 px-4 py-3 text-sm text-destructive">
           {err}

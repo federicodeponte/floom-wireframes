@@ -67,6 +67,9 @@ export type HubEntry = {
   featured: boolean;
   deploy_count: number;
   created_at: string;
+  // Empty string when unset; when non-empty, the hub card renders a "Try now"
+  // button that opens this URL in a new tab.
+  try_url: string;
 };
 
 export type FolderSummary = {

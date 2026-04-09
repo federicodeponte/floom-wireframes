@@ -51,7 +51,7 @@ export function Workflows() {
         <div>
           <h1 className="text-2xl font-semibold tracking-tight">Workflows</h1>
           <p className="text-sm text-muted-foreground mt-1">
-            Chain apps, HTTP calls, transforms, and human approvals into a single run.
+            Workflows chain multiple app actions together with logic and human checkpoints. Use them to build recipes that call apps in sequence.
           </p>
         </div>
         <NewWorkflowButton onCreated={loadAll} />

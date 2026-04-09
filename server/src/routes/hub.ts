@@ -19,6 +19,8 @@ function rowToEntry(row: HubEntryRecord): Record<string, unknown> {
     featured: row.featured === 1,
     deploy_count: row.deploy_count,
     created_at: row.created_at,
+    // Optional live demo link. Coerce nulls to '' so the client can treat empty as "no try button".
+    try_url: row.try_url ?? '',
   };
 }
 
@@ -157,6 +159,7 @@ hubRouter.patch('/:id', async (c) => {
     'category',
     'author',
     'icon',
+    'try_url',
   ];
   for (const field of stringFields) {
     if (body[field] !== undefined) {

@@ -84,6 +84,10 @@ export function Secrets() {
           Stored as plain text in SQLite, injected as env vars when an app run
           needs them. Per-app secrets override globals with the same name.
         </p>
+        <p className="text-xs text-muted-foreground mt-2">
+          Tip: for Google/Slack/GitHub integrations, add an API key directly
+          as a secret.
+        </p>
       </div>
 
       <Card>

@@ -129,6 +129,9 @@ export interface HubEntryRecord {
   featured: number; // 0 or 1
   deploy_count: number;
   created_at: string;
+  // Optional live-demo URL. When set, the hub card shows a "Try now" button
+  // that opens this URL in a new tab. Empty/null = hidden. Admin-set via PATCH /api/hub/:id.
+  try_url: string | null;
 }
 
 export interface AppVersionRecord {

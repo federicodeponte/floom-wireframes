@@ -400,6 +400,14 @@ db.exec(`
   CREATE INDEX IF NOT EXISTS idx_hub_featured ON hub_entries(featured DESC, created_at DESC);
 `);
 
+// try_url is an optional live-demo link shown as a "Try now" button on hub cards.
+// Added after initial schema; wrapped in try/catch so re-runs don't fail.
+try {
+  db.exec("ALTER TABLE hub_entries ADD COLUMN try_url TEXT DEFAULT ''");
+} catch {
+  // column already exists
+}
+
 // Seed initial hub entries. INSERT OR IGNORE so re-runs don't duplicate.
 {
   type Seed = {
