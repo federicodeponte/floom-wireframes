@@ -237,12 +237,16 @@ export const api = {
     }),
 
   // documents (knowledge)
-  listDocuments: () => req<DocumentSummary[]>("/documents"),
+  listDocuments: (folderId?: string) =>
+    req<DocumentSummary[]>(
+      folderId ? `/documents?folder_id=${encodeURIComponent(folderId)}` : "/documents",
+    ),
   getDocument: (id: string) =>
     req<DocumentDetail>(`/documents/${encodeURIComponent(id)}`),
-  uploadDocument: (file: File): Promise<DocumentSummary> => {
+  uploadDocument: (file: File, folderId?: string): Promise<DocumentSummary> => {
     const formData = new FormData();
     formData.append("file", file);
+    if (folderId) formData.append("folder_id", folderId);
     return fetch(`${BASE}/documents`, {
       method: "POST",
       body: formData,

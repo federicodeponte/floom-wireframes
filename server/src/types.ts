@@ -244,6 +244,7 @@ export interface DocumentRecord {
   content_type: string;
   raw_text: string;
   file_size: number | null;
+  folder_id: string | null;
   created_at: string;
 }
 

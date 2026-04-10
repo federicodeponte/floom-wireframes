@@ -26,7 +26,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { ArrowLeft, Trash2, ChevronDown, ChevronRight, KeyRound, Share2, Copy, Check, Link, Clock, Webhook, RefreshCw, AlertTriangle, Plus, X, FolderOpen, GitBranch, RotateCcw, Rocket, Settings, Code, MoreHorizontal, Tag } from "lucide-react";
+import { ArrowLeft, Trash2, ChevronDown, ChevronRight, KeyRound, Share2, Copy, Check, Link, Clock, Webhook, RefreshCw, AlertTriangle, Plus, X, FolderOpen, GitBranch, RotateCcw, Rocket, Settings, Code, MoreHorizontal, Tag, FileText } from "lucide-react";
 
 // Emerald primary button styling, matches the login page CTA.
 const EMERALD_BUTTON_CLASS =
@@ -1531,11 +1531,21 @@ function AppMetaSummary({
 }) {
   const [editing, setEditing] = useState(false);
   const [folders, setFolders] = useState<FolderSummary[]>([]);
+  const [folderDocCount, setFolderDocCount] = useState<number>(0);
   const labels = app.labels ?? [];
 
   useEffect(() => {
     api.listFolders().then(setFolders).catch(() => {});
   }, []);
+
+  // If the app is in a folder, count how many knowledge docs are scoped to it
+  useEffect(() => {
+    if (app.folder_id && app.manifest.knowledge_enabled) {
+      api.listDocuments(app.folder_id).then((docs) => setFolderDocCount(docs.length)).catch(() => {});
+    } else {
+      setFolderDocCount(0);
+    }
+  }, [app.folder_id, app.manifest.knowledge_enabled]);
 
   const folderName = app.folder_id
     ? folders.find((f) => f.id === app.folder_id)?.name ?? null
@@ -1561,7 +1571,7 @@ function AppMetaSummary({
     );
   }
 
-  if (summaryParts.length === 0) {
+  if (summaryParts.length === 0 && folderDocCount === 0) {
     return (
       <button
         type="button"
@@ -1574,15 +1584,23 @@ function AppMetaSummary({
   }
 
   return (
-    <button
-      type="button"
-      onClick={() => setEditing(true)}
-      className="mt-1.5 text-xs text-muted-foreground hover:text-foreground transition-colors flex items-center gap-1.5"
-      title="Edit labels and folder"
-    >
-      {folderName && <FolderOpen className="size-3" />}
-      <span>{summaryParts.join(" · ")}</span>
-    </button>
+    <div className="mt-1.5 flex items-center gap-2">
+      <button
+        type="button"
+        onClick={() => setEditing(true)}
+        className="text-xs text-muted-foreground hover:text-foreground transition-colors flex items-center gap-1.5"
+        title="Edit labels and folder"
+      >
+        {folderName && <FolderOpen className="size-3" />}
+        {summaryParts.length > 0 && <span>{summaryParts.join(" · ")}</span>}
+      </button>
+      {folderDocCount > 0 && folderName && (
+        <span className="inline-flex items-center gap-1 text-[10px] text-blue-600 dark:text-blue-400">
+          <FileText className="size-2.5" />
+          {folderDocCount} doc{folderDocCount !== 1 ? "s" : ""} from {folderName}
+        </span>
+      )}
+    </div>
   );
 }
 

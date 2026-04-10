@@ -130,6 +130,7 @@ export type DocumentSummary = {
   name: string;
   content_type: string;
   file_size: number;
+  folder_id: string | null;
   created_at: string;
 };
 

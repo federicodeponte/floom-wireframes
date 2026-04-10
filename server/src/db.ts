@@ -323,6 +323,14 @@ db.exec(`
   CREATE INDEX IF NOT EXISTS idx_docs_workspace ON documents(workspace_id);
 `);
 
+// ---------- documents folder_id migration ----------
+try {
+  db.exec('ALTER TABLE documents ADD COLUMN folder_id TEXT');
+} catch {
+  // column already exists
+}
+db.exec('CREATE INDEX IF NOT EXISTS idx_docs_folder ON documents(folder_id)');
+
 // ---------- oauth tables ----------
 db.exec(`
   CREATE TABLE IF NOT EXISTS oauth_providers (

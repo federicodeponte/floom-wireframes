@@ -123,6 +123,9 @@ documentsRouter.post('/', async (c) => {
   const filename = file.name || 'untitled';
   const fileSize = file.size;
 
+  // Optional folder_id to scope the document to a specific folder
+  const folderId = (form.get('folder_id') as string | null) || null;
+
   if (fileSize > MAX_FILE_SIZE) {
     return c.json(
       { error: `File too large (${(fileSize / 1024 / 1024).toFixed(1)} MB). Maximum is 10 MB.` },
@@ -143,8 +146,8 @@ documentsRouter.post('/', async (c) => {
 
   const id = newDocumentId();
   db.prepare(
-    'INSERT INTO documents (id, workspace_id, name, content_type, raw_text, file_size) VALUES (?, ?, ?, ?, ?, ?)',
-  ).run(id, workspaceId, filename, resolvedType, rawText, fileSize);
+    'INSERT INTO documents (id, workspace_id, name, content_type, raw_text, file_size, folder_id) VALUES (?, ?, ?, ?, ?, ?, ?)',
+  ).run(id, workspaceId, filename, resolvedType, rawText, fileSize, folderId);
 
   const row = db.prepare('SELECT * FROM documents WHERE id = ?').get(id) as DocumentRecord;
 
@@ -159,6 +162,7 @@ documentsRouter.post('/', async (c) => {
       name: row.name,
       content_type: row.content_type,
       file_size: row.file_size,
+      folder_id: row.folder_id ?? null,
       created_at: row.created_at,
       ...(warning && { warning }),
     },
@@ -167,13 +171,24 @@ documentsRouter.post('/', async (c) => {
 });
 
 // GET /api/documents -- list documents in active workspace (no raw_text)
+// Optional ?folder_id= filter: "none" for workspace-only (folder_id IS NULL),
+// or a specific folder ID. Omit for all documents.
 documentsRouter.get('/', (c) => {
   const workspaceId = resolveWorkspaceId(c.req.header('cookie'));
-  const rows = db
-    .prepare(
-      'SELECT id, name, content_type, file_size, created_at FROM documents WHERE workspace_id = ? ORDER BY created_at DESC',
-    )
-    .all(workspaceId) as Pick<DocumentRecord, 'id' | 'name' | 'content_type' | 'file_size' | 'created_at'>[];
+  const folderFilter = c.req.query('folder_id');
+
+  let sql = 'SELECT id, name, content_type, file_size, folder_id, created_at FROM documents WHERE workspace_id = ?';
+  const params: unknown[] = [workspaceId];
+
+  if (folderFilter === 'none') {
+    sql += ' AND folder_id IS NULL';
+  } else if (folderFilter) {
+    sql += ' AND folder_id = ?';
+    params.push(folderFilter);
+  }
+  sql += ' ORDER BY created_at DESC';
+
+  const rows = db.prepare(sql).all(...params) as Pick<DocumentRecord, 'id' | 'name' | 'content_type' | 'file_size' | 'folder_id' | 'created_at'>[];
   return c.json(rows);
 });
 
@@ -188,6 +203,7 @@ documentsRouter.get('/:id', (c) => {
     content_type: row.content_type,
     raw_text: row.raw_text,
     file_size: row.file_size,
+    folder_id: row.folder_id ?? null,
     created_at: row.created_at,
   });
 });

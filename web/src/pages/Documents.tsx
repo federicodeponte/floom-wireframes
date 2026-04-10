@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api } from "@/lib/api";
-import type { DocumentDetail, DocumentSummary } from "@/lib/types";
+import type { DocumentDetail, DocumentSummary, FolderSummary } from "@/lib/types";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { FileText, Trash2, Upload, X } from "lucide-react";
+import { FileText, Trash2, Upload, X, FolderOpen } from "lucide-react";
 
 const TYPE_LABELS: Record<string, string> = {
   "text/plain": "TXT",
@@ -22,30 +22,42 @@ function formatBytes(bytes: number): string {
 
 export function Documents() {
   const [docs, setDocs] = useState<DocumentSummary[]>([]);
+  const [folders, setFolders] = useState<FolderSummary[]>([]);
   const [err, setErr] = useState<string | null>(null);
   const [uploading, setUploading] = useState(false);
   const [dragOver, setDragOver] = useState(false);
   const [preview, setPreview] = useState<DocumentDetail | null>(null);
   const [loadingPreview, setLoadingPreview] = useState(false);
+  // Upload target: "" = workspace (no folder), or a folder ID
+  const [uploadFolderId, setUploadFolderId] = useState<string>("");
+  // Filter: "" = all, "none" = workspace only, or a folder ID
+  const [filterFolderId, setFilterFolderId] = useState<string>("");
   const fileRef = useRef<HTMLInputElement>(null);
 
   const load = useCallback(() => {
+    const fParam = filterFolderId || undefined;
     api
-      .listDocuments()
+      .listDocuments(fParam)
       .then(setDocs)
       .catch((e: Error) => setErr(e.message));
+  }, [filterFolderId]);
+
+  useEffect(() => {
+    api.listFolders().then(setFolders).catch(() => {});
   }, []);
 
   useEffect(() => {
     load();
   }, [load]);
 
+  const folderMap = new Map(folders.map((f) => [f.id, f.name]));
+
   async function handleUpload(files: FileList | File[]) {
     setErr(null);
     setUploading(true);
     try {
       for (const file of Array.from(files)) {
-        await api.uploadDocument(file);
+        await api.uploadDocument(file, uploadFolderId || undefined);
       }
       load();
     } catch (e) {
@@ -114,6 +126,24 @@ export function Documents() {
           <CardTitle className="text-base">Upload document</CardTitle>
         </CardHeader>
         <CardContent>
+          {/* Folder scope selector for uploads */}
+          {folders.length > 0 && (
+            <div className="mb-3 flex items-center gap-2">
+              <span className="text-xs text-muted-foreground">Upload to:</span>
+              <select
+                value={uploadFolderId}
+                onChange={(e) => setUploadFolderId(e.target.value)}
+                className="text-xs border border-border rounded px-2 py-1 bg-background"
+              >
+                <option value="">All apps (workspace)</option>
+                {folders.map((f) => (
+                  <option key={f.id} value={f.id}>
+                    {f.name} folder
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
           <div
             onDragOver={(e) => {
               e.preventDefault();
@@ -162,9 +192,26 @@ export function Documents() {
 
       {/* Document list */}
       <div>
-        <h2 className="text-sm font-medium mb-2">
-          Documents ({docs.length})
-        </h2>
+        <div className="flex items-center justify-between mb-2">
+          <h2 className="text-sm font-medium">
+            Documents ({docs.length})
+          </h2>
+          {folders.length > 0 && (
+            <select
+              value={filterFolderId}
+              onChange={(e) => setFilterFolderId(e.target.value)}
+              className="text-xs border border-border rounded px-2 py-1 bg-background"
+            >
+              <option value="">All</option>
+              <option value="none">Workspace only</option>
+              {folders.map((f) => (
+                <option key={f.id} value={f.id}>
+                  {f.name}
+                </option>
+              ))}
+            </select>
+          )}
+        </div>
         {docs.length === 0 ? (
           <p className="text-xs text-muted-foreground">
             No documents uploaded yet.
@@ -184,12 +231,23 @@ export function Documents() {
                       <p className="text-sm font-medium truncate">
                         {doc.name}
                       </p>
-                      <p className="text-[10px] text-muted-foreground">
-                        {TYPE_LABELS[doc.content_type] || doc.content_type}
-                        {" \u00b7 "}
-                        {formatBytes(doc.file_size)}
-                        {" \u00b7 "}
-                        {new Date(doc.created_at).toLocaleString()}
+                      <p className="text-[10px] text-muted-foreground flex items-center gap-1 flex-wrap">
+                        <span>{TYPE_LABELS[doc.content_type] || doc.content_type}</span>
+                        <span>{"\u00b7"}</span>
+                        <span>{formatBytes(doc.file_size)}</span>
+                        <span>{"\u00b7"}</span>
+                        <span>{new Date(doc.created_at).toLocaleString()}</span>
+                        <span>{"\u00b7"}</span>
+                        {doc.folder_id ? (
+                          <span className="inline-flex items-center gap-0.5 px-1.5 py-0 rounded bg-blue-50 text-blue-700 dark:bg-blue-900/30 dark:text-blue-300 text-[10px]">
+                            <FolderOpen className="size-2.5" />
+                            {folderMap.get(doc.folder_id) || "Folder"}
+                          </span>
+                        ) : (
+                          <span className="inline-flex items-center px-1.5 py-0 rounded bg-muted text-muted-foreground text-[10px]">
+                            Workspace
+                          </span>
+                        )}
                       </p>
                     </div>
                   </button>

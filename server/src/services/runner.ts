@@ -176,10 +176,29 @@ export function dispatchRun(
   // Inject workspace knowledge if the manifest opts in.
   // Smart context infusion: match docs against input keywords instead of
   // injecting all documents blindly.
+  // Folder-level scoping: if the app belongs to a folder, load both
+  // workspace-level docs (folder_id IS NULL) and folder-scoped docs.
+  // Folder docs take priority on name collisions.
   if (manifest.knowledge_enabled && app.workspace_id) {
-    const allDocs = db
-      .prepare('SELECT name, raw_text FROM documents WHERE workspace_id = ?')
+    // 1. Always load workspace-level docs (folder_id IS NULL)
+    const workspaceDocs = db
+      .prepare('SELECT name, raw_text FROM documents WHERE workspace_id = ? AND folder_id IS NULL')
       .all(app.workspace_id) as KnowledgeDoc[];
+
+    // 2. If the app has a folder_id, also load folder-scoped docs
+    let folderDocs: KnowledgeDoc[] = [];
+    if (app.folder_id) {
+      folderDocs = db
+        .prepare('SELECT name, raw_text FROM documents WHERE workspace_id = ? AND folder_id = ?')
+        .all(app.workspace_id, app.folder_id) as KnowledgeDoc[];
+    }
+
+    // 3. Merge: folder docs override workspace docs on name collision
+    const docMap = new Map<string, KnowledgeDoc>();
+    for (const doc of workspaceDocs) docMap.set(doc.name, doc);
+    for (const doc of folderDocs) docMap.set(doc.name, doc); // override
+    const allDocs = Array.from(docMap.values());
+
     if (allDocs.length > 0) {
       const actionSpec = manifest.actions[action];
       const { matched, keywords } = matchKnowledgeDocs(
@@ -191,6 +210,11 @@ export function dispatchRun(
         const matchedNames = matched.map((d) => d.name).join(', ');
         console.log(
           `[runner] injecting ${matched.length}/${allDocs.length} knowledge docs (matched: ${matchedNames})`,
+        );
+      }
+      if (folderDocs.length > 0) {
+        console.log(
+          `[runner] knowledge sources: ${workspaceDocs.length} workspace + ${folderDocs.length} folder docs`,
         );
       }
       const knowledge: Record<string, string> = {};
