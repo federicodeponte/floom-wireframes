@@ -12,6 +12,7 @@ import {
 } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { DATA_DIR } from '../db.js';
+import bcrypt from 'bcryptjs';
 
 // --- password ---------------------------------------------------------------
 
@@ -48,6 +49,42 @@ export function verifyPassword(input: string): boolean {
   const b = createHmac('sha256', 'floom-pw').update(expected).digest();
   if (a.length !== b.length) return false;
   return timingSafeEqual(a, b);
+}
+
+// --- user-based password verification ---------------------------------------
+
+import { db } from '../db.js';
+
+export interface UserRow {
+  id: string;
+  name: string;
+  email: string | null;
+  password_hash: string;
+  role: 'admin' | 'member';
+  created_at: string;
+}
+
+/**
+ * Try to match a password against all users in the database.
+ * If `email` is provided, only match that user.
+ * Returns the matched user or null.
+ */
+export function verifyUserPassword(password: string, email?: string): UserRow | null {
+  if (typeof password !== 'string' || password.length === 0) return null;
+
+  if (email) {
+    const user = db.prepare('SELECT * FROM users WHERE email = ?').get(email) as UserRow | undefined;
+    if (!user) return null;
+    if (bcrypt.compareSync(password, user.password_hash)) return user;
+    return null;
+  }
+
+  // No email: check password against all users (backwards-compatible single-password flow).
+  const users = db.prepare('SELECT * FROM users').all() as UserRow[];
+  for (const user of users) {
+    if (bcrypt.compareSync(password, user.password_hash)) return user;
+  }
+  return null;
 }
 
 // --- cookie signing ---------------------------------------------------------
@@ -94,45 +131,67 @@ function b64urlDecode(input: string): Buffer {
 
 /**
  * Create a signed session cookie value of the form
- *   base64url(expiryIso) + "." + base64url(hmacSha256(expiryIso))
- * Simple, self-contained, no DB lookup needed on verification.
+ *   base64url(userId:expiryIso) + "." + base64url(hmacSha256(userId:expiryIso))
+ * Embeds the userId so we can identify who's logged in from the cookie alone.
  */
-export function signSession(now: Date = new Date()): string {
+export function signSession(userId: string, now: Date = new Date()): string {
   const expiry = new Date(now.getTime() + SESSION_TTL_MS).toISOString();
+  const payload = `${userId}:${expiry}`;
   const secret = getCookieSecret();
-  const sig = createHmac('sha256', secret).update(expiry).digest();
-  return `${b64url(expiry)}.${b64url(sig)}`;
+  const sig = createHmac('sha256', secret).update(payload).digest();
+  return `${b64url(payload)}.${b64url(sig)}`;
 }
 
 /**
- * Verify a session cookie. Returns true iff:
- *  - the value parses as "payload.signature"
- *  - the HMAC matches in constant time
- *  - the embedded expiry is in the future
+ * Verify a session cookie. Returns the userId if valid, or null if invalid.
+ * Supports both new format (userId:expiry) and old format (expiry only, returns 'user_admin').
  */
-export function verifySession(cookieValue: string | undefined): boolean {
-  if (!cookieValue || typeof cookieValue !== 'string') return false;
+export function verifySession(cookieValue: string | undefined): string | null {
+  if (!cookieValue || typeof cookieValue !== 'string') return null;
   const parts = cookieValue.split('.');
-  if (parts.length !== 2) return false;
-  const [expiryEnc, sigEnc] = parts;
-  let expiryStr: string;
+  if (parts.length !== 2) return null;
+  const [payloadEnc, sigEnc] = parts;
+  let payloadStr: string;
   let sig: Buffer;
   try {
-    expiryStr = b64urlDecode(expiryEnc).toString('utf8');
+    payloadStr = b64urlDecode(payloadEnc).toString('utf8');
     sig = b64urlDecode(sigEnc);
   } catch {
-    return false;
+    return null;
   }
 
   const secret = getCookieSecret();
-  const expected = createHmac('sha256', secret).update(expiryStr).digest();
-  if (sig.length !== expected.length) return false;
-  if (!timingSafeEqual(sig, expected)) return false;
+  const expected = createHmac('sha256', secret).update(payloadStr).digest();
+  if (sig.length !== expected.length) return null;
+  if (!timingSafeEqual(sig, expected)) return null;
+
+  // Parse payload: either "userId:expiryIso" or just "expiryIso" (old format)
+  const colonIdx = payloadStr.indexOf(':');
+  let userId: string;
+  let expiryStr: string;
+
+  if (colonIdx !== -1) {
+    const candidate = payloadStr.slice(0, colonIdx);
+    const rest = payloadStr.slice(colonIdx + 1);
+    // Check if the part before the colon looks like a userId (not an ISO date)
+    if (candidate.startsWith('usr_') || candidate === 'user_admin') {
+      userId = candidate;
+      expiryStr = rest;
+    } else {
+      // Old format: entire payload is the expiry (ISO dates contain colons)
+      userId = 'user_admin';
+      expiryStr = payloadStr;
+    }
+  } else {
+    // No colon at all: old format
+    userId = 'user_admin';
+    expiryStr = payloadStr;
+  }
 
   const expiry = Date.parse(expiryStr);
-  if (Number.isNaN(expiry)) return false;
-  if (expiry <= Date.now()) return false;
-  return true;
+  if (Number.isNaN(expiry)) return null;
+  if (expiry <= Date.now()) return null;
+  return userId;
 }
 
 // --- cookie header helpers --------------------------------------------------

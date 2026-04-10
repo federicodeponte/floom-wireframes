@@ -185,6 +185,7 @@ export interface RunRecord {
   parent_run_id: string | null;
   feedback: string | null;
   environment: Environment;
+  user_id: string | null;
 }
 
 export interface FolderRecord {

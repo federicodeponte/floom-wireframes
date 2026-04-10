@@ -72,6 +72,7 @@ function rowToRun(row: RunRecord): Record<string, unknown> {
     parent_run_id: row.parent_run_id ?? null,
     feedback: row.feedback ?? null,
     environment: row.environment ?? 'production',
+    user_id: (row as RunRecord & { user_id?: string }).user_id ?? null,
   };
 }
 
@@ -551,9 +552,10 @@ appsRouter.post('/:id/run', async (c) => {
   }
 
   const runId = newRunId();
+  const userId = c.req.header('x-floom-user-id') ?? null;
   db.prepare(
-    `INSERT INTO runs (id, app_id, action, inputs, status, triggered_by, parent_run_id, feedback, environment) VALUES (?, ?, ?, ?, 'pending', 'manual', ?, ?, ?)`,
-  ).run(runId, id, actionName, JSON.stringify(inputs), parentRunId, feedbackText, environment);
+    `INSERT INTO runs (id, app_id, action, inputs, status, triggered_by, parent_run_id, feedback, environment, user_id) VALUES (?, ?, ?, ?, 'pending', 'manual', ?, ?, ?, ?)`,
+  ).run(runId, id, actionName, JSON.stringify(inputs), parentRunId, feedbackText, environment, userId);
 
   dispatchRun(row, manifest, runId, actionName, inputs, environment);
 

@@ -101,6 +101,15 @@ export type RunRecord = {
   parent_run_id: string | null;
   feedback: string | null;
   environment?: "production" | "staging";
+  user_id?: string | null;
+};
+
+export type UserSummary = {
+  id: string;
+  name: string;
+  email: string | null;
+  role: "admin" | "member";
+  created_at: string;
 };
 
 export type AppVersion = {

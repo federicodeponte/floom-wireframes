@@ -19,3 +19,5 @@ export const newWorkflowId = () => `wf_${nano()}`;
 export const newWorkflowRunId = () => `wfr_${nano()}`;
 export const newVoteId = () => `vot_${nano()}`;
 export const newCommentId = () => `cmt_${nano()}`;
+export const newUserId = () => `usr_${nano()}`;
+export const newWebhookId = () => `wh_${nano()}`;

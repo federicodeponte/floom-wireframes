@@ -6,7 +6,6 @@ import {
   User as UserIcon,
   KeyRound,
   BookOpen,
-  GitBranch,
   Inbox,
   Palette,
   Users,
@@ -17,7 +16,6 @@ import { Dashboard } from "./pages/Dashboard";
 import { AppDetail } from "./pages/AppDetail";
 import { Secrets } from "./pages/Secrets";
 import { Documents } from "./pages/Documents";
-import { Connections } from "./pages/Connections";
 import { Marketplace } from "./pages/Marketplace";
 import { Workflows } from "./pages/Workflows";
 import { Login } from "./pages/Login";
@@ -27,9 +25,10 @@ import { PublicDocs } from "./pages/PublicDocs";
 import { FeedbackInbox } from "./pages/FeedbackInbox";
 import { BrandingSettings } from "./pages/BrandingSettings";
 import { Engine } from "./pages/Engine";
+import { Users as UsersPage } from "./pages/Users";
 import { FeedbackWidget } from "./components/FeedbackWidget";
 import { api } from "./lib/api";
-import type { Workspace } from "./lib/types";
+import type { UserSummary, Workspace } from "./lib/types";
 import { Popover, PopoverTrigger, PopoverContent, PopoverClose } from "./components/ui/popover";
 import { Input } from "./components/ui/input";
 import { Button } from "./components/ui/button";
@@ -47,7 +46,7 @@ type RouteName =
   | "app-docs"
   | "secrets"
   | "documents"
-  | "connections"
+  | "users"
   | "workspaces"
   | "marketplace"
   | "workflows"
@@ -88,7 +87,7 @@ function parseHash(hash: string): { name: RouteName; id?: string; slug?: string 
   if (resolved === "dashboard") return { name: "dashboard" };
   if (resolved === "secrets") return { name: "secrets" };
   if (resolved === "documents") return { name: "documents" };
-  if (resolved === "connections") return { name: "connections" };
+  if (resolved === "users") return { name: "users" };
   if (resolved === "workspaces") return { name: "workspaces" };
   if (resolved === "marketplace") return { name: "marketplace" };
   if (resolved === "workflows") return { name: "workflows" };
@@ -103,6 +102,7 @@ type AuthState = "loading" | "authed" | "anon";
 export function App() {
   const [route, setRoute] = useState(() => parseHash(window.location.hash));
   const [auth, setAuth] = useState<AuthState>("loading");
+  const [currentUser, setCurrentUser] = useState<UserSummary | null>(null);
   const [workspaces, setWorkspaces] = useState<Workspace[]>([]);
   const [activeWorkspace, setActiveWorkspace] = useState<Workspace | null>(null);
   const [wsKey, setWsKey] = useState(0); // bump to force child re-render on workspace switch
@@ -135,9 +135,15 @@ export function App() {
       .me()
       .then((res) => {
         setAuth(res.authenticated ? "authed" : "anon");
+        if (res.authenticated && res.user) {
+          setCurrentUser(res.user);
+        } else {
+          setCurrentUser(null);
+        }
       })
       .catch(() => {
         setAuth("anon");
+        setCurrentUser(null);
       });
   }, []);
 
@@ -284,7 +290,7 @@ export function App() {
         {route.name === "workflows" && <Workflows key={wsKey} />}
         {route.name === "secrets" && <Secrets key={wsKey} />}
         {route.name === "documents" && <Documents key={wsKey} />}
-        {route.name === "connections" && <Connections key={wsKey} />}
+        {route.name === "users" && <UsersPage currentUserId={currentUser?.id} />}
         {route.name === "workspaces" && (
           <WorkspaceSettings
             workspaces={workspaces}
@@ -479,9 +485,7 @@ function MenuItem({
 }
 
 function WorkspaceSettingsMenu({ currentRoute }: { currentRoute: RouteName }) {
-  const isActive =
-    currentRoute === "secrets" ||
-    currentRoute === "workflows";
+  const isActive = currentRoute === "secrets";
   return (
     <Popover>
       <PopoverTrigger
@@ -511,12 +515,6 @@ function WorkspaceSettingsMenu({ currentRoute }: { currentRoute: RouteName }) {
           label="Secrets"
           active={currentRoute === "secrets"}
         />
-        <MenuItem
-          href="#/workflows"
-          icon={<GitBranch className="size-3.5" />}
-          label="Workflows"
-          active={currentRoute === "workflows"}
-        />
       </PopoverContent>
     </Popover>
   );
@@ -537,7 +535,8 @@ function AccountMenu({
   const isActive =
     currentRoute === "feedback" ||
     currentRoute === "branding" ||
-    currentRoute === "workspaces";
+    currentRoute === "workspaces" ||
+    currentRoute === "users";
   return (
     <Popover>
       <PopoverTrigger
@@ -572,6 +571,12 @@ function AccountMenu({
           icon={<Palette className="size-3.5" />}
           label="Branding"
           active={currentRoute === "branding"}
+        />
+        <MenuItem
+          href="#/users"
+          icon={<Users className="size-3.5" />}
+          label="Users"
+          active={currentRoute === "users"}
         />
         <MenuItem
           href="#/workspaces"

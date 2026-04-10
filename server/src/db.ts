@@ -2,6 +2,7 @@ import Database from 'better-sqlite3';
 import { mkdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { newSecretId, newVersionId, newWorkspaceId } from './lib/ids.js';
+import bcrypt from 'bcryptjs';
 
 export const DATA_DIR = process.env.DATA_DIR || './data';
 export const APPS_DIR = join(DATA_DIR, 'apps');
@@ -590,6 +591,19 @@ db.exec(`
   CREATE INDEX IF NOT EXISTS idx_hub_comments_entry ON hub_comments(hub_entry_id, created_at DESC);
 `);
 
+// ---------- notification webhooks ----------
+db.exec(`
+  CREATE TABLE IF NOT EXISTS notification_webhooks (
+    id TEXT PRIMARY KEY,
+    workspace_id TEXT NOT NULL,
+    url TEXT NOT NULL,
+    events TEXT NOT NULL,
+    enabled INTEGER DEFAULT 1,
+    created_at TEXT NOT NULL DEFAULT (datetime('now'))
+  );
+  CREATE INDEX IF NOT EXISTS idx_notification_webhooks_workspace ON notification_webhooks(workspace_id);
+`);
+
 // ---------- branding table ----------
 db.exec(`
   CREATE TABLE IF NOT EXISTS branding (
@@ -688,4 +702,37 @@ db.exec(`
       JSON.stringify(sampleSteps),
     );
   }
+}
+
+// ---------- users table (multi-user auth) ----------
+db.exec(`
+  CREATE TABLE IF NOT EXISTS users (
+    id TEXT PRIMARY KEY,
+    name TEXT NOT NULL,
+    email TEXT UNIQUE,
+    password_hash TEXT NOT NULL,
+    role TEXT NOT NULL DEFAULT 'member',
+    created_at TEXT NOT NULL DEFAULT (datetime('now'))
+  );
+`);
+
+// On first boot: if no users exist and AUTH_PASSWORD is set, create a default admin.
+{
+  const userCount = (db.prepare('SELECT COUNT(*) as c FROM users').get() as { c: number }).c;
+  if (userCount === 0) {
+    const pw = process.env.AUTH_PASSWORD;
+    if (pw && pw.trim().length > 0) {
+      const hash = bcrypt.hashSync(pw, 10);
+      db.prepare(
+        'INSERT INTO users (id, name, email, password_hash, role) VALUES (?, ?, ?, ?, ?)',
+      ).run('user_admin', 'Admin', null, hash, 'admin');
+    }
+  }
+}
+
+// ---------- runs user_id migration ----------
+try {
+  db.exec('ALTER TABLE runs ADD COLUMN user_id TEXT');
+} catch {
+  // column already exists
 }

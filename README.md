@@ -6,6 +6,18 @@ Live instance: [https://docker.floom.dev](https://docker.floom.dev)
 
 ## Quick Start
 
+### Option A: Docker Hub (recommended)
+
+```bash
+docker run -d -p 3000:3000 \
+  -v /var/run/docker.sock:/var/run/docker.sock \
+  -v floom-data:/data \
+  -e AUTH_PASSWORD=your-secret-password \
+  floomhq/floom-docker:latest
+```
+
+### Option B: Build from source
+
 ```bash
 git clone https://github.com/floomhq/floom-docker.git
 cd floom-docker

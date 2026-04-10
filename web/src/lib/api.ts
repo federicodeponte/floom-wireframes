@@ -1,4 +1,4 @@
-import type { AppSummary, AppVersion, DocumentDetail, DocumentSummary, FolderSummary, HubEntry, OAuthConnection, OAuthProvider, RunRecord, SecretSummary, Workflow, WorkflowRun, WorkflowStep, Workspace } from "./types";
+import type { AppSummary, AppVersion, DocumentDetail, DocumentSummary, FolderSummary, HubEntry, OAuthConnection, OAuthProvider, RunRecord, SecretSummary, UserSummary, Workflow, WorkflowRun, WorkflowStep, Workspace } from "./types";
 
 const BASE = "/api";
 
@@ -47,20 +47,20 @@ export const api = {
   health: () => req<{ ok: boolean; version: string }>("/health"),
 
   // auth
-  login: (password: string) =>
-    req<{ ok: true }>("/auth/login", {
+  login: (password: string, email?: string) =>
+    req<{ ok: true; user: UserSummary }>("/auth/login", {
       method: "POST",
-      body: JSON.stringify({ password }),
+      body: JSON.stringify(email ? { email, password } : { password }),
     }),
   logout: () =>
     req<{ ok: true }>("/auth/logout", {
       method: "POST",
     }),
-  me: async (): Promise<{ authenticated: boolean }> => {
+  me: async (): Promise<{ authenticated: boolean; user?: UserSummary }> => {
     // The auth probe is expected to return 401 before login. Catching it here
     // avoids a noisy Error in the browser console on the login screen.
     try {
-      return await req<{ authenticated: boolean }>("/auth/me");
+      return await req<{ authenticated: boolean; user?: UserSummary }>("/auth/me");
     } catch (e) {
       const err = e as Error & { status?: number };
       if (err.status === 401) return { authenticated: false };
@@ -432,6 +432,47 @@ export const api = {
       method: "POST",
       body: JSON.stringify({ input }),
     }),
+
+  // Users
+  listUsers: () => req<UserSummary[]>("/users"),
+  createUser: (body: { name: string; email?: string; password: string; role?: string }) =>
+    req<UserSummary>("/users", {
+      method: "POST",
+      body: JSON.stringify(body),
+    }),
+  updateUser: (id: string, body: { name?: string; email?: string; password?: string; role?: string }) =>
+    req<UserSummary>(`/users/${encodeURIComponent(id)}`, {
+      method: "PATCH",
+      body: JSON.stringify(body),
+    }),
+  deleteUser: (id: string) =>
+    req<{ ok: true }>(`/users/${encodeURIComponent(id)}`, { method: "DELETE" }),
+
+  // Analytics
+  getAnalytics: () => req<{
+    overview: { total_runs: number; success_rate: number; avg_duration_ms: number; active_apps: number };
+    runs_by_day: Array<{ date: string; success: number; error: number; timeout: number; pending: number }>;
+    top_apps: Array<{ name: string; run_count: number; success_rate: number; avg_duration_ms: number | null; last_run: string }>;
+    recent_errors: Array<{ app_name: string; action: string; error_type: string | null; error: string | null; started_at: string }>;
+    active_schedules: Array<{ app_name: string; action: string; schedule: string; schedule_human: string; last_run_status: string | null; last_run_at: string | null }>;
+  }>("/analytics"),
+
+  // Notifications (webhooks)
+  listNotifications: () => req<Array<{ id: string; url: string; events: string[]; enabled: boolean; created_at: string }>>("/notifications"),
+  createNotification: (body: { url: string; events: string[] }) =>
+    req<{ id: string; url: string; events: string[]; enabled: boolean; created_at: string }>("/notifications", {
+      method: "POST",
+      body: JSON.stringify(body),
+    }),
+  deleteNotification: (id: string) =>
+    req<{ ok: true }>(`/notifications/${encodeURIComponent(id)}`, { method: "DELETE" }),
+  toggleNotification: (id: string, enabled: boolean) =>
+    req<{ ok: true }>(`/notifications/${encodeURIComponent(id)}`, {
+      method: "PATCH",
+      body: JSON.stringify({ enabled }),
+    }),
+  testNotification: (id: string) =>
+    req<{ ok: boolean; status?: number; error?: string }>(`/notifications/${encodeURIComponent(id)}/test`, { method: "POST" }),
 };
 
 // Public API methods (no credentials needed)

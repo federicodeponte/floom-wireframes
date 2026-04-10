@@ -1,6 +1,7 @@
 import { db } from '../db.js';
 import { newRunId, newWorkflowRunId } from '../lib/ids.js';
 import { dispatchRun } from './runner.js';
+import { notify } from './notifier.js';
 import { interpolate, resolvePath, evaluateCondition } from '../lib/interpolate.js';
 import type {
   AppRecord,
@@ -147,6 +148,12 @@ export async function executeNextStep(runId: string): Promise<void> {
         db.prepare(
           `UPDATE workflow_runs SET status = 'paused', pause_reason = ? WHERE id = ?`,
         ).run(pauseMsg, runId);
+        notify(workflow.workspace_id, 'workflow_paused', {
+          workflow_name: workflow.name,
+          step_name: step.name,
+          pause_reason: pauseMsg,
+          workflow_run_id: runId,
+        });
         return;
       }
 

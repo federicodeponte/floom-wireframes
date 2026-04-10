@@ -23,6 +23,9 @@ import { feedbackRouter } from './routes/feedback.js';
 import { brandingRouter } from './routes/branding.js';
 import { hubRouter } from './routes/hub.js';
 import { workflowsRouter, workflowRunsRouter } from './routes/workflows.js';
+import { usersRouter } from './routes/users.js';
+import { analyticsRouter } from './routes/analytics.js';
+import { notificationsRouter } from './routes/notifications.js';
 import {
   getCookieSecret,
   getPassword,
@@ -106,9 +109,12 @@ app.use('/api/*', async (c, next) => {
     if (c.req.method === 'DELETE' && path.includes('/comments/')) return next();
   }
   const session = readSessionCookie(c.req.header('cookie'));
-  if (!verifySession(session)) {
+  const userId = verifySession(session);
+  if (!userId) {
     return c.json({ error: 'Unauthorized' }, 401);
   }
+  // Stash userId on the request header so downstream routes can read it.
+  c.req.raw.headers.set('x-floom-user-id', userId);
   return next();
 });
 
@@ -124,6 +130,9 @@ app.route('/api/branding', brandingRouter);
 app.route('/api/hub', hubRouter);
 app.route('/api/workflows', workflowsRouter);
 app.route('/api/workflow-runs', workflowRunsRouter);
+app.route('/api/users', usersRouter);
+app.route('/api/analytics', analyticsRouter);
+app.route('/api/notifications', notificationsRouter);
 
 // ----- static web serving -----
 // In dev: ../web/dist ; in prod (dist/index.js): ../../web/dist

@@ -2,6 +2,7 @@ import { db } from '../db.js';
 import { runAppContainer } from './docker.js';
 import { getOrCreateStream, finishStream } from '../lib/log-stream.js';
 import { matchKnowledgeDocs, type KnowledgeDoc } from '../lib/knowledge-matcher.js';
+import { notify } from './notifier.js';
 import type { AppRecord, AppVersionRecord, DocumentRecord, Environment, ErrorType, NormalizedManifest, OAuthConnectionRecord, OAuthProviderRecord, RunRecord, RunStatus } from '../types.js';
 
 interface UpdateRunArgs {
@@ -341,6 +342,40 @@ async function runActionWorker(opts: {
     });
   } finally {
     finishStream(opts.runId);
+
+    // Fire webhook notifications based on final run status.
+    try {
+      const finishedRun = db.prepare('SELECT * FROM runs WHERE id = ?').get(opts.runId) as RunRecord | undefined;
+      const appRow = db.prepare('SELECT name, workspace_id FROM apps WHERE id = ?').get(opts.appId) as { name: string; workspace_id: string | null } | undefined;
+      if (finishedRun && appRow?.workspace_id) {
+        const wsId = appRow.workspace_id;
+        const appName = appRow.name;
+
+        // run_failure: any error or timeout
+        if (finishedRun.status === 'error' || finishedRun.status === 'timeout') {
+          notify(wsId, 'run_failure', {
+            app_name: appName,
+            action: finishedRun.action,
+            error: finishedRun.error,
+            error_type: finishedRun.error_type,
+            run_id: finishedRun.id,
+          });
+        }
+
+        // schedule_complete: any scheduled run that finishes
+        if (finishedRun.triggered_by === 'schedule') {
+          notify(wsId, 'schedule_complete', {
+            app_name: appName,
+            action: finishedRun.action,
+            status: finishedRun.status,
+            duration_ms: finishedRun.duration_ms,
+            run_id: finishedRun.id,
+          });
+        }
+      }
+    } catch {
+      // Notification errors must never crash the runner.
+    }
   }
 }
 
