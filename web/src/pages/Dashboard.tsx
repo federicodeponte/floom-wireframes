@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
-import { Search, Plus, Pencil, Trash2, ChevronDown, ChevronRight, FolderOpen, MoreHorizontal, Github } from "lucide-react";
+import { type ReactNode, useCallback, useEffect, useMemo, useState } from "react";
+import { Search, Plus, Pencil, Trash2, FolderOpen, MoreHorizontal, Github } from "lucide-react";
 import { api } from "@/lib/api";
 import type { AppSummary, FolderSummary } from "@/lib/types";
 import { getLabelColor } from "@/lib/label-colors";
@@ -17,7 +17,6 @@ export function Dashboard() {
   const [err, setErr] = useState<string | null>(null);
   const [query, setQuery] = useState("");
   const [activeLabel, setActiveLabel] = useState<string | null>(null);
-  const [collapsedFolders, setCollapsedFolders] = useState<Set<string>>(new Set());
   const [renamingFolder, setRenamingFolder] = useState<string | null>(null);
   const [renameValue, setRenameValue] = useState("");
   const [newFolderName, setNewFolderName] = useState("");
@@ -85,15 +84,6 @@ export function Dashboard() {
     }
     return result;
   }, [apps, query, activeLabel]);
-
-  function toggleFolder(id: string) {
-    setCollapsedFolders((prev) => {
-      const next = new Set(prev);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
-      return next;
-    });
-  }
 
   async function handleCreateFolder() {
     const name = newFolderName.trim();
@@ -274,98 +264,86 @@ export function Dashboard() {
             No apps match{activeLabel ? ` label "${activeLabel}"` : ""}{query ? ` "${query}"` : ""}.
           </p>
         </div>
-      ) : hasFolders ? (
-        <div className="space-y-6">
-          {/* Render each folder */}
-          {folders.map((folder) => {
-            const folderApps = folderMap.get(folder.id) ?? [];
-            if (folderApps.length === 0 && (query.trim() || activeLabel)) return null;
-            const isCollapsed = collapsedFolders.has(folder.id);
-            const isRenaming = renamingFolder === folder.id;
-            return (
-              <div key={folder.id}>
-                <div className="flex items-center gap-2 mb-3">
-                  <button
-                    type="button"
-                    onClick={() => toggleFolder(folder.id)}
-                    className="inline-flex items-center gap-1.5 text-sm font-medium text-foreground hover:text-foreground/80 transition-colors"
-                  >
-                    {isCollapsed ? <ChevronRight className="size-4" /> : <ChevronDown className="size-4" />}
-                    <FolderOpen className="size-4 text-muted-foreground" />
-                    {isRenaming ? (
-                      <Input
-                        value={renameValue}
-                        onChange={(e) => setRenameValue(e.target.value)}
-                        className="h-6 text-sm w-40"
-                        autoFocus
-                        onClick={(e) => e.stopPropagation()}
-                        onKeyDown={(e) => {
-                          e.stopPropagation();
-                          if (e.key === "Enter") handleRenameFolder(folder.id);
-                          if (e.key === "Escape") { setRenamingFolder(null); setRenameValue(""); }
-                        }}
-                      />
-                    ) : (
-                      <span>{folder.name}</span>
-                    )}
-                  </button>
-                  <span className="text-xs text-muted-foreground">
-                    {folderApps.length}
-                  </span>
-                  {!isRenaming && (
-                    <>
-                      <button
-                        type="button"
-                        onClick={() => { setRenamingFolder(folder.id); setRenameValue(folder.name); }}
-                        className="text-muted-foreground hover:text-foreground transition-colors"
-                        title="Rename folder"
-                      >
-                        <Pencil className="size-3" />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => handleDeleteFolder(folder.id)}
-                        className="text-muted-foreground hover:text-destructive transition-colors"
-                        title="Delete folder"
-                      >
-                        <Trash2 className="size-3" />
-                      </button>
-                    </>
-                  )}
-                </div>
-                {!isCollapsed && (
-                  folderApps.length > 0 ? (
-                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 pl-6">
-                      {folderApps.map((app) => (
-                        <AppCard key={app.id} app={app} folders={folders} onMoved={reloadAll} />
-                      ))}
-                    </div>
-                  ) : (
-                    <p className="text-xs text-muted-foreground pl-6">No apps in this folder.</p>
-                  )
-                )}
-              </div>
-            );
-          })}
-          {/* Ungrouped apps */}
-          {ungroupedApps.length > 0 && (
-            <div>
-              {folders.length > 0 && (
-                <p className="text-sm font-medium text-muted-foreground mb-3">Ungrouped</p>
-              )}
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-                {ungroupedApps.map((app) => (
-                  <AppCard key={app.id} app={app} folders={folders} onMoved={reloadAll} />
-                ))}
-              </div>
-            </div>
-          )}
-        </div>
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-          {filteredApps.map((app) => (
-            <AppCard key={app.id} app={app} folders={folders} onMoved={reloadAll} />
-          ))}
+          {hasFolders ? (
+            <>
+              {folders.map((folder) => {
+                const folderApps = folderMap.get(folder.id) ?? [];
+                if (folderApps.length === 0 && (query.trim() || activeLabel)) return null;
+                const isRenaming = renamingFolder === folder.id;
+                return (
+                  <FolderSection key={folder.id}>
+                    {/* Folder heading spans all columns */}
+                    <div className="col-span-full flex items-center gap-2 pt-2 first:pt-0">
+                      <FolderOpen className="size-3.5 text-muted-foreground" />
+                      {isRenaming ? (
+                        <Input
+                          value={renameValue}
+                          onChange={(e) => setRenameValue(e.target.value)}
+                          className="h-6 text-sm w-40"
+                          autoFocus
+                          onKeyDown={(e) => {
+                            if (e.key === "Enter") handleRenameFolder(folder.id);
+                            if (e.key === "Escape") { setRenamingFolder(null); setRenameValue(""); }
+                          }}
+                        />
+                      ) : (
+                        <span className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
+                          {folder.name}
+                        </span>
+                      )}
+                      {!isRenaming && (
+                        <>
+                          <button
+                            type="button"
+                            onClick={() => { setRenamingFolder(folder.id); setRenameValue(folder.name); }}
+                            className="text-muted-foreground hover:text-foreground transition-colors"
+                            title="Rename folder"
+                          >
+                            <Pencil className="size-3" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleDeleteFolder(folder.id)}
+                            className="text-muted-foreground hover:text-destructive transition-colors"
+                            title="Delete folder"
+                          >
+                            <Trash2 className="size-3" />
+                          </button>
+                        </>
+                      )}
+                    </div>
+                    {folderApps.length > 0 ? (
+                      folderApps.map((app) => (
+                        <AppCard key={app.id} app={app} folders={folders} onMoved={reloadAll} />
+                      ))
+                    ) : (
+                      <p className="col-span-full text-xs text-muted-foreground">No apps in this folder.</p>
+                    )}
+                  </FolderSection>
+                );
+              })}
+              {ungroupedApps.length > 0 && (
+                <FolderSection>
+                  {folders.length > 0 && (
+                    <div className="col-span-full flex items-center gap-2 pt-2">
+                      <span className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
+                        Ungrouped
+                      </span>
+                    </div>
+                  )}
+                  {ungroupedApps.map((app) => (
+                    <AppCard key={app.id} app={app} folders={folders} onMoved={reloadAll} />
+                  ))}
+                </FolderSection>
+              )}
+            </>
+          ) : (
+            filteredApps.map((app) => (
+              <AppCard key={app.id} app={app} folders={folders} onMoved={reloadAll} />
+            ))
+          )}
         </div>
       )}
     </div>
@@ -499,6 +477,14 @@ function MoveToMenu({
       </PopoverContent>
     </Popover>
   );
+}
+
+/**
+ * Renders children as a React.Fragment so they flow into the parent grid
+ * naturally. The folder heading uses col-span-full to span all columns.
+ */
+function FolderSection({ children }: { children: ReactNode }) {
+  return <>{children}</>;
 }
 
 function EmptyState({ onImportFromGithub }: { onImportFromGithub?: () => void }) {
