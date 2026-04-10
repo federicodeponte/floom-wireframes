@@ -1,7 +1,9 @@
 import { Hono } from 'hono';
 import { db } from '../db.js';
-import { newRunId } from '../lib/ids.js';
+import { newAppId, newRunId, newVersionId } from '../lib/ids.js';
 import { getStream } from '../lib/log-stream.js';
+import { readSessionCookie, verifySession } from '../lib/auth.js';
+import { resolveWorkspaceId } from '../lib/workspace.js';
 import { ManifestError, validateInputs } from '../services/manifest.js';
 import { dispatchRun, getRun } from '../services/runner.js';
 import type { AppRecord, NormalizedManifest, RunRecord } from '../types.js';
@@ -255,4 +257,65 @@ publicRouter.get('/:slug/runs/:runId/stream', (c) => {
       },
     },
   );
+});
+
+// POST /api/public/:slug/clone -- clone a published app into the user's workspace (auth required)
+publicRouter.post('/:slug/clone', (c) => {
+  // Require auth
+  const session = readSessionCookie(c.req.header('cookie'));
+  if (!verifySession(session)) {
+    return c.json({ error: 'Unauthorized' }, 401);
+  }
+
+  const slug = c.req.param('slug');
+  const row = db
+    .prepare('SELECT * FROM apps WHERE published_slug = ? AND public_access = 1')
+    .get(slug) as AppRecord | undefined;
+  if (!row) return c.json({ error: 'App not found' }, 404);
+
+  const workspaceId = resolveWorkspaceId(c.req.header('cookie'));
+  const appId = newAppId();
+  const versionId = newVersionId();
+
+  db.prepare(
+    `INSERT INTO apps (id, name, description, manifest, status, docker_image, code_path, current_version, workspace_id, source_url, labels)
+     VALUES (?, ?, ?, ?, 'active', ?, ?, 1, ?, ?, '[]')`,
+  ).run(
+    appId,
+    row.name,
+    row.description,
+    row.manifest,
+    row.docker_image,
+    row.code_path,
+    workspaceId,
+    row.source_url,
+  );
+
+  // Create a version record pointing at the same Docker image (no rebuild)
+  if (row.docker_image) {
+    db.prepare(
+      `INSERT INTO app_versions (id, app_id, version, code_path, docker_image, change_note)
+       VALUES (?, ?, 1, ?, ?, 'Cloned from published app')`,
+    ).run(versionId, appId, row.code_path, row.docker_image);
+  }
+
+  // Return the new app
+  const manifest = JSON.parse(row.manifest) as NormalizedManifest;
+  return c.json({
+    id: appId,
+    name: row.name,
+    description: row.description,
+    manifest,
+    status: 'active',
+    docker_image: row.docker_image,
+    published_slug: null,
+    public_access: 0,
+    labels: [],
+    folder_id: null,
+    current_version: 1,
+    staging_version: null,
+    source_url: row.source_url,
+    created_at: new Date().toISOString(),
+    updated_at: new Date().toISOString(),
+  }, 201);
 });

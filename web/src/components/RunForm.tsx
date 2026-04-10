@@ -76,8 +76,12 @@ export function RunForm({
         }
       }
       if (input.type === "url" && value) {
+        let urlStr = (value as string).trim();
+        if (urlStr && !urlStr.match(/^https?:\/\//i)) {
+          urlStr = "https://" + urlStr;
+        }
         try {
-          new URL(value as string);
+          new URL(urlStr);
         } catch {
           newErrors[input.name] = "Must be a valid URL";
         }
@@ -89,10 +93,21 @@ export function RunForm({
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
+    // Auto-prepend https:// to URL inputs missing a protocol
+    const normalized = { ...values };
+    for (const input of inputs) {
+      if (input.type === "url") {
+        const v = normalized[input.name];
+        if (typeof v === "string" && v.trim() && !v.match(/^https?:\/\//i)) {
+          normalized[input.name] = "https://" + v.trim();
+        }
+      }
+    }
+    setValues(normalized);
     if (!validate()) return;
     setRunning(true);
     try {
-      await onSubmit(values);
+      await onSubmit(normalized);
     } finally {
       setRunning(false);
     }
@@ -195,12 +210,12 @@ export function RunForm({
 
           {input.type === "url" && (
             <Input
-              type="url"
+              type="text"
               value={(values[input.name] as string) ?? ""}
               onChange={(e) =>
                 setValues((p) => ({ ...p, [input.name]: e.target.value }))
               }
-              placeholder="https://"
+              placeholder={input.placeholder || "example.com"}
               aria-invalid={!!errors[input.name]}
             />
           )}

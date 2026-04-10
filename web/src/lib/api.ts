@@ -354,6 +354,10 @@ export const api = {
   deleteHubEntry: (id: string) =>
     req<{ ok: true }>(`/hub/${encodeURIComponent(id)}`, { method: "DELETE" }),
 
+  // Clone a public app into the user's workspace
+  clonePublicApp: (slug: string) =>
+    req<AppSummary>(`/public/${encodeURIComponent(slug)}/clone`, { method: "POST" }),
+
   // GitHub import (one-click deploy from a public repo with a floom.json)
   importFromGithub: (repo: string, branch?: string) =>
     req<AppSummary>("/apps/import/github", {
@@ -452,4 +456,15 @@ export const publicApi = {
     publicReq<import("./types").RunRecord>(
       `/public/${encodeURIComponent(slug)}/runs/${encodeURIComponent(runId)}`,
     ),
+
+  cloneApp: (slug: string) =>
+    fetch(`${BASE}/public/${encodeURIComponent(slug)}/clone`, {
+      method: 'POST',
+      credentials: 'include',
+      headers: { 'Content-Type': 'application/json' },
+    }).then(async (r) => {
+      const data = await r.json();
+      if (!r.ok) throw new Error((data as { error?: string })?.error || `HTTP ${r.status}`);
+      return data as import("./types").AppSummary;
+    }),
 };

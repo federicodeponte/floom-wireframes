@@ -1,5 +1,5 @@
 import { useEffect, useState, useCallback } from "react";
-import { publicApi } from "@/lib/api";
+import { publicApi, api } from "@/lib/api";
 import type { RunRecord, ActionSpec, HubEntry } from "@/lib/types";
 import { RunForm } from "@/components/RunForm";
 import { OutputPanel, type RunViewModel } from "@/components/OutputPanel";
@@ -12,6 +12,8 @@ import {
   Github,
   ArrowLeft,
   Sparkles,
+  Plus,
+  Loader2,
 } from "lucide-react";
 
 const EMERALD_BUTTON_CLASS =
@@ -72,6 +74,9 @@ export function PublicRun({ slug }: { slug: string }) {
   >({});
   const [linkCopied, setLinkCopied] = useState(false);
   const [hubEntries, setHubEntries] = useState<HubEntry[] | null>(null);
+  const [isLoggedIn, setIsLoggedIn] = useState(false);
+  const [cloning, setCloning] = useState(false);
+  const [cloneError, setCloneError] = useState<string | null>(null);
 
   const loadApp = useCallback(() => {
     publicApi
@@ -107,6 +112,27 @@ export function PublicRun({ slug }: { slug: string }) {
       cancelled = true;
     };
   }, []);
+
+  // Check if user is logged in (has a valid session cookie)
+  useEffect(() => {
+    api
+      .me()
+      .then((res) => setIsLoggedIn(res.authenticated))
+      .catch(() => setIsLoggedIn(false));
+  }, []);
+
+  async function handleClone() {
+    setCloning(true);
+    setCloneError(null);
+    try {
+      const newApp = await publicApi.cloneApp(slug);
+      window.location.hash = `#/apps/${newApp.id}`;
+    } catch (e) {
+      setCloneError((e as Error).message);
+    } finally {
+      setCloning(false);
+    }
+  }
 
   // Poll pending/running runs
   useEffect(() => {
@@ -258,12 +284,31 @@ export function PublicRun({ slug }: { slug: string }) {
             </span>
           </a>
           <div className="flex items-center gap-1 sm:gap-3 shrink-0">
-            <a
-              href="#/"
-              className="text-sm font-medium text-emerald-600 hover:text-emerald-700 transition-colors"
-            >
-              Sign in
-            </a>
+            {isLoggedIn ? (
+              <button
+                type="button"
+                onClick={handleClone}
+                disabled={cloning}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-medium transition-colors disabled:opacity-60"
+              >
+                {cloning ? (
+                  <Loader2 className="size-3.5 animate-spin" />
+                ) : (
+                  <Plus className="size-3.5" />
+                )}
+                {cloning ? "Adding..." : "Add to my apps"}
+              </button>
+            ) : (
+              <a
+                href="#/"
+                className="text-sm font-medium text-emerald-600 hover:text-emerald-700 transition-colors"
+              >
+                Sign in to deploy
+              </a>
+            )}
+            {cloneError && (
+              <span className="text-xs text-destructive">{cloneError}</span>
+            )}
             <button
               type="button"
               onClick={handleShareLink}

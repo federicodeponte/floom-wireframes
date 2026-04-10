@@ -453,7 +453,7 @@ function WorkspaceSettingsMenu({ currentRoute }: { currentRoute: RouteName }) {
         render={
           <button
             type="button"
-            className={`inline-flex items-center justify-center size-9 rounded-md border border-transparent transition-colors ${
+            className={`inline-flex items-center justify-center gap-1.5 h-9 px-2 sm:px-2.5 rounded-md border border-transparent transition-colors ${
               isActive
                 ? "bg-muted text-foreground"
                 : "text-muted-foreground hover:text-foreground hover:bg-muted"
@@ -462,6 +462,7 @@ function WorkspaceSettingsMenu({ currentRoute }: { currentRoute: RouteName }) {
             title="Workspace settings"
           >
             <Settings className="size-4" />
+            <span className="hidden sm:inline text-sm">Settings</span>
           </button>
         }
       />
@@ -514,7 +515,7 @@ function AccountMenu({
         render={
           <button
             type="button"
-            className={`inline-flex items-center justify-center size-9 rounded-full border transition-colors ${
+            className={`inline-flex items-center justify-center gap-1.5 h-9 px-2 sm:px-2.5 rounded-full border transition-colors ${
               isActive
                 ? "border-foreground/30 bg-muted"
                 : "border-border hover:bg-muted"
@@ -523,6 +524,7 @@ function AccountMenu({
             title="Account"
           >
             <UserIcon className="size-4 text-muted-foreground" />
+            <span className="hidden sm:inline text-sm">Account</span>
           </button>
         }
       />
