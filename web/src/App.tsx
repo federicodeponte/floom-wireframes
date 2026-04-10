@@ -74,6 +74,8 @@ const ROUTE_ALIASES: Record<string, string> = {
   apps: "dashboard",
   home: "dashboard",
   hub: "marketplace",
+  settings: "secrets",
+  inbox: "feedback",
 };
 
 function parseHash(hash: string): { name: RouteName; id?: string; slug?: string } {
