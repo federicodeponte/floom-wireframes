@@ -5,6 +5,11 @@ import {
   Loader2,
   Play,
   Plus,
+  ChevronUp,
+  MessageCircle,
+  X,
+  Trash2,
+  Send,
 } from "lucide-react";
 import { api } from "@/lib/api";
 import type { HubEntry } from "@/lib/types";
@@ -35,23 +40,46 @@ function displayCategory(raw: string | null): string {
 
 const CATEGORY_ORDER = ["All", "AI", "Developer Tools", "Data", "Productivity"];
 
+type SortKey = "trending" | "popular" | "newest" | "deploys";
+
+const SORT_OPTIONS: { key: SortKey; label: string }[] = [
+  { key: "trending", label: "Trending" },
+  { key: "popular", label: "Popular" },
+  { key: "newest", label: "Newest" },
+  { key: "deploys", label: "Most deployed" },
+];
+
+function timeAgo(dateStr: string): string {
+  const d = new Date(dateStr + (dateStr.endsWith("Z") ? "" : "Z"));
+  const diff = Date.now() - d.getTime();
+  const mins = Math.floor(diff / 60000);
+  if (mins < 1) return "just now";
+  if (mins < 60) return `${mins}m ago`;
+  const hrs = Math.floor(mins / 60);
+  if (hrs < 24) return `${hrs}h ago`;
+  const days = Math.floor(hrs / 24);
+  if (days < 30) return `${days}d ago`;
+  return d.toLocaleDateString();
+}
+
 export function Marketplace() {
   const [entries, setEntries] = useState<HubEntry[] | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [query, setQuery] = useState("");
   const [activeCategory, setActiveCategory] = useState<string>("All");
+  const [activeSort, setActiveSort] = useState<SortKey>("trending");
   const [deployingSlug, setDeployingSlug] = useState<string | null>(null);
   const [deployError, setDeployError] = useState<string | null>(null);
 
   const load = useCallback(() => {
     api
-      .listHub()
+      .listHub(undefined, activeSort)
       .then((data) => {
         setEntries(data);
         setErr(null);
       })
       .catch((e: Error) => setErr(e.message));
-  }, []);
+  }, [activeSort]);
 
   useEffect(() => {
     load();
@@ -74,12 +102,17 @@ export function Marketplace() {
         (e) => displayCategory(e.category) === activeCategory,
       );
     }
-    // Featured first, then by name
-    return [...result].sort((a, b) => {
-      if (a.featured !== b.featured) return a.featured ? -1 : 1;
-      return a.name.localeCompare(b.name);
-    });
+    // Server already sorted by activeSort; don't re-sort here
+    return result;
   }, [entries, query, activeCategory]);
+
+  function updateEntryLocally(slug: string, patch: Partial<HubEntry>) {
+    setEntries((prev) =>
+      prev
+        ? prev.map((e) => (e.slug === slug ? { ...e, ...patch } : e))
+        : prev,
+    );
+  }
 
   async function handleDeploy(entry: HubEntry) {
     setDeployingSlug(entry.slug);
@@ -143,7 +176,7 @@ export function Marketplace() {
       </div>
 
       {/* Category tabs */}
-      <div className="mb-6 flex items-center gap-1 border-b border-border">
+      <div className="mb-4 flex items-center gap-1 border-b border-border">
         {CATEGORY_ORDER.map((cat) => (
           <button
             key={cat}
@@ -160,6 +193,31 @@ export function Marketplace() {
               <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-foreground rounded-full" />
             )}
           </button>
+        ))}
+      </div>
+
+      {/* Sort bar */}
+      <div className="mb-6 flex items-center gap-1 text-sm">
+        <span className="text-muted-foreground mr-1">Sort:</span>
+        {SORT_OPTIONS.map((opt, i) => (
+          <span key={opt.key} className="inline-flex items-center">
+            {i > 0 && (
+              <span className="text-muted-foreground/40 mx-1" aria-hidden="true">
+                &middot;
+              </span>
+            )}
+            <button
+              type="button"
+              onClick={() => setActiveSort(opt.key)}
+              className={`transition-colors ${
+                activeSort === opt.key
+                  ? "text-foreground font-medium"
+                  : "text-muted-foreground hover:text-foreground"
+              }`}
+            >
+              {opt.label}
+            </button>
+          </span>
         ))}
       </div>
 
@@ -189,6 +247,9 @@ export function Marketplace() {
               entry={entry}
               deploying={deployingSlug === entry.slug}
               onDeploy={() => handleDeploy(entry)}
+              onVoteUpdate={(voted, count) =>
+                updateEntryLocally(entry.slug, { vote_count: count })
+              }
             />
           ))}
         </div>
@@ -197,16 +258,95 @@ export function Marketplace() {
   );
 }
 
+type HubComment = {
+  id: string;
+  text: string;
+  created_at: string;
+  is_own: boolean;
+};
+
 function HubCard({
   entry,
   deploying,
   onDeploy,
+  onVoteUpdate,
 }: {
   entry: HubEntry;
   deploying: boolean;
   onDeploy: () => void;
+  onVoteUpdate: (voted: boolean, count: number) => void;
 }) {
   const category = displayCategory(entry.category);
+  const [voted, setVoted] = useState(false);
+  const [voteCount, setVoteCount] = useState(entry.vote_count ?? 0);
+  const [commentCount, setCommentCount] = useState(entry.comment_count ?? 0);
+  const [showComments, setShowComments] = useState(false);
+  const [comments, setComments] = useState<HubComment[]>([]);
+  const [commentText, setCommentText] = useState("");
+  const [loadingComments, setLoadingComments] = useState(false);
+  const [voteBusy, setVoteBusy] = useState(false);
+
+  // Check if current user voted on mount
+  useEffect(() => {
+    api.getHubVotes(entry.slug).then((r) => {
+      setVoted(r.voted);
+      setVoteCount(r.count);
+    }).catch(() => {});
+  }, [entry.slug]);
+
+  async function handleVote() {
+    if (voteBusy) return;
+    setVoteBusy(true);
+    try {
+      const res = await api.toggleHubVote(entry.slug);
+      setVoted(res.voted);
+      setVoteCount(res.count);
+      onVoteUpdate(res.voted, res.count);
+    } catch {
+      // ignore
+    } finally {
+      setVoteBusy(false);
+    }
+  }
+
+  async function toggleComments() {
+    const next = !showComments;
+    setShowComments(next);
+    if (next) {
+      setLoadingComments(true);
+      try {
+        const list = await api.listHubComments(entry.slug);
+        setComments(list);
+      } catch {
+        // ignore
+      } finally {
+        setLoadingComments(false);
+      }
+    }
+  }
+
+  async function postComment() {
+    const text = commentText.trim();
+    if (!text) return;
+    try {
+      const created = await api.addHubComment(entry.slug, text);
+      setComments((prev) => [{ ...created, is_own: true }, ...prev]);
+      setCommentCount((c) => c + 1);
+      setCommentText("");
+    } catch {
+      // ignore
+    }
+  }
+
+  async function deleteComment(id: string) {
+    try {
+      await api.deleteHubComment(id);
+      setComments((prev) => prev.filter((c) => c.id !== id));
+      setCommentCount((c) => Math.max(0, c - 1));
+    } catch {
+      // ignore
+    }
+  }
 
   return (
     <div className="flex flex-col rounded-lg border border-border bg-card p-5 hover:ring-1 hover:ring-foreground/10 transition-all">
@@ -236,6 +376,105 @@ function HubCard({
           </>
         )}
       </div>
+
+      {/* Vote + Comment bar */}
+      <div className="mt-3 flex items-center gap-4 text-xs">
+        <button
+          type="button"
+          onClick={handleVote}
+          disabled={voteBusy}
+          className={`inline-flex items-center gap-1 transition-colors ${
+            voted
+              ? "text-emerald-600 font-medium"
+              : "text-muted-foreground hover:text-foreground"
+          }`}
+          title={voted ? "Remove upvote" : "Upvote"}
+        >
+          <ChevronUp className={`size-3.5 ${voted ? "stroke-[2.5]" : ""}`} />
+          <span className="tabular-nums">{voteCount}</span>
+        </button>
+        <button
+          type="button"
+          onClick={toggleComments}
+          className={`inline-flex items-center gap-1 transition-colors ${
+            showComments
+              ? "text-foreground font-medium"
+              : "text-muted-foreground hover:text-foreground"
+          }`}
+          title="Comments"
+        >
+          <MessageCircle className="size-3.5" />
+          <span className="tabular-nums">{commentCount}</span>
+        </button>
+      </div>
+
+      {/* Comment section */}
+      {showComments && (
+        <div className="mt-3 border-t border-border/50 pt-3">
+          {loadingComments ? (
+            <p className="text-xs text-muted-foreground">Loading...</p>
+          ) : (
+            <>
+              {comments.length === 0 && (
+                <p className="text-xs text-muted-foreground mb-2">
+                  No comments yet.
+                </p>
+              )}
+              <div className="flex flex-col gap-2 max-h-[200px] overflow-y-auto mb-2">
+                {comments.map((c) => (
+                  <div
+                    key={c.id}
+                    className="flex items-start gap-2 text-xs group"
+                  >
+                    <div className="flex-1 min-w-0">
+                      <p className="text-foreground whitespace-pre-wrap break-words">
+                        {c.text}
+                      </p>
+                      <span className="text-muted-foreground text-[10px]">
+                        {timeAgo(c.created_at)}
+                      </span>
+                    </div>
+                    {c.is_own && (
+                      <button
+                        type="button"
+                        onClick={() => deleteComment(c.id)}
+                        className="opacity-0 group-hover:opacity-100 text-muted-foreground hover:text-destructive transition-all shrink-0 mt-0.5"
+                        title="Delete comment"
+                      >
+                        <Trash2 className="size-3" />
+                      </button>
+                    )}
+                  </div>
+                ))}
+              </div>
+              <div className="flex items-center gap-1.5">
+                <input
+                  type="text"
+                  value={commentText}
+                  onChange={(e) => setCommentText(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" && !e.shiftKey) {
+                      e.preventDefault();
+                      postComment();
+                    }
+                  }}
+                  placeholder="Add a comment..."
+                  className="flex-1 h-7 px-2 rounded border border-border bg-background text-xs focus:outline-none focus:ring-1 focus:ring-foreground/20"
+                />
+                <button
+                  type="button"
+                  onClick={postComment}
+                  disabled={!commentText.trim()}
+                  className="inline-flex items-center justify-center h-7 w-7 rounded border border-border text-muted-foreground hover:text-foreground hover:bg-muted transition-colors disabled:opacity-40"
+                  title="Post comment"
+                >
+                  <Send className="size-3" />
+                </button>
+              </div>
+            </>
+          )}
+        </div>
+      )}
 
       {/* Actions */}
       <div className="mt-4 pt-3 border-t border-border/50 flex items-center justify-between">

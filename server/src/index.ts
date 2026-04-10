@@ -99,6 +99,11 @@ app.use('/api/*', async (c, next) => {
   if (path.startsWith('/api/hub/')) {
     if (c.req.method === 'GET') return next();
     if (c.req.method === 'POST' && path.endsWith('/deploy-count')) return next();
+    // Public social endpoints: vote toggle, add comment
+    if (c.req.method === 'POST' && path.endsWith('/vote')) return next();
+    if (c.req.method === 'POST' && path.endsWith('/comments')) return next();
+    // Allow deleting own comments (the route handler checks ownership)
+    if (c.req.method === 'DELETE' && path.includes('/comments/')) return next();
   }
   const session = readSessionCookie(c.req.header('cookie'));
   if (!verifySession(session)) {

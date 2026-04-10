@@ -17,3 +17,5 @@ export const newFeedbackId = () => `fb_${nano()}`;
 export const newHubEntryId = () => `hub_${nano()}`;
 export const newWorkflowId = () => `wf_${nano()}`;
 export const newWorkflowRunId = () => `wfr_${nano()}`;
+export const newVoteId = () => `vot_${nano()}`;
+export const newCommentId = () => `cmt_${nano()}`;

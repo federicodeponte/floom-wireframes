@@ -1,4 +1,5 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
+import { Upload } from "lucide-react";
 import { api } from "@/lib/api";
 import { useBranding, DEFAULT_BRACKET_SVG } from "@/lib/branding";
 import { Card, CardContent } from "@/components/ui/card";
@@ -12,10 +13,17 @@ export function BrandingSettings() {
   const [form, setForm] = useState(branding);
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
+  const [showRawSvg, setShowRawSvg] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     setForm(branding);
   }, [branding]);
+
+  // Merge product_name and logo_text into a single "Instance name"
+  function setInstanceName(name: string) {
+    setForm({ ...form, product_name: name, logo_text: name });
+  }
 
   async function save() {
     setSaving(true);
@@ -39,7 +47,24 @@ export function BrandingSettings() {
     });
   }
 
+  function handleSvgFile(file: File) {
+    if (!file.name.endsWith(".svg") && file.type !== "image/svg+xml") return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      const text = reader.result as string;
+      setForm({ ...form, logo_svg: text });
+    };
+    reader.readAsText(file);
+  }
+
+  function handleDrop(e: React.DragEvent) {
+    e.preventDefault();
+    const file = e.dataTransfer?.files?.[0];
+    if (file) handleSvgFile(file);
+  }
+
   const logoHtml = form.logo_svg || DEFAULT_BRACKET_SVG;
+  const hasCustomLogo = !!form.logo_svg.trim();
 
   return (
     <div>
@@ -52,32 +77,80 @@ export function BrandingSettings() {
         <Card>
           <CardContent className="p-6 flex flex-col gap-4">
             <div className="flex flex-col gap-1.5">
-              <Label htmlFor="product-name">Product name</Label>
+              <Label htmlFor="instance-name">Instance name</Label>
               <Input
-                id="product-name"
+                id="instance-name"
                 value={form.product_name}
-                onChange={(e) => setForm({ ...form, product_name: e.target.value })}
+                onChange={(e) => setInstanceName(e.target.value)}
               />
+              <p className="text-[11px] text-muted-foreground">
+                Shown on the login page and navigation bar
+              </p>
             </div>
 
             <div className="flex flex-col gap-1.5">
-              <Label htmlFor="logo-text">Logo text / wordmark</Label>
-              <Input
-                id="logo-text"
-                value={form.logo_text}
-                onChange={(e) => setForm({ ...form, logo_text: e.target.value })}
-              />
-            </div>
+              <Label>Logo (SVG)</Label>
+              {/* Preview */}
+              <div className="flex items-center gap-3 mb-1">
+                <div
+                  className="flex items-center justify-center size-10 rounded border border-border bg-muted/30"
+                  style={{ color: "#161512" }}
+                  dangerouslySetInnerHTML={{ __html: logoHtml }}
+                />
+                <span className="text-xs text-muted-foreground">
+                  {hasCustomLogo ? "Custom logo" : "Using default logo"}
+                </span>
+                {hasCustomLogo && (
+                  <button
+                    type="button"
+                    onClick={() => setForm({ ...form, logo_svg: "" })}
+                    className="text-xs text-muted-foreground hover:text-foreground underline"
+                  >
+                    Remove
+                  </button>
+                )}
+              </div>
 
-            <div className="flex flex-col gap-1.5">
-              <Label htmlFor="logo-svg">Logo SVG (optional)</Label>
-              <Textarea
-                id="logo-svg"
-                value={form.logo_svg}
-                onChange={(e) => setForm({ ...form, logo_svg: e.target.value })}
-                placeholder="Paste raw SVG or leave empty for default"
-                className="font-mono text-xs min-h-[100px]"
+              {/* Upload dropzone */}
+              <div
+                onDrop={handleDrop}
+                onDragOver={(e) => e.preventDefault()}
+                onClick={() => fileInputRef.current?.click()}
+                className="flex flex-col items-center justify-center gap-2 rounded-lg border border-dashed border-border bg-muted/20 p-4 cursor-pointer hover:bg-muted/40 transition-colors"
+              >
+                <Upload className="size-5 text-muted-foreground" />
+                <p className="text-xs text-muted-foreground text-center">
+                  Drop an SVG file here, or click to browse
+                </p>
+              </div>
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept=".svg,image/svg+xml"
+                className="hidden"
+                onChange={(e) => {
+                  const file = e.target.files?.[0];
+                  if (file) handleSvgFile(file);
+                  e.target.value = "";
+                }}
               />
+
+              {/* Raw SVG toggle for power users */}
+              <button
+                type="button"
+                onClick={() => setShowRawSvg((v) => !v)}
+                className="text-[11px] text-muted-foreground hover:text-foreground underline self-start"
+              >
+                {showRawSvg ? "Hide raw SVG" : "Paste raw SVG"}
+              </button>
+              {showRawSvg && (
+                <Textarea
+                  value={form.logo_svg}
+                  onChange={(e) => setForm({ ...form, logo_svg: e.target.value })}
+                  placeholder="Paste raw SVG markup"
+                  className="font-mono text-xs min-h-[80px]"
+                />
+              )}
             </div>
 
             <div className="flex flex-col gap-1.5">

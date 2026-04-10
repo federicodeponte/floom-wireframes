@@ -570,6 +570,26 @@ try {
   }
 }
 
+// ---------- hub social (votes + comments) ----------
+db.exec(`
+  CREATE TABLE IF NOT EXISTS hub_votes (
+    id TEXT PRIMARY KEY,
+    hub_entry_id TEXT NOT NULL REFERENCES hub_entries(id) ON DELETE CASCADE,
+    session_hash TEXT NOT NULL,
+    created_at TEXT NOT NULL DEFAULT (datetime('now'))
+  );
+  CREATE UNIQUE INDEX IF NOT EXISTS idx_hub_votes_unique ON hub_votes(hub_entry_id, session_hash);
+
+  CREATE TABLE IF NOT EXISTS hub_comments (
+    id TEXT PRIMARY KEY,
+    hub_entry_id TEXT NOT NULL REFERENCES hub_entries(id) ON DELETE CASCADE,
+    session_hash TEXT NOT NULL,
+    text TEXT NOT NULL,
+    created_at TEXT NOT NULL DEFAULT (datetime('now'))
+  );
+  CREATE INDEX IF NOT EXISTS idx_hub_comments_entry ON hub_comments(hub_entry_id, created_at DESC);
+`);
+
 // ---------- branding table ----------
 db.exec(`
   CREATE TABLE IF NOT EXISTS branding (

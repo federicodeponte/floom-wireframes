@@ -73,6 +73,8 @@ export type HubEntry = {
   try_url: string;
   // Points to the app in the shared hub-demos workspace. Null = no demo yet.
   demo_app_id: string | null;
+  vote_count: number;
+  comment_count: number;
 };
 
 export type FolderSummary = {

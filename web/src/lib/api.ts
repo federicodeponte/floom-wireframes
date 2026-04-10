@@ -314,8 +314,13 @@ export const api = {
     }),
 
   // Hub (marketplace)
-  listHub: (category?: string) =>
-    req<HubEntry[]>(category ? `/hub?category=${encodeURIComponent(category)}` : "/hub"),
+  listHub: (category?: string, sort?: string) => {
+    const params = new URLSearchParams();
+    if (category) params.set("category", category);
+    if (sort) params.set("sort", sort);
+    const qs = params.toString();
+    return req<HubEntry[]>(qs ? `/hub?${qs}` : "/hub");
+  },
   getHubEntry: (slug: string) =>
     req<HubEntry>(`/hub/${encodeURIComponent(slug)}`),
   bumpHubDeployCount: (slug: string) =>
@@ -357,6 +362,21 @@ export const api = {
     }),
   deleteHubEntry: (id: string) =>
     req<{ ok: true }>(`/hub/${encodeURIComponent(id)}`, { method: "DELETE" }),
+
+  // Hub social (votes + comments)
+  toggleHubVote: (slug: string) =>
+    req<{ voted: boolean; count: number }>(`/hub/${encodeURIComponent(slug)}/vote`, { method: "POST" }),
+  getHubVotes: (slug: string) =>
+    req<{ count: number; voted: boolean }>(`/hub/${encodeURIComponent(slug)}/votes`),
+  listHubComments: (slug: string) =>
+    req<Array<{ id: string; text: string; created_at: string; is_own: boolean }>>(`/hub/${encodeURIComponent(slug)}/comments`),
+  addHubComment: (slug: string, text: string) =>
+    req<{ id: string; text: string; created_at: string }>(`/hub/${encodeURIComponent(slug)}/comments`, {
+      method: "POST",
+      body: JSON.stringify({ text }),
+    }),
+  deleteHubComment: (id: string) =>
+    req<{ ok: true }>(`/hub/comments/${encodeURIComponent(id)}`, { method: "DELETE" }),
 
   // App docs (auto-generated API documentation)
   getAppDocs: (id: string) =>
