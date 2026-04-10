@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Floom v2 Agent: Create Pipe</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<style>
+  :root {
+    --cream: #fafaf7;
+    --emerald: #059669;
+    --emerald-light: #d1fae5;
+    --dark: #161512;
+    --card-bg: #ffffff;
+    --border: #e5e5e0;
+    --muted: #8a8a80;
+  }
+  body { background: var(--cream); color: var(--dark); font-family: 'Inter', system-ui, -apple-system, sans-serif; }
+  .annotation { background: #fffde7; border: 1px solid #e0d97e; padding: 10px 14px; font-size: 13px; color: #666; border-radius: 6px; margin-top: 12px; }
+  .chat-user { background: var(--dark); color: #fff; border-radius: 18px 18px 4px 18px; padding: 12px 16px; max-width: 75%; margin-left: auto; }
+  .chat-agent { background: var(--card-bg); border: 1px solid var(--border); border-radius: 18px 18px 18px 4px; padding: 14px 18px; max-width: 85%; }
+  .inline-card { background: var(--card-bg); border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; margin: 8px 0; }
+  .status-pill { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; padding: 4px 10px; border-radius: 999px; font-weight: 500; }
+  .status-success { background: #f0fdf4; color: #059669; border: 1px solid #bbf7d0; }
+  .status-running { background: #eff6ff; color: #2563eb; border: 1px solid #bfdbfe; }
+  .status-waiting { background: #fffbeb; color: #d97706; border: 1px solid #fde68a; }
+  .action-btn { display: inline-flex; align-items: center; gap: 4px; border: 1.5px solid var(--emerald); color: var(--emerald); padding: 5px 14px; border-radius: 8px; font-size: 13px; font-weight: 600; cursor: pointer; }
+  .action-btn-secondary { display: inline-flex; align-items: center; gap: 4px; border: 1.5px solid var(--border); color: var(--muted); padding: 5px 14px; border-radius: 8px; font-size: 13px; font-weight: 500; cursor: pointer; }
+  .sidebar-card { background: var(--card-bg); border: 1px solid var(--border); border-radius: 10px; padding: 14px; margin-bottom: 12px; }
+  .topbar { background: var(--card-bg); border-bottom: 1px solid var(--border); }
+  .mono { font-family: 'SF Mono', 'Fira Code', 'Consolas', monospace; }
+  code { background: #f3f3ef; padding: 2px 6px; border-radius: 4px; font-size: 13px; }
+  .input-bar { background: var(--card-bg); border: 1.5px solid var(--border); border-radius: 12px; padding: 12px 16px; display: flex; align-items: center; gap: 10px; }
+  .screen-label { background: #333; color: white; font-size: 14px; padding: 6px 16px; display: inline-block; border-radius: 4px; }
+  .pipe-flow { display: flex; flex-direction: column; align-items: center; gap: 0; margin: 8px 0; }
+  .pipe-node { background: var(--card-bg); border: 1.5px solid var(--border); border-radius: 10px; padding: 10px 16px; width: 100%; }
+  .pipe-node-trigger { border-color: #fbbf24; background: #fffbeb; }
+  .pipe-node-transform { border-color: #93c5fd; background: #eff6ff; }
+  .pipe-node-action { border-color: #86efac; background: #f0fdf4; }
+  .pipe-arrow { width: 2px; height: 20px; background: var(--border); position: relative; }
+  .pipe-arrow::after { content: ''; position: absolute; bottom: -3px; left: -3px; width: 0; height: 0; border-left: 4px solid transparent; border-right: 4px solid transparent; border-top: 5px solid var(--border); }
+  .webhook-url { background: #1e1e1e; color: #9cdcfe; border-radius: 8px; padding: 10px 14px; font-family: 'SF Mono', 'Fira Code', monospace; font-size: 12px; margin: 8px 0; word-break: break-all; }
+</style>
+</head>
+<body class="min-h-screen">
+
+<div class="max-w-7xl mx-auto px-6 pt-8 pb-4">
+  <div class="screen-label">Wireframe: Creating a Pipe via Conversation</div>
+  <div class="annotation mt-3 mb-6">
+    <strong>UX Decision:</strong> Pipes are Floom's lightweight automations: trigger, transform, action. No code required.
+    The agent visualizes the pipe as a vertical flow diagram inline in the chat, making the automation logic immediately clear.
+    The sidebar shows the live pipe configuration and test results.
+  </div>
+</div>
+
+<div class="max-w-7xl mx-auto px-6" style="height: calc(100vh - 120px);">
+  <div class="flex h-full gap-0 rounded-xl overflow-hidden border" style="border-color: var(--border);">
+
+    <!-- LEFT: Chat -->
+    <div class="flex flex-col" style="width: 60%; border-right: 1px solid var(--border);">
+
+      <div class="topbar px-5 py-3 flex items-center justify-between">
+        <div class="flex items-center gap-4">
+          <div class="flex items-center gap-2">
+            <svg width="22" height="22" viewBox="0 0 46 40"><text x="0" y="32" font-family="Space Grotesk, system-ui" font-weight="700" font-size="40" fill="#059669">f</text></svg>
+            <span class="font-bold text-sm">Floom</span>
+          </div>
+          <div class="text-xs px-2 py-0.5 rounded border" style="border-color: var(--border); color: var(--muted);">Default workspace &#9662;</div>
+        </div>
+        <div class="flex items-center gap-3">
+          <span class="text-xs" style="color: var(--muted);">Settings</span>
+          <div class="w-7 h-7 rounded-full flex items-center justify-center text-xs font-semibold" style="background: var(--emerald-light); color: var(--emerald);">FD</div>
+        </div>
+      </div>
+
+      <div class="flex-1 overflow-y-auto px-5 py-4 space-y-4" style="background: var(--cream);">
+
+        <!-- User request -->
+        <div class="chat-user">
+          <div class="text-sm">When I get a Stripe webhook for a new payment, add a row to my Google Sheet with the amount and customer email</div>
+        </div>
+
+        <!-- Agent pipe plan -->
+        <div class="chat-agent">
+          <div class="flex items-center gap-2 mb-2">
+            <div class="w-5 h-5 rounded-full flex items-center justify-center" style="background: var(--emerald); color: white; font-size: 10px; font-weight: 700;">F</div>
+            <span class="text-xs font-semibold" style="color: var(--emerald);">Floom</span>
+            <span class="text-xs" style="color: var(--muted);">10:30 AM</span>
+          </div>
+          <div class="text-sm mb-3">I'll set up that pipe:</div>
+
+          <!-- Visual pipe flow -->
+          <div class="inline-card" style="padding: 16px;">
+            <div class="pipe-flow">
+              <!-- Trigger -->
+              <div class="pipe-node pipe-node-trigger">
+                <div class="flex items-center gap-2">
+                  <span class="text-xs font-bold px-1.5 py-0.5 rounded" style="background: #fbbf24; color: #78350f;">TRIGGER</span>
+                  <span class="text-sm font-semibold">Webhook</span>
+                </div>
+                <div class="text-xs mt-1" style="color: var(--muted);">Stripe <code class="mono" style="font-size: 11px;">payment_intent.succeeded</code></div>
+              </div>
+              <div class="pipe-arrow"></div>
+              <!-- Transform -->
+              <div class="pipe-node pipe-node-transform">
+                <div class="flex items-center gap-2">
+                  <span class="text-xs font-bold px-1.5 py-0.5 rounded" style="background: #93c5fd; color: #1e3a5f;">TRANSFORM</span>
+                  <span class="text-sm font-semibold">Extract fields</span>
+                </div>
+                <div class="text-xs mt-1" style="color: var(--muted);">amount, customer email from payload</div>
+              </div>
+              <div class="pipe-arrow"></div>
+              <!-- Action -->
+              <div class="pipe-node pipe-node-action">
+                <div class="flex items-center gap-2">
+                  <span class="text-xs font-bold px-1.5 py-0.5 rounded" style="background: #86efac; color: #14532d;">ACTION</span>
+                  <span class="text-sm font-semibold">Google Sheets</span>
+                </div>
+                <div class="text-xs mt-1" style="color: var(--muted);">Append row to spreadsheet</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Webhook URL -->
+          <div class="webhook-url">
+            https://app.floom.dev/api/hooks/pipe_xyz_a1b2c3/trigger
+          </div>
+
+          <div class="text-sm mt-3 mb-2">I'll need:</div>
+          <div class="space-y-1 text-sm">
+            <div class="flex items-center gap-2">
+              <span class="status-pill status-waiting" style="font-size: 11px; padding: 2px 8px;">Needed</span>
+              <span>Google Sheets connection</span>
+            </div>
+            <div class="flex items-center gap-2">
+              <span class="status-pill status-waiting" style="font-size: 11px; padding: 2px 8px;">Needed</span>
+              <span>The Sheet ID to write to</span>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-2 mt-3">
+            <span class="action-btn">Set up Google connection</span>
+            <span class="action-btn-secondary">Enter Sheet ID</span>
+          </div>
+        </div>
+
+        <!-- User provides Sheet ID -->
+        <div class="chat-user">
+          <div class="text-sm mono" style="font-size: 13px;">Sheet ID is 1BxiMVs0XRA5nFMdKvBdBZjgmUUqptlbs74OgVE2upms</div>
+        </div>
+
+        <!-- Agent creates pipe -->
+        <div class="chat-agent">
+          <div class="flex items-center gap-2 mb-2">
+            <div class="w-5 h-5 rounded-full flex items-center justify-center" style="background: var(--emerald); color: white; font-size: 10px; font-weight: 700;">F</div>
+            <span class="text-xs font-semibold" style="color: var(--emerald);">Floom</span>
+            <span class="text-xs" style="color: var(--muted);">10:31 AM</span>
+          </div>
+
+          <div class="inline-card" style="border-color: #bbf7d0;">
+            <div class="space-y-2">
+              <div class="flex items-center gap-2">
+                <span class="status-pill status-success" style="font-size: 11px; padding: 2px 8px;">Pipe created</span>
+                <span class="text-sm font-semibold">Stripe to Sheet</span>
+              </div>
+              <div class="flex items-center gap-2">
+                <span class="status-pill status-success" style="font-size: 11px; padding: 2px 8px;">Webhook URL ready</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="text-sm mt-2">Add the webhook URL to your Stripe dashboard. Test it? I can simulate a payment webhook.</div>
+        </div>
+
+        <!-- User -->
+        <div class="chat-user">
+          <div class="text-sm">Yes, test it</div>
+        </div>
+
+        <!-- Agent tests -->
+        <div class="chat-agent">
+          <div class="flex items-center gap-2 mb-2">
+            <div class="w-5 h-5 rounded-full flex items-center justify-center" style="background: var(--emerald); color: white; font-size: 10px; font-weight: 700;">F</div>
+            <span class="text-xs font-semibold" style="color: var(--emerald);">Floom</span>
+            <span class="text-xs" style="color: var(--muted);">10:31 AM</span>
+          </div>
+
+          <div class="inline-card" style="border-color: #bbf7d0;">
+            <div class="space-y-2">
+              <div class="flex items-center gap-2 text-xs">
+                <div class="w-4 h-4 rounded-full flex items-center justify-center" style="background: var(--emerald);">
+                  <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="3"><path d="M20 6L9 17l-5-5"/></svg>
+                </div>
+                <span>Test webhook sent</span>
+              </div>
+              <div class="flex items-center gap-2 text-xs">
+                <div class="w-4 h-4 rounded-full flex items-center justify-center" style="background: var(--emerald);">
+                  <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="3"><path d="M20 6L9 17l-5-5"/></svg>
+                </div>
+                <span>Payload parsed: $49.00, test@example.com</span>
+              </div>
+              <div class="flex items-center gap-2 text-xs">
+                <div class="w-4 h-4 rounded-full flex items-center justify-center" style="background: var(--emerald);">
+                  <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="3"><path d="M20 6L9 17l-5-5"/></svg>
+                </div>
+                <span>Row added to Google Sheet</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="text-sm mt-2">Pipe is live. Any Stripe payment will now auto-log to your sheet.</div>
+        </div>
+
+      </div>
+
+      <div class="px-5 py-4" style="background: var(--cream);">
+        <div class="input-bar">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color: var(--muted);"><path d="M12 5v14M5 12h14"/></svg>
+          <span class="flex-1 text-sm" style="color: var(--muted);">Ask Floom anything...</span>
+          <div class="w-7 h-7 rounded-lg flex items-center justify-center" style="background: var(--emerald);"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5"><path d="M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z"/></svg></div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- RIGHT: Sidebar -->
+    <div class="flex flex-col" style="width: 40%; background: #f5f5f0;">
+
+      <div class="px-4 py-3 flex items-center justify-between" style="border-bottom: 1px solid var(--border); background: var(--card-bg);">
+        <span class="text-xs font-semibold" style="color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em;">Pipe Configuration</span>
+        <span class="status-pill status-success" style="font-size: 11px; padding: 2px 8px;">Active</span>
+      </div>
+
+      <div class="flex-1 overflow-y-auto px-4 py-4 space-y-3">
+
+        <!-- Pipe overview -->
+        <div class="sidebar-card">
+          <div class="text-sm font-semibold mb-3">Stripe to Sheet</div>
+
+          <!-- Visual pipe in sidebar -->
+          <div class="space-y-2">
+            <div class="flex items-center gap-2 p-2 rounded-lg" style="background: #fffbeb; border: 1px solid #fde68a;">
+              <div class="w-6 h-6 rounded flex items-center justify-center" style="background: #fbbf24;">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#78350f" stroke-width="2"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+              </div>
+              <div>
+                <div class="text-xs font-semibold">Webhook Trigger</div>
+                <div class="text-xs" style="color: var(--muted);">payment_intent.succeeded</div>
+              </div>
+            </div>
+            <div class="flex justify-center">
+              <svg width="2" height="16" style="overflow: visible;"><line x1="1" y1="0" x2="1" y2="12" stroke="#d1d5db" stroke-width="2"/><polygon points="-3,12 5,12 1,18" fill="#d1d5db"/></svg>
+            </div>
+            <div class="flex items-center gap-2 p-2 rounded-lg" style="background: #eff6ff; border: 1px solid #bfdbfe;">
+              <div class="w-6 h-6 rounded flex items-center justify-center" style="background: #93c5fd;">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#1e3a5f" stroke-width="2"><path d="M4 4h16v16H4zM4 10h16M10 4v16"/></svg>
+              </div>
+              <div>
+                <div class="text-xs font-semibold">Extract Fields</div>
+                <div class="text-xs" style="color: var(--muted);">amount, email</div>
+              </div>
+            </div>
+            <div class="flex justify-center">
+              <svg width="2" height="16" style="overflow: visible;"><line x1="1" y1="0" x2="1" y2="12" stroke="#d1d5db" stroke-width="2"/><polygon points="-3,12 5,12 1,18" fill="#d1d5db"/></svg>
+            </div>
+            <div class="flex items-center gap-2 p-2 rounded-lg" style="background: #f0fdf4; border: 1px solid #bbf7d0;">
+              <div class="w-6 h-6 rounded flex items-center justify-center" style="background: #86efac;">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#14532d" stroke-width="2"><path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg>
+              </div>
+              <div>
+                <div class="text-xs font-semibold">Append to Sheet</div>
+                <div class="text-xs mono" style="color: var(--muted); font-size: 10px;">1BxiMVs0...E2upms</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Webhook details -->
+        <div class="sidebar-card">
+          <div class="text-xs font-semibold mb-2" style="color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em;">Webhook</div>
+          <div class="space-y-1.5">
+            <div class="text-xs" style="color: var(--muted);">Endpoint</div>
+            <div class="mono text-xs p-2 rounded" style="background: #f3f3ef; word-break: break-all; font-size: 11px;">.../api/hooks/pipe_xyz_a1b2c3/trigger</div>
+            <div class="flex justify-between text-xs mt-2">
+              <span style="color: var(--muted);">Method</span>
+              <span class="font-medium">POST</span>
+            </div>
+            <div class="flex justify-between text-xs">
+              <span style="color: var(--muted);">Events received</span>
+              <span class="font-medium">1 (test)</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Test log -->
+        <div class="sidebar-card">
+          <div class="text-xs font-semibold mb-2" style="color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em;">Test Run</div>
+          <div class="space-y-1.5">
+            <div class="flex justify-between text-xs">
+              <span style="color: var(--muted);">Status</span>
+              <span class="status-pill status-success" style="font-size: 10px; padding: 2px 8px;">Passed</span>
+            </div>
+            <div class="flex justify-between text-xs">
+              <span style="color: var(--muted);">Amount extracted</span>
+              <span class="font-medium">$49.00</span>
+            </div>
+            <div class="flex justify-between text-xs">
+              <span style="color: var(--muted);">Email extracted</span>
+              <span class="font-medium">test@example.com</span>
+            </div>
+            <div class="flex justify-between text-xs">
+              <span style="color: var(--muted);">Sheet row</span>
+              <span class="font-medium">Added (row 2)</span>
+            </div>
+            <div class="flex justify-between text-xs">
+              <span style="color: var(--muted);">Latency</span>
+              <span class="font-medium">340ms</span>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<div class="max-w-7xl mx-auto px-6 py-8 space-y-3">
+  <h2 class="text-lg font-bold mb-2">Design Annotations</h2>
+  <div class="annotation"><strong>Visual pipe flow.</strong> The trigger-transform-action chain is visualized as a vertical flow diagram with color-coded nodes. This makes the automation logic instantly scannable compared to text-only descriptions.</div>
+  <div class="annotation"><strong>Pipes vs Apps distinction.</strong> Pipes are lightweight (no code), event-driven (webhook/schedule trigger), and compose existing services. Apps are heavier (custom code). The agent picks the right abstraction based on the user's request.</div>
+  <div class="annotation"><strong>Progressive requirements gathering.</strong> The agent identifies what it needs (Google connection, Sheet ID) and presents them as actionable buttons rather than asking open-ended questions. Reduces cognitive load.</div>
+  <div class="annotation"><strong>Test-before-live pattern.</strong> The agent offers to simulate a webhook before going live. This builds confidence that the pipe actually works end-to-end.</div>
+  <div class="annotation"><strong>Webhook URL prominently displayed.</strong> The URL is shown in a dark code block, easy to copy. The sidebar also shows it persistently. Users need this to configure their Stripe dashboard.</div>
+</div>
+
+</body>
+</html>

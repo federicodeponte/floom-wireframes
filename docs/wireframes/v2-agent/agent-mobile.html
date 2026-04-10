@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=375, initial-scale=1.0">
+<title>Floom v2 Agent: Mobile</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<style>
+  :root {
+    --cream: #fafaf7;
+    --emerald: #059669;
+    --emerald-light: #d1fae5;
+    --dark: #161512;
+    --card-bg: #ffffff;
+    --border: #e5e5e0;
+    --muted: #8a8a80;
+  }
+  body { background: #e5e5e0; color: var(--dark); font-family: 'Inter', system-ui, -apple-system, sans-serif; display: flex; flex-direction: column; align-items: center; padding: 40px 20px; gap: 40px; }
+  .annotation { background: #fffde7; border: 1px solid #e0d97e; padding: 10px 14px; font-size: 13px; color: #666; border-radius: 6px; }
+  .phone-frame { width: 375px; height: 812px; background: var(--cream); border-radius: 40px; overflow: hidden; box-shadow: 0 25px 60px rgba(0,0,0,0.15), 0 0 0 8px #1a1a1a, 0 0 0 10px #333; position: relative; display: flex; flex-direction: column; }
+  .phone-notch { width: 150px; height: 28px; background: #1a1a1a; border-radius: 0 0 20px 20px; position: absolute; top: 0; left: 50%; transform: translateX(-50%); z-index: 10; }
+  .phone-indicator { width: 134px; height: 5px; background: var(--dark); border-radius: 999px; position: absolute; bottom: 8px; left: 50%; transform: translateX(-50%); z-index: 10; }
+  .chat-user { background: var(--dark); color: #fff; border-radius: 16px 16px 4px 16px; padding: 10px 14px; max-width: 80%; margin-left: auto; font-size: 14px; }
+  .chat-agent { background: var(--card-bg); border: 1px solid var(--border); border-radius: 16px 16px 16px 4px; padding: 10px 14px; max-width: 90%; font-size: 14px; }
+  .inline-card { background: var(--card-bg); border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; margin: 6px 0; }
+  .status-pill { display: inline-flex; align-items: center; gap: 4px; font-size: 11px; padding: 3px 8px; border-radius: 999px; font-weight: 500; }
+  .status-fail { background: #fef2f2; color: #dc2626; border: 1px solid #fecaca; }
+  .status-success { background: #f0fdf4; color: #059669; border: 1px solid #bbf7d0; }
+  .status-running { background: #eff6ff; color: #2563eb; border: 1px solid #bfdbfe; }
+  .action-btn { display: inline-flex; align-items: center; gap: 4px; border: 1.5px solid var(--emerald); color: var(--emerald); padding: 4px 12px; border-radius: 8px; font-size: 12px; font-weight: 600; }
+  .topbar { background: var(--card-bg); border-bottom: 1px solid var(--border); }
+  .mono { font-family: 'SF Mono', 'Fira Code', 'Consolas', monospace; }
+  code { background: #f3f3ef; padding: 1px 4px; border-radius: 3px; font-size: 12px; }
+  .input-bar { background: var(--card-bg); border: 1.5px solid var(--border); border-radius: 24px; padding: 10px 14px; display: flex; align-items: center; gap: 8px; }
+  .screen-label { background: #333; color: white; font-size: 14px; padding: 6px 16px; display: inline-block; border-radius: 4px; }
+  .context-drawer { background: var(--card-bg); border-top: 1px solid var(--border); border-radius: 16px 16px 0 0; padding: 12px 16px; box-shadow: 0 -4px 20px rgba(0,0,0,0.08); }
+  .drawer-handle { width: 36px; height: 4px; background: #d1d5db; border-radius: 999px; margin: 0 auto 10px; }
+</style>
+</head>
+<body>
+
+<div style="max-width: 800px; width: 100%;">
+  <div class="screen-label">Wireframe: Mobile Chat Interface</div>
+  <div class="annotation mt-3">
+    <strong>UX Decision:</strong> On mobile, the chat IS everything. No sidebar. Context is accessible via a bottom drawer
+    (swipe up from the bottom handle). Compact inline cards. Tap a message to expand details.
+    The input bar is always visible at the bottom with a pill-shaped design for thumb comfort.
+  </div>
+</div>
+
+<!-- Phone 1: Chat view -->
+<div style="display: flex; gap: 40px; flex-wrap: wrap; justify-content: center;">
+
+<div>
+  <div class="text-sm font-semibold text-center mb-3" style="color: #666;">Chat View (Default)</div>
+  <div class="phone-frame">
+    <div class="phone-notch"></div>
+
+    <!-- Status bar area -->
+    <div style="height: 44px; flex-shrink: 0;"></div>
+
+    <!-- Mobile top bar -->
+    <div class="topbar px-4 py-2.5 flex items-center justify-between" style="flex-shrink: 0;">
+      <div class="flex items-center gap-2">
+        <svg width="18" height="18" viewBox="0 0 46 40"><text x="0" y="32" font-family="Space Grotesk, system-ui" font-weight="700" font-size="40" fill="#059669">f</text></svg>
+        <span class="font-bold text-sm">Floom</span>
+        <span class="text-xs px-1.5 py-0.5 rounded" style="background: #f3f3ef; color: var(--muted); font-size: 10px;">Default</span>
+      </div>
+      <div class="flex items-center gap-2">
+        <div class="w-6 h-6 rounded-full flex items-center justify-center text-xs font-semibold" style="background: var(--emerald-light); color: var(--emerald); font-size: 10px;">FD</div>
+      </div>
+    </div>
+
+    <!-- Chat messages -->
+    <div class="flex-1 overflow-y-auto px-3 py-3 space-y-3">
+
+      <!-- Agent -->
+      <div class="chat-agent">
+        <div class="flex items-center gap-1.5 mb-1.5">
+          <div class="w-4 h-4 rounded-full flex items-center justify-center" style="background: var(--emerald); color: white; font-size: 8px; font-weight: 700;">F</div>
+          <span class="text-xs" style="color: var(--muted);">9:00 AM</span>
+        </div>
+        <div class="text-sm">Good morning. 2 runs failed overnight.</div>
+      </div>
+
+      <!-- User -->
+      <div class="chat-user">
+        <div class="text-sm">What failed?</div>
+      </div>
+
+      <!-- Agent with compact cards -->
+      <div class="chat-agent">
+        <div class="flex items-center gap-1.5 mb-1.5">
+          <div class="w-4 h-4 rounded-full flex items-center justify-center" style="background: var(--emerald); color: white; font-size: 8px; font-weight: 700;">F</div>
+          <span class="text-xs" style="color: var(--muted);">9:01 AM</span>
+        </div>
+
+        <!-- Compact failure cards -->
+        <div class="inline-card" style="padding: 8px 10px;">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold">OpenBlog</span>
+            <span class="status-pill status-fail" style="font-size: 10px; padding: 2px 6px;">Timeout</span>
+          </div>
+          <div class="text-xs" style="color: var(--muted);">7:02 AM</div>
+        </div>
+
+        <div class="inline-card" style="padding: 8px 10px;">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold">OpenKeyword</span>
+            <span class="status-pill status-fail" style="font-size: 10px; padding: 2px 6px;">Missing secret</span>
+          </div>
+          <div class="text-xs" style="color: var(--muted);">8:15 AM &middot; <code style="font-size: 10px;">SERP_API_KEY</code></div>
+        </div>
+
+        <div class="text-sm mt-2">Investigate either one?</div>
+      </div>
+
+      <!-- User -->
+      <div class="chat-user">
+        <div class="text-sm">Fix OpenKeyword, add SERP_API_KEY</div>
+      </div>
+
+      <!-- Agent -->
+      <div class="chat-agent">
+        <div class="flex items-center gap-1.5 mb-1.5">
+          <div class="w-4 h-4 rounded-full flex items-center justify-center" style="background: var(--emerald); color: white; font-size: 8px; font-weight: 700;">F</div>
+          <span class="text-xs" style="color: var(--muted);">9:01 AM</span>
+        </div>
+        <div class="text-sm">Adding <code>SERP_API_KEY</code>. What's the value?</div>
+      </div>
+
+      <!-- User -->
+      <div class="chat-user">
+        <div class="text-sm mono" style="font-size: 12px;">sk-serp-abc123...</div>
+      </div>
+
+      <!-- Agent success -->
+      <div class="chat-agent">
+        <div class="flex items-center gap-1.5 mb-1.5">
+          <div class="w-4 h-4 rounded-full flex items-center justify-center" style="background: var(--emerald); color: white; font-size: 8px; font-weight: 700;">F</div>
+          <span class="text-xs" style="color: var(--muted);">9:02 AM</span>
+        </div>
+        <div class="text-sm mb-2">Done. Secret added.</div>
+        <div class="flex items-center gap-2">
+          <span class="status-pill status-success" style="font-size: 10px;">Added</span>
+          <span class="action-btn" style="font-size: 11px; padding: 3px 10px;">Re-run</span>
+        </div>
+      </div>
+
+      <!-- Running -->
+      <div class="chat-agent">
+        <div class="flex items-center gap-1.5 mb-1.5">
+          <div class="w-4 h-4 rounded-full flex items-center justify-center" style="background: var(--emerald); color: white; font-size: 8px; font-weight: 700;">F</div>
+          <span class="text-xs" style="color: var(--muted);">9:02 AM</span>
+        </div>
+
+        <div class="inline-card" style="padding: 8px 10px; border-color: #bbf7d0;">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold">OpenKeyword</span>
+            <span class="status-pill status-success" style="font-size: 10px; padding: 2px 6px;">23s</span>
+          </div>
+          <div class="text-xs" style="color: var(--muted);">45 keywords found</div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- Input bar (mobile) -->
+    <div class="px-3 py-3" style="flex-shrink: 0; background: var(--cream);">
+      <div class="input-bar">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color: var(--muted); flex-shrink: 0;"><path d="M12 5v14M5 12h14"/></svg>
+        <span class="flex-1 text-sm" style="color: var(--muted);">Message Floom...</span>
+        <div class="w-7 h-7 rounded-full flex items-center justify-center" style="background: var(--emerald);">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5"><path d="M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z"/></svg>
+        </div>
+      </div>
+    </div>
+
+    <!-- Bottom safe area -->
+    <div style="height: 20px; flex-shrink: 0; position: relative;">
+      <div class="phone-indicator"></div>
+    </div>
+
+  </div>
+</div>
+
+<!-- Phone 2: Context drawer open -->
+<div>
+  <div class="text-sm font-semibold text-center mb-3" style="color: #666;">Context Drawer (Swipe Up)</div>
+  <div class="phone-frame">
+    <div class="phone-notch"></div>
+
+    <div style="height: 44px; flex-shrink: 0;"></div>
+
+    <!-- Dimmed chat behind drawer -->
+    <div class="flex-1 overflow-hidden relative" style="background: var(--cream);">
+
+      <!-- Semi-transparent overlay -->
+      <div style="position: absolute; inset: 0; background: rgba(0,0,0,0.3); z-index: 5;"></div>
+
+      <!-- Faded chat content -->
+      <div class="topbar px-4 py-2.5 flex items-center justify-between" style="opacity: 0.6;">
+        <div class="flex items-center gap-2">
+          <svg width="18" height="18" viewBox="0 0 46 40"><text x="0" y="32" font-family="Space Grotesk, system-ui" font-weight="700" font-size="40" fill="#059669">f</text></svg>
+          <span class="font-bold text-sm">Floom</span>
+        </div>
+      </div>
+
+      <div class="px-3 py-3 space-y-3" style="opacity: 0.4;">
+        <div class="chat-agent">
+          <div class="text-sm">Good morning. 2 runs failed overnight.</div>
+        </div>
+        <div class="chat-user">
+          <div class="text-sm">What failed?</div>
+        </div>
+      </div>
+
+      <!-- Context drawer -->
+      <div class="context-drawer" style="position: absolute; bottom: 0; left: 0; right: 0; z-index: 10; max-height: 70%; overflow-y: auto;">
+        <div class="drawer-handle"></div>
+
+        <div class="text-xs font-semibold mb-3" style="color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em;">Context</div>
+
+        <!-- Active app -->
+        <div class="mb-3 p-3 rounded-lg" style="background: #f5f5f0; border: 1px solid var(--border);">
+          <div class="flex items-center gap-2 mb-1">
+            <div class="w-6 h-6 rounded flex items-center justify-center text-xs font-bold" style="background: #eff6ff; color: #2563eb;">OK</div>
+            <div>
+              <div class="text-sm font-semibold">OpenKeyword</div>
+              <div class="text-xs" style="color: var(--muted);">v2 &middot; 23 runs</div>
+            </div>
+            <div class="ml-auto">
+              <span class="status-pill status-success" style="font-size: 10px; padding: 2px 6px;">Active</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Quick stats -->
+        <div class="grid grid-cols-3 gap-2 mb-3">
+          <div class="p-2 rounded-lg text-center" style="background: #f5f5f0;">
+            <div class="text-lg font-bold" style="color: var(--emerald);">45</div>
+            <div class="text-xs" style="color: var(--muted);">Keywords</div>
+          </div>
+          <div class="p-2 rounded-lg text-center" style="background: #f5f5f0;">
+            <div class="text-lg font-bold">23s</div>
+            <div class="text-xs" style="color: var(--muted);">Duration</div>
+          </div>
+          <div class="p-2 rounded-lg text-center" style="background: #f5f5f0;">
+            <div class="text-lg font-bold" style="color: var(--emerald);">89%</div>
+            <div class="text-xs" style="color: var(--muted);">Success</div>
+          </div>
+        </div>
+
+        <!-- Recent runs -->
+        <div class="text-xs font-semibold mb-2" style="color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em;">Recent Runs</div>
+        <div class="space-y-2">
+          <div class="flex items-center gap-2 text-xs">
+            <div class="w-1.5 h-1.5 rounded-full" style="background: var(--emerald);"></div>
+            <span class="flex-1">OpenKeyword</span>
+            <span style="color: var(--muted);">9:02 AM</span>
+          </div>
+          <div class="flex items-center gap-2 text-xs">
+            <div class="w-1.5 h-1.5 rounded-full" style="background: #dc2626;"></div>
+            <span class="flex-1">OpenKeyword</span>
+            <span style="color: var(--muted);">8:15 AM</span>
+          </div>
+          <div class="flex items-center gap-2 text-xs">
+            <div class="w-1.5 h-1.5 rounded-full" style="background: #dc2626;"></div>
+            <span class="flex-1">OpenBlog</span>
+            <span style="color: var(--muted);">7:02 AM</span>
+          </div>
+          <div class="flex items-center gap-2 text-xs">
+            <div class="w-1.5 h-1.5 rounded-full" style="background: var(--emerald);"></div>
+            <span class="flex-1">OpenAnalytics</span>
+            <span style="color: var(--muted);">Yesterday</span>
+          </div>
+        </div>
+
+        <!-- Secrets -->
+        <div class="text-xs font-semibold mb-2 mt-3" style="color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em;">Secrets</div>
+        <div class="space-y-1">
+          <div class="flex items-center justify-between text-xs">
+            <code class="mono" style="font-size: 10px;">SERP_API_KEY</code>
+            <span class="status-pill status-success" style="font-size: 9px; padding: 1px 6px;">New</span>
+          </div>
+          <div class="flex items-center justify-between text-xs">
+            <code class="mono" style="font-size: 10px;">OPENAI_API_KEY</code>
+            <span style="color: var(--muted); font-size: 10px;">sk-...7f2a</span>
+          </div>
+        </div>
+
+        <div style="height: 30px;"></div>
+      </div>
+
+    </div>
+
+    <div style="height: 20px; flex-shrink: 0; position: relative; background: var(--card-bg);">
+      <div class="phone-indicator"></div>
+    </div>
+
+  </div>
+</div>
+
+</div>
+
+<!-- Annotations -->
+<div style="max-width: 800px; width: 100%;" class="space-y-3 mt-4">
+  <h2 class="text-lg font-bold mb-2">Design Annotations</h2>
+  <div class="annotation"><strong>Chat-first, drawer-second.</strong> The full-width chat is the default. Context lives in a bottom drawer that slides up. This matches mobile patterns users already know (Maps, Music, etc.).</div>
+  <div class="annotation"><strong>Compact inline cards.</strong> Failure cards, run results, and action buttons are compressed for mobile. Single line per card when possible. No wasted vertical space.</div>
+  <div class="annotation"><strong>Pill-shaped input bar.</strong> Rounded corners feel natural for thumb typing. The send button is a circle on the right, matching iMessage/WhatsApp conventions.</div>
+  <div class="annotation"><strong>No sidebar, no tabs.</strong> Mobile has zero navigation chrome. The agent handles all routing. "Show me my apps" in chat replaces a navigation menu entirely.</div>
+  <div class="annotation"><strong>Quick stats in drawer.</strong> The context drawer shows key metrics (keywords found, duration, success rate) as large, scannable numbers. Optimized for glancing, not reading.</div>
+  <div class="annotation"><strong>Gesture-based context.</strong> Swipe up = see context. Swipe down = dismiss. Tap a message = expand details. Long press = actions (re-run, share, copy). Zero buttons for navigation.</div>
+</div>
+
+</body>
+</html>

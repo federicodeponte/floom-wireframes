@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Floom v2 Agent: Build App</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<style>
+  :root {
+    --cream: #fafaf7;
+    --emerald: #059669;
+    --emerald-light: #d1fae5;
+    --dark: #161512;
+    --card-bg: #ffffff;
+    --border: #e5e5e0;
+    --muted: #8a8a80;
+  }
+  body { background: var(--cream); color: var(--dark); font-family: 'Inter', system-ui, -apple-system, sans-serif; }
+  .annotation { background: #fffde7; border: 1px solid #e0d97e; padding: 10px 14px; font-size: 13px; color: #666; border-radius: 6px; margin-top: 12px; }
+  .chat-user { background: var(--dark); color: #fff; border-radius: 18px 18px 4px 18px; padding: 12px 16px; max-width: 75%; margin-left: auto; }
+  .chat-agent { background: var(--card-bg); border: 1px solid var(--border); border-radius: 18px 18px 18px 4px; padding: 14px 18px; max-width: 85%; }
+  .inline-card { background: var(--card-bg); border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; margin: 8px 0; }
+  .status-pill { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; padding: 4px 10px; border-radius: 999px; font-weight: 500; }
+  .status-success { background: #f0fdf4; color: #059669; border: 1px solid #bbf7d0; }
+  .status-staging { background: #fffbeb; color: #d97706; border: 1px solid #fde68a; }
+  .status-prod { background: #f0fdf4; color: #059669; border: 1px solid #bbf7d0; }
+  .action-btn { display: inline-flex; align-items: center; gap: 4px; border: 1.5px solid var(--emerald); color: var(--emerald); padding: 5px 14px; border-radius: 8px; font-size: 13px; font-weight: 600; cursor: pointer; }
+  .action-btn-secondary { display: inline-flex; align-items: center; gap: 4px; border: 1.5px solid var(--border); color: var(--muted); padding: 5px 14px; border-radius: 8px; font-size: 13px; font-weight: 500; cursor: pointer; }
+  .action-btn-danger { display: inline-flex; align-items: center; gap: 4px; border: 1.5px solid #fecaca; color: #dc2626; padding: 5px 14px; border-radius: 8px; font-size: 13px; font-weight: 500; cursor: pointer; }
+  .sidebar-card { background: var(--card-bg); border: 1px solid var(--border); border-radius: 10px; padding: 14px; margin-bottom: 12px; }
+  .topbar { background: var(--card-bg); border-bottom: 1px solid var(--border); }
+  .mono { font-family: 'SF Mono', 'Fira Code', 'Consolas', monospace; }
+  code { background: #f3f3ef; padding: 2px 6px; border-radius: 4px; font-size: 13px; }
+  .code-block { background: #1e1e1e; color: #d4d4d4; border-radius: 8px; padding: 12px 14px; font-family: 'SF Mono', 'Fira Code', monospace; font-size: 12px; line-height: 1.6; overflow-x: auto; margin: 8px 0; }
+  .code-block .kw { color: #c586c0; }
+  .code-block .fn { color: #dcdcaa; }
+  .code-block .str { color: #ce9178; }
+  .code-block .cmt { color: #6a9955; }
+  .input-bar { background: var(--card-bg); border: 1.5px solid var(--border); border-radius: 12px; padding: 12px 16px; display: flex; align-items: center; gap: 10px; }
+  .screen-label { background: #333; color: white; font-size: 14px; padding: 6px 16px; display: inline-block; border-radius: 4px; }
+  .plan-step { display: flex; align-items: flex-start; gap: 10px; padding: 6px 0; }
+  .plan-number { width: 22px; height: 22px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 700; flex-shrink: 0; }
+  .plan-number-pending { background: #f3f3ef; color: var(--muted); }
+  .plan-number-done { background: var(--emerald); color: white; }
+</style>
+</head>
+<body class="min-h-screen">
+
+<div class="max-w-7xl mx-auto px-6 pt-8 pb-4">
+  <div class="screen-label">Wireframe: Building an App via Conversation</div>
+  <div class="annotation mt-3 mb-6">
+    <strong>UX Decision:</strong> The agent plans first, asks for approval, then executes. This mirrors how a human collaborator would work:
+    propose a plan, get buy-in, build, test, then promote. The user stays in control without micromanaging.
+    The sidebar tracks the build lifecycle from plan through staging to production.
+  </div>
+</div>
+
+<div class="max-w-7xl mx-auto px-6" style="height: calc(100vh - 120px);">
+  <div class="flex h-full gap-0 rounded-xl overflow-hidden border" style="border-color: var(--border);">
+
+    <!-- LEFT: Chat -->
+    <div class="flex flex-col" style="width: 60%; border-right: 1px solid var(--border);">
+
+      <!-- Top bar -->
+      <div class="topbar px-5 py-3 flex items-center justify-between">
+        <div class="flex items-center gap-4">
+          <div class="flex items-center gap-2">
+            <svg width="22" height="22" viewBox="0 0 46 40"><text x="0" y="32" font-family="Space Grotesk, system-ui" font-weight="700" font-size="40" fill="#059669">f</text></svg>
+            <span class="font-bold text-sm">Floom</span>
+          </div>
+          <div class="text-xs px-2 py-0.5 rounded border" style="border-color: var(--border); color: var(--muted);">Default workspace &#9662;</div>
+        </div>
+        <div class="flex items-center gap-3">
+          <span class="text-xs" style="color: var(--muted);">Settings</span>
+          <div class="w-7 h-7 rounded-full flex items-center justify-center text-xs font-semibold" style="background: var(--emerald-light); color: var(--emerald);">FD</div>
+        </div>
+      </div>
+
+      <!-- Chat -->
+      <div class="flex-1 overflow-y-auto px-5 py-4 space-y-4" style="background: var(--cream);">
+
+        <!-- User request -->
+        <div class="chat-user">
+          <div class="text-sm">Create an app that scrapes competitor prices from their websites daily</div>
+        </div>
+
+        <!-- Agent plan -->
+        <div class="chat-agent">
+          <div class="flex items-center gap-2 mb-2">
+            <div class="w-5 h-5 rounded-full flex items-center justify-center" style="background: var(--emerald); color: white; font-size: 10px; font-weight: 700;">F</div>
+            <span class="text-xs font-semibold" style="color: var(--emerald);">Floom</span>
+            <span class="text-xs" style="color: var(--muted);">9:15 AM</span>
+          </div>
+          <div class="text-sm mb-3">I'll build that. Here's the plan:</div>
+
+          <!-- Plan card -->
+          <div class="inline-card">
+            <div class="plan-step">
+              <div class="plan-number plan-number-pending">1</div>
+              <div>
+                <div class="text-sm font-semibold">App: "Competitor Price Scraper"</div>
+                <div class="text-xs" style="color: var(--muted);">New app in your workspace</div>
+              </div>
+            </div>
+            <div class="plan-step">
+              <div class="plan-number plan-number-pending">2</div>
+              <div>
+                <div class="text-sm font-semibold">Action: <code class="mono">scrape(urls, css_selector)</code></div>
+                <div class="text-xs" style="color: var(--muted);">Returns a prices table from target pages</div>
+              </div>
+            </div>
+            <div class="plan-step">
+              <div class="plan-number plan-number-pending">3</div>
+              <div>
+                <div class="text-sm font-semibold">Dependencies: httpx, beautifulsoup4</div>
+                <div class="text-xs" style="color: var(--muted);">Lightweight scraping stack</div>
+              </div>
+            </div>
+            <div class="plan-step">
+              <div class="plan-number plan-number-pending">4</div>
+              <div>
+                <div class="text-sm font-semibold">Schedule: daily at 6 AM UTC</div>
+                <div class="text-xs" style="color: var(--muted);">Runs automatically every morning</div>
+              </div>
+            </div>
+            <div class="plan-step">
+              <div class="plan-number plan-number-pending">5</div>
+              <div>
+                <div class="text-sm font-semibold">Secrets needed: none</div>
+                <div class="text-xs" style="color: var(--muted);">Public websites, no auth required</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-2 mt-3">
+            <span class="action-btn">Approve plan</span>
+            <span class="action-btn-secondary">Edit</span>
+            <span class="action-btn-danger">Cancel</span>
+          </div>
+        </div>
+
+        <!-- User approves -->
+        <div class="chat-user">
+          <div class="text-sm">Looks good, build it</div>
+        </div>
+
+        <!-- Agent building -->
+        <div class="chat-agent">
+          <div class="flex items-center gap-2 mb-2">
+            <div class="w-5 h-5 rounded-full flex items-center justify-center" style="background: var(--emerald); color: white; font-size: 10px; font-weight: 700;">F</div>
+            <span class="text-xs font-semibold" style="color: var(--emerald);">Floom</span>
+            <span class="text-xs" style="color: var(--muted);">9:15 AM</span>
+          </div>
+          <div class="text-sm mb-3">Building...</div>
+
+          <!-- Build progress -->
+          <div class="inline-card">
+            <div class="plan-step">
+              <div class="plan-number plan-number-done">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="3"><path d="M20 6L9 17l-5-5"/></svg>
+              </div>
+              <div class="text-sm">App created in <span class="status-pill status-staging" style="font-size: 11px; padding: 2px 8px;">STAGING</span></div>
+            </div>
+            <div class="plan-step">
+              <div class="plan-number plan-number-done">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="3"><path d="M20 6L9 17l-5-5"/></svg>
+              </div>
+              <div class="text-sm">Test run with example.com: 3 prices extracted</div>
+            </div>
+          </div>
+
+          <!-- Code preview -->
+          <div class="code-block">
+<span class="cmt"># Generated: scrape action</span>
+<span class="kw">async def</span> <span class="fn">scrape</span>(urls: list[str], css_selector: str):
+    results = []
+    <span class="kw">async with</span> httpx.AsyncClient() <span class="kw">as</span> client:
+        <span class="kw">for</span> url <span class="kw">in</span> urls:
+            resp = <span class="kw">await</span> client.get(url)
+            soup = BeautifulSoup(resp.text, <span class="str">"html.parser"</span>)
+            prices = soup.select(css_selector)
+            results.append({<span class="str">"url"</span>: url, <span class="str">"prices"</span>: ...})
+    <span class="kw">return</span> results
+          </div>
+
+          <div class="flex items-center gap-2 mt-3">
+            <span class="action-btn">Preview the app</span>
+          </div>
+
+          <div class="text-sm mt-3">Ready to promote to production?</div>
+        </div>
+
+        <!-- User promotes -->
+        <div class="chat-user">
+          <div class="text-sm">Yes, promote it</div>
+        </div>
+
+        <!-- Agent deployed -->
+        <div class="chat-agent">
+          <div class="flex items-center gap-2 mb-2">
+            <div class="w-5 h-5 rounded-full flex items-center justify-center" style="background: var(--emerald); color: white; font-size: 10px; font-weight: 700;">F</div>
+            <span class="text-xs font-semibold" style="color: var(--emerald);">Floom</span>
+            <span class="text-xs" style="color: var(--muted);">9:16 AM</span>
+          </div>
+
+          <div class="inline-card" style="border-color: #bbf7d0; background: #f0fdf4;">
+            <div class="space-y-2">
+              <div class="flex items-center gap-2">
+                <span class="status-pill status-prod" style="font-size: 11px; padding: 2px 8px;">PRODUCTION</span>
+                <span class="text-sm font-semibold">Competitor Price Scraper</span>
+              </div>
+              <div class="flex items-center gap-2">
+                <span class="status-pill status-success" style="font-size: 11px; padding: 2px 8px;">Promoted</span>
+              </div>
+              <div class="flex items-center gap-2">
+                <span class="status-pill status-success" style="font-size: 11px; padding: 2px 8px;">Schedule set</span>
+                <span class="text-xs" style="color: var(--muted);">Daily at 6 AM UTC</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="text-sm mt-2">Competitor Price Scraper is live.</div>
+        </div>
+
+      </div>
+
+      <!-- Input -->
+      <div class="px-5 py-4" style="background: var(--cream);">
+        <div class="input-bar">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color: var(--muted);"><path d="M12 5v14M5 12h14"/></svg>
+          <span class="flex-1 text-sm" style="color: var(--muted);">Ask Floom anything...</span>
+          <div class="w-7 h-7 rounded-lg flex items-center justify-center" style="background: var(--emerald);"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5"><path d="M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z"/></svg></div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- RIGHT: Sidebar -->
+    <div class="flex flex-col" style="width: 40%; background: #f5f5f0;">
+
+      <div class="px-4 py-3 flex items-center justify-between" style="border-bottom: 1px solid var(--border); background: var(--card-bg);">
+        <span class="text-xs font-semibold" style="color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em;">Build Progress</span>
+      </div>
+
+      <div class="flex-1 overflow-y-auto px-4 py-4 space-y-3">
+
+        <!-- App being built -->
+        <div class="sidebar-card">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-xs font-semibold" style="color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em;">New App</span>
+            <span class="status-pill status-prod" style="font-size: 11px; padding: 2px 8px;">Live</span>
+          </div>
+          <div class="flex items-center gap-2 mb-3">
+            <div class="w-8 h-8 rounded-lg flex items-center justify-center text-xs font-bold" style="background: var(--emerald-light); color: var(--emerald);">CP</div>
+            <div>
+              <div class="text-sm font-semibold">Competitor Price Scraper</div>
+              <div class="text-xs" style="color: var(--muted);">Scrapes prices from competitor sites</div>
+            </div>
+          </div>
+
+          <!-- Build lifecycle -->
+          <div class="space-y-2 mt-3">
+            <div class="flex items-center gap-2 text-xs">
+              <div class="w-4 h-4 rounded-full flex items-center justify-center" style="background: var(--emerald);">
+                <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="3"><path d="M20 6L9 17l-5-5"/></svg>
+              </div>
+              <span>Plan approved</span>
+              <span class="ml-auto" style="color: var(--muted);">9:15</span>
+            </div>
+            <div class="flex items-center gap-2 text-xs">
+              <div class="w-4 h-4 rounded-full flex items-center justify-center" style="background: var(--emerald);">
+                <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="3"><path d="M20 6L9 17l-5-5"/></svg>
+              </div>
+              <span>Created in staging</span>
+              <span class="ml-auto" style="color: var(--muted);">9:15</span>
+            </div>
+            <div class="flex items-center gap-2 text-xs">
+              <div class="w-4 h-4 rounded-full flex items-center justify-center" style="background: var(--emerald);">
+                <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="3"><path d="M20 6L9 17l-5-5"/></svg>
+              </div>
+              <span>Test run passed</span>
+              <span class="ml-auto" style="color: var(--muted);">9:16</span>
+            </div>
+            <div class="flex items-center gap-2 text-xs">
+              <div class="w-4 h-4 rounded-full flex items-center justify-center" style="background: var(--emerald);">
+                <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="3"><path d="M20 6L9 17l-5-5"/></svg>
+              </div>
+              <span class="font-semibold">Promoted to production</span>
+              <span class="ml-auto" style="color: var(--muted);">9:16</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Test results -->
+        <div class="sidebar-card">
+          <div class="text-xs font-semibold mb-2" style="color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em;">Test Run Output</div>
+          <div class="code-block" style="font-size: 11px; padding: 10px;">
+{
+  <span class="str">"url"</span>: <span class="str">"https://example.com/pricing"</span>,
+  <span class="str">"prices"</span>: [
+    {<span class="str">"plan"</span>: <span class="str">"Starter"</span>, <span class="str">"price"</span>: <span class="str">"$29/mo"</span>},
+    {<span class="str">"plan"</span>: <span class="str">"Pro"</span>, <span class="str">"price"</span>: <span class="str">"$79/mo"</span>},
+    {<span class="str">"plan"</span>: <span class="str">"Enterprise"</span>, <span class="str">"price"</span>: <span class="str">"Custom"</span>}
+  ]
+}
+          </div>
+        </div>
+
+        <!-- Config -->
+        <div class="sidebar-card">
+          <div class="text-xs font-semibold mb-2" style="color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em;">Configuration</div>
+          <div class="space-y-1.5">
+            <div class="flex justify-between text-xs">
+              <span style="color: var(--muted);">Runtime</span>
+              <span class="font-medium">Python 3.11</span>
+            </div>
+            <div class="flex justify-between text-xs">
+              <span style="color: var(--muted);">Dependencies</span>
+              <span class="mono font-medium" style="font-size: 11px;">httpx, beautifulsoup4</span>
+            </div>
+            <div class="flex justify-between text-xs">
+              <span style="color: var(--muted);">Schedule</span>
+              <span class="font-medium">Daily 6:00 AM UTC</span>
+            </div>
+            <div class="flex justify-between text-xs">
+              <span style="color: var(--muted);">Timeout</span>
+              <span class="font-medium">120s</span>
+            </div>
+            <div class="flex justify-between text-xs">
+              <span style="color: var(--muted);">Secrets</span>
+              <span class="font-medium">None required</span>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- Annotations -->
+<div class="max-w-7xl mx-auto px-6 py-8 space-y-3">
+  <h2 class="text-lg font-bold mb-2">Design Annotations</h2>
+  <div class="annotation"><strong>Plan-first pattern.</strong> The agent always shows a structured plan before building. This gives the user a moment to review, edit, or cancel. It avoids the "AI went rogue" anxiety.</div>
+  <div class="annotation"><strong>Staged deployment.</strong> Apps go through STAGING first with a test run, then require explicit promotion to PRODUCTION. This is a safety net that builds trust in the agent's autonomy.</div>
+  <div class="annotation"><strong>Code preview inline.</strong> The generated code appears in the chat, syntax-highlighted. Users can review what the agent wrote without navigating to an editor. Power users care about this. Non-technical users can skip it.</div>
+  <div class="annotation"><strong>Sidebar as build timeline.</strong> The right panel tracks the lifecycle: plan, staging, test, production. It transforms from a planning view to a deployment status view as the conversation progresses.</div>
+  <div class="annotation"><strong>Three-button pattern for plans.</strong> Approve (primary emerald), Edit (neutral), Cancel (red). Clear hierarchy. Edit opens an inline form to modify the plan before building.</div>
+</div>
+
+</body>
+</html>

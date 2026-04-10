@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Floom v2 Agent Cockpit</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<style>
+  :root {
+    --cream: #fafaf7;
+    --emerald: #059669;
+    --emerald-light: #d1fae5;
+    --dark: #161512;
+    --card-bg: #ffffff;
+    --border: #e5e5e0;
+    --muted: #8a8a80;
+  }
+  body { background: var(--cream); color: var(--dark); font-family: 'Inter', system-ui, -apple-system, sans-serif; }
+  .annotation { background: #fffde7; border: 1px solid #e0d97e; padding: 10px 14px; font-size: 13px; color: #666; border-radius: 6px; margin-top: 12px; }
+  .chat-user { background: var(--dark); color: #fff; border-radius: 18px 18px 4px 18px; padding: 12px 16px; max-width: 75%; margin-left: auto; }
+  .chat-agent { background: var(--card-bg); border: 1px solid var(--border); border-radius: 18px 18px 18px 4px; padding: 14px 18px; max-width: 85%; }
+  .inline-card { background: var(--card-bg); border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; margin: 8px 0; }
+  .status-pill { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; padding: 4px 10px; border-radius: 999px; font-weight: 500; }
+  .status-fail { background: #fef2f2; color: #dc2626; border: 1px solid #fecaca; }
+  .status-success { background: #f0fdf4; color: #059669; border: 1px solid #bbf7d0; }
+  .status-running { background: #eff6ff; color: #2563eb; border: 1px solid #bfdbfe; }
+  .action-btn { display: inline-flex; align-items: center; gap: 4px; border: 1.5px solid var(--emerald); color: var(--emerald); padding: 5px 14px; border-radius: 8px; font-size: 13px; font-weight: 600; cursor: pointer; }
+  .action-btn:hover { background: var(--emerald-light); }
+  .sidebar-card { background: var(--card-bg); border: 1px solid var(--border); border-radius: 10px; padding: 14px; margin-bottom: 12px; }
+  .topbar { background: var(--card-bg); border-bottom: 1px solid var(--border); }
+  .mono { font-family: 'SF Mono', 'Fira Code', 'Consolas', monospace; }
+  code { background: #f3f3ef; padding: 2px 6px; border-radius: 4px; font-size: 13px; }
+  .input-bar { background: var(--card-bg); border: 1.5px solid var(--border); border-radius: 12px; padding: 12px 16px; display: flex; align-items: center; gap: 10px; }
+  .input-bar:focus-within { border-color: var(--emerald); box-shadow: 0 0 0 3px rgba(5,150,105,0.1); }
+  .screen-label { background: #333; color: white; font-size: 14px; padding: 6px 16px; display: inline-block; border-radius: 4px; margin-bottom: 0; }
+</style>
+</head>
+<body class="min-h-screen">
+
+<!-- Page title -->
+<div class="max-w-7xl mx-auto px-6 pt-8 pb-4">
+  <div class="screen-label">Wireframe: Agent Cockpit (Primary Interface)</div>
+  <div class="annotation mt-3 mb-6">
+    <strong>UX Decision:</strong> The chat IS the cockpit. 60/40 split: conversation left, contextual sidebar right.
+    The sidebar updates reactively based on conversation context, not user clicks. This eliminates page navigation entirely for
+    daily operations. Think Claude Code, but for your automation platform.
+  </div>
+</div>
+
+<!-- Main layout -->
+<div class="max-w-7xl mx-auto px-6" style="height: calc(100vh - 120px);">
+  <div class="flex h-full gap-0 rounded-xl overflow-hidden border" style="border-color: var(--border);">
+
+    <!-- ====== LEFT PANEL: Chat (60%) ====== -->
+    <div class="flex flex-col" style="width: 60%; border-right: 1px solid var(--border);">
+
+      <!-- Top bar -->
+      <div class="topbar px-5 py-3 flex items-center justify-between">
+        <div class="flex items-center gap-4">
+          <div class="flex items-center gap-2">
+            <svg width="22" height="22" viewBox="0 0 46 40" xmlns="http://www.w3.org/2000/svg">
+              <text x="0" y="32" font-family="Space Grotesk, system-ui, sans-serif" font-weight="700" font-size="40" fill="#059669">f</text>
+            </svg>
+            <span class="font-bold text-sm">Floom</span>
+          </div>
+          <div class="text-xs px-2 py-0.5 rounded border" style="border-color: var(--border); color: var(--muted);">
+            Default workspace
+            <span style="margin-left: 4px;">&#9662;</span>
+          </div>
+        </div>
+        <div class="flex items-center gap-3">
+          <span class="text-xs" style="color: var(--muted);">Settings</span>
+          <div class="w-7 h-7 rounded-full flex items-center justify-center text-xs font-semibold" style="background: var(--emerald-light); color: var(--emerald);">FD</div>
+        </div>
+      </div>
+
+      <!-- Chat messages area -->
+      <div class="flex-1 overflow-y-auto px-5 py-4 space-y-4" style="background: var(--cream);">
+
+        <!-- Agent greeting -->
+        <div class="chat-agent">
+          <div class="flex items-center gap-2 mb-2">
+            <div class="w-5 h-5 rounded-full flex items-center justify-center" style="background: var(--emerald); color: white; font-size: 10px; font-weight: 700;">F</div>
+            <span class="text-xs font-semibold" style="color: var(--emerald);">Floom</span>
+            <span class="text-xs" style="color: var(--muted);">9:00 AM</span>
+          </div>
+          <div class="text-sm">Good morning. Your workspace has 4 active apps. 2 runs failed overnight.</div>
+        </div>
+
+        <!-- User message -->
+        <div class="chat-user">
+          <div class="text-sm">What failed today?</div>
+        </div>
+
+        <!-- Agent response with rich content -->
+        <div class="chat-agent">
+          <div class="flex items-center gap-2 mb-2">
+            <div class="w-5 h-5 rounded-full flex items-center justify-center" style="background: var(--emerald); color: white; font-size: 10px; font-weight: 700;">F</div>
+            <span class="text-xs font-semibold" style="color: var(--emerald);">Floom</span>
+            <span class="text-xs" style="color: var(--muted);">9:01 AM</span>
+          </div>
+          <div class="text-sm mb-3">2 runs failed this morning:</div>
+
+          <!-- Inline failure card 1 -->
+          <div class="inline-card">
+            <div class="flex items-center justify-between mb-1">
+              <span class="text-sm font-semibold">OpenBlog generate</span>
+              <span class="status-pill status-fail">Failed</span>
+            </div>
+            <div class="text-xs" style="color: var(--muted);">Timeout after 5 min &middot; 7:02 AM</div>
+          </div>
+
+          <!-- Inline failure card 2 -->
+          <div class="inline-card">
+            <div class="flex items-center justify-between mb-1">
+              <span class="text-sm font-semibold">OpenKeyword research</span>
+              <span class="status-pill status-fail">Failed</span>
+            </div>
+            <div class="text-xs" style="color: var(--muted);">Missing secret <code class="mono">SERP_API_KEY</code> &middot; 8:15 AM</div>
+          </div>
+
+          <div class="text-sm mt-3">Want me to investigate either one?</div>
+        </div>
+
+        <!-- User -->
+        <div class="chat-user">
+          <div class="text-sm">Fix the OpenKeyword one, add the SERP_API_KEY</div>
+        </div>
+
+        <!-- Agent -->
+        <div class="chat-agent">
+          <div class="flex items-center gap-2 mb-2">
+            <div class="w-5 h-5 rounded-full flex items-center justify-center" style="background: var(--emerald); color: white; font-size: 10px; font-weight: 700;">F</div>
+            <span class="text-xs font-semibold" style="color: var(--emerald);">Floom</span>
+            <span class="text-xs" style="color: var(--muted);">9:01 AM</span>
+          </div>
+          <div class="text-sm">I'll add <code class="mono">SERP_API_KEY</code> to the workspace secrets. What's the key value?</div>
+        </div>
+
+        <!-- User -->
+        <div class="chat-user">
+          <div class="text-sm mono" style="font-size: 13px;">sk-serp-abc123...</div>
+        </div>
+
+        <!-- Agent confirms -->
+        <div class="chat-agent">
+          <div class="flex items-center gap-2 mb-2">
+            <div class="w-5 h-5 rounded-full flex items-center justify-center" style="background: var(--emerald); color: white; font-size: 10px; font-weight: 700;">F</div>
+            <span class="text-xs font-semibold" style="color: var(--emerald);">Floom</span>
+            <span class="text-xs" style="color: var(--muted);">9:02 AM</span>
+          </div>
+          <div class="text-sm mb-2">Done. <code class="mono">SERP_API_KEY</code> is now set.</div>
+
+          <div class="flex items-center gap-2 mt-2">
+            <span class="status-pill status-success">Secret added</span>
+            <span class="action-btn">Re-run OpenKeyword?</span>
+          </div>
+        </div>
+
+        <!-- User -->
+        <div class="chat-user">
+          <div class="text-sm">Yes, re-run it</div>
+        </div>
+
+        <!-- Agent running -->
+        <div class="chat-agent">
+          <div class="flex items-center gap-2 mb-2">
+            <div class="w-5 h-5 rounded-full flex items-center justify-center" style="background: var(--emerald); color: white; font-size: 10px; font-weight: 700;">F</div>
+            <span class="text-xs font-semibold" style="color: var(--emerald);">Floom</span>
+            <span class="text-xs" style="color: var(--muted);">9:02 AM</span>
+          </div>
+          <div class="text-sm mb-2">Running OpenKeyword research...</div>
+
+          <!-- Running status -->
+          <div class="inline-card" style="border-color: #bfdbfe;">
+            <div class="flex items-center justify-between">
+              <div class="flex items-center gap-2">
+                <div class="w-2 h-2 rounded-full animate-pulse" style="background: #2563eb;"></div>
+                <span class="text-sm font-semibold">OpenKeyword research</span>
+              </div>
+              <span class="status-pill status-running">Running &middot; 12s</span>
+            </div>
+          </div>
+
+          <!-- Success result (appears after) -->
+          <div class="inline-card mt-2" style="border-color: #bbf7d0;">
+            <div class="flex items-center justify-between mb-1">
+              <span class="text-sm font-semibold">OpenKeyword research</span>
+              <span class="status-pill status-success">Success &middot; 23s</span>
+            </div>
+            <div class="text-xs" style="color: var(--muted);">45 keywords found &middot; Completed at 9:02 AM</div>
+          </div>
+
+          <div class="text-sm mt-3">Want to see the results?</div>
+        </div>
+
+      </div>
+
+      <!-- Input bar -->
+      <div class="px-5 py-4" style="background: var(--cream);">
+        <div class="input-bar">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color: var(--muted); flex-shrink: 0;">
+            <path d="M12 5v14M5 12h14"/>
+          </svg>
+          <span class="flex-1 text-sm" style="color: var(--muted);">Ask Floom anything...</span>
+          <div class="w-7 h-7 rounded-lg flex items-center justify-center" style="background: var(--emerald); cursor: pointer;">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5">
+              <path d="M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z"/>
+            </svg>
+          </div>
+        </div>
+        <div class="flex items-center gap-3 mt-2 text-xs" style="color: var(--muted);">
+          <span>/ commands</span>
+          <span>&middot;</span>
+          <span>@ mention app</span>
+          <span>&middot;</span>
+          <span>Drag files to attach</span>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- ====== RIGHT PANEL: Contextual Sidebar (40%) ====== -->
+    <div class="flex flex-col" style="width: 40%; background: #f5f5f0;">
+
+      <!-- Sidebar header -->
+      <div class="px-4 py-3 flex items-center justify-between" style="border-bottom: 1px solid var(--border); background: var(--card-bg);">
+        <span class="text-xs font-semibold" style="color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em;">Context</span>
+        <div class="flex items-center gap-2">
+          <span class="text-xs px-2 py-0.5 rounded" style="background: var(--emerald-light); color: var(--emerald); font-weight: 600;">Live</span>
+        </div>
+      </div>
+
+      <div class="flex-1 overflow-y-auto px-4 py-4 space-y-3">
+
+        <!-- Active app card -->
+        <div class="sidebar-card">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-xs font-semibold" style="color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em;">Active App</span>
+            <span class="text-xs" style="color: var(--emerald);">View full &rarr;</span>
+          </div>
+          <div class="flex items-center gap-2 mb-2">
+            <div class="w-8 h-8 rounded-lg flex items-center justify-center text-xs font-bold" style="background: #eff6ff; color: #2563eb;">OK</div>
+            <div>
+              <div class="text-sm font-semibold">OpenKeyword</div>
+              <div class="text-xs" style="color: var(--muted);">Keyword research engine</div>
+            </div>
+          </div>
+          <div class="flex items-center gap-2 text-xs" style="color: var(--muted);">
+            <span>v2</span>
+            <span>&middot;</span>
+            <span>23 runs total</span>
+            <span>&middot;</span>
+            <span>Daily 8 AM</span>
+          </div>
+        </div>
+
+        <!-- Latest run result -->
+        <div class="sidebar-card">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-xs font-semibold" style="color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em;">Latest Run</span>
+            <span class="status-pill status-success" style="font-size: 11px;">Success</span>
+          </div>
+          <div class="space-y-1.5">
+            <div class="flex justify-between text-xs">
+              <span style="color: var(--muted);">Duration</span>
+              <span class="font-medium">23s</span>
+            </div>
+            <div class="flex justify-between text-xs">
+              <span style="color: var(--muted);">Keywords found</span>
+              <span class="font-medium">45</span>
+            </div>
+            <div class="flex justify-between text-xs">
+              <span style="color: var(--muted);">Completed</span>
+              <span class="font-medium">9:02 AM</span>
+            </div>
+          </div>
+          <div class="mt-3">
+            <span class="action-btn text-xs" style="padding: 3px 10px;">View output</span>
+          </div>
+        </div>
+
+        <!-- Secrets panel -->
+        <div class="sidebar-card">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-xs font-semibold" style="color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em;">Workspace Secrets</span>
+          </div>
+          <div class="space-y-1.5">
+            <div class="flex items-center justify-between text-xs">
+              <code class="mono" style="font-size: 11px;">SERP_API_KEY</code>
+              <span class="status-pill status-success" style="font-size: 10px; padding: 2px 8px;">Just added</span>
+            </div>
+            <div class="flex items-center justify-between text-xs">
+              <code class="mono" style="font-size: 11px;">OPENAI_API_KEY</code>
+              <span style="color: var(--muted);">sk-...7f2a</span>
+            </div>
+            <div class="flex items-center justify-between text-xs">
+              <code class="mono" style="font-size: 11px;">DATABASE_URL</code>
+              <span style="color: var(--muted);">postgres://...</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Run history mini -->
+        <div class="sidebar-card">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-xs font-semibold" style="color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em;">Recent Runs</span>
+            <span class="text-xs" style="color: var(--emerald);">See all &rarr;</span>
+          </div>
+          <div class="space-y-2">
+            <div class="flex items-center gap-2 text-xs">
+              <div class="w-1.5 h-1.5 rounded-full" style="background: var(--emerald);"></div>
+              <span class="flex-1">OpenKeyword research</span>
+              <span style="color: var(--muted);">9:02 AM</span>
+            </div>
+            <div class="flex items-center gap-2 text-xs">
+              <div class="w-1.5 h-1.5 rounded-full" style="background: #dc2626;"></div>
+              <span class="flex-1">OpenKeyword research</span>
+              <span style="color: var(--muted);">8:15 AM</span>
+            </div>
+            <div class="flex items-center gap-2 text-xs">
+              <div class="w-1.5 h-1.5 rounded-full" style="background: #dc2626;"></div>
+              <span class="flex-1">OpenBlog generate</span>
+              <span style="color: var(--muted);">7:02 AM</span>
+            </div>
+            <div class="flex items-center gap-2 text-xs">
+              <div class="w-1.5 h-1.5 rounded-full" style="background: var(--emerald);"></div>
+              <span class="flex-1">OpenAnalytics health</span>
+              <span style="color: var(--muted);">Yesterday</span>
+            </div>
+            <div class="flex items-center gap-2 text-xs">
+              <div class="w-1.5 h-1.5 rounded-full" style="background: var(--emerald);"></div>
+              <span class="flex-1">OpenBlog generate</span>
+              <span style="color: var(--muted);">Yesterday</span>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- Annotations -->
+<div class="max-w-7xl mx-auto px-6 py-8 space-y-3">
+  <h2 class="text-lg font-bold mb-2">Design Annotations</h2>
+  <div class="annotation"><strong>Sidebar is reactive, not navigational.</strong> It updates automatically based on conversation context. When the user asks about OpenKeyword, the sidebar shows OpenKeyword's card, secrets, and run history. No manual navigation needed.</div>
+  <div class="annotation"><strong>Rich inline content.</strong> Agent messages embed live status cards (running/success/fail), not just text. The user never has to leave the chat to see what happened.</div>
+  <div class="annotation"><strong>Action buttons inline.</strong> "Re-run OpenKeyword?" is a clickable action in the message itself. One click to execute, not a separate page.</div>
+  <div class="annotation"><strong>Input bar hints.</strong> / commands for power users (like /run, /deploy, /status). @ mentions to scope to a specific app. File drag for bulk operations.</div>
+  <div class="annotation"><strong>Minimal top bar.</strong> Workspace selector + avatar. The agent IS the navigation layer, so the top bar only needs identity and workspace context.</div>
+  <div class="annotation"><strong>Secrets are shown contextually.</strong> The sidebar doesn't always show secrets. It only surfaces them because the conversation involves adding a secret. This is the key UX insight: show what's relevant NOW.</div>
+</div>
+
+</body>
+</html>

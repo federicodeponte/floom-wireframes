@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Floom v2 Agent Interface Wireframes</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<style>
+  :root {
+    --cream: #fafaf7;
+    --emerald: #059669;
+    --emerald-light: #d1fae5;
+    --dark: #161512;
+    --card-bg: #ffffff;
+    --border: #e5e5e0;
+    --muted: #8a8a80;
+  }
+  body { background: var(--cream); color: var(--dark); font-family: 'Inter', system-ui, -apple-system, sans-serif; }
+  .wireframe-link { background: var(--card-bg); border: 1.5px solid var(--border); border-radius: 12px; padding: 20px 24px; display: block; text-decoration: none; color: var(--dark); transition: all 0.15s; }
+  .wireframe-link:hover { border-color: var(--emerald); box-shadow: 0 4px 12px rgba(5,150,105,0.1); transform: translateY(-1px); }
+  .tag { display: inline-flex; align-items: center; padding: 3px 10px; border-radius: 999px; font-size: 11px; font-weight: 600; }
+  .tag-primary { background: var(--emerald-light); color: var(--emerald); }
+  .tag-secondary { background: #f3f3ef; color: var(--muted); }
+</style>
+</head>
+<body>
+
+<div class="max-w-3xl mx-auto px-6 py-16">
+
+  <!-- Header -->
+  <div class="mb-12">
+    <div class="flex items-center gap-3 mb-4">
+      <svg width="28" height="28" viewBox="0 0 46 40" xmlns="http://www.w3.org/2000/svg">
+        <text x="0" y="32" font-family="Space Grotesk, system-ui, sans-serif" font-weight="700" font-size="40" fill="#059669">f</text>
+      </svg>
+      <h1 class="text-2xl font-bold">Floom v2: Agent Interface</h1>
+    </div>
+    <p class="text-sm" style="color: var(--muted); max-width: 600px; line-height: 1.6;">
+      Design explorations for Floom's v2 agentic interface. The core idea: an AI agent is the primary interface.
+      Users talk to Floom. The agent answers questions, builds apps, creates pipes, runs tests, and deploys.
+      The dashboard becomes secondary. The chat IS the cockpit.
+    </p>
+    <p class="text-xs mt-3" style="color: var(--muted);">
+      Think: Claude Code, but for your company's automation platform.
+    </p>
+  </div>
+
+  <!-- Wireframe links -->
+  <div class="space-y-4">
+
+    <a href="agent-cockpit.html" class="wireframe-link">
+      <div class="flex items-center justify-between mb-2">
+        <h2 class="text-lg font-bold">Agent Cockpit</h2>
+        <span class="tag tag-primary">Primary Interface</span>
+      </div>
+      <p class="text-sm" style="color: var(--muted); line-height: 1.5;">
+        The main screen. 60/40 split: chat conversation left, contextual sidebar right.
+        The user diagnoses failures, adds secrets, and re-runs apps entirely through conversation.
+        The sidebar updates reactively based on context.
+      </p>
+      <div class="flex gap-2 mt-3">
+        <span class="tag tag-secondary">Chat</span>
+        <span class="tag tag-secondary">Sidebar</span>
+        <span class="tag tag-secondary">Rich content</span>
+        <span class="tag tag-secondary">Actions</span>
+      </div>
+    </a>
+
+    <a href="agent-build-app.html" class="wireframe-link">
+      <div class="flex items-center justify-between mb-2">
+        <h2 class="text-lg font-bold">Build App</h2>
+        <span class="tag tag-secondary">Flow</span>
+      </div>
+      <p class="text-sm" style="color: var(--muted); line-height: 1.5;">
+        Building an app through conversation. The agent plans (numbered steps), asks for approval,
+        builds in staging, runs tests, then promotes to production. Code preview inline.
+        Sidebar tracks the build lifecycle.
+      </p>
+      <div class="flex gap-2 mt-3">
+        <span class="tag tag-secondary">Plan</span>
+        <span class="tag tag-secondary">Staging</span>
+        <span class="tag tag-secondary">Code preview</span>
+        <span class="tag tag-secondary">Promote</span>
+      </div>
+    </a>
+
+    <a href="agent-create-pipe.html" class="wireframe-link">
+      <div class="flex items-center justify-between mb-2">
+        <h2 class="text-lg font-bold">Create Pipe</h2>
+        <span class="tag tag-secondary">Flow</span>
+      </div>
+      <p class="text-sm" style="color: var(--muted); line-height: 1.5;">
+        Creating a lightweight automation (pipe) via conversation. Visual trigger-transform-action flow
+        diagram inline. Progressive requirements gathering. Test-before-live pattern.
+        Webhook URL prominently displayed.
+      </p>
+      <div class="flex gap-2 mt-3">
+        <span class="tag tag-secondary">Pipes</span>
+        <span class="tag tag-secondary">Flow diagram</span>
+        <span class="tag tag-secondary">Webhooks</span>
+        <span class="tag tag-secondary">Testing</span>
+      </div>
+    </a>
+
+    <a href="agent-mobile.html" class="wireframe-link">
+      <div class="flex items-center justify-between mb-2">
+        <h2 class="text-lg font-bold">Mobile</h2>
+        <span class="tag tag-secondary">Responsive</span>
+      </div>
+      <p class="text-sm" style="color: var(--muted); line-height: 1.5;">
+        375px phone view. Full-width chat with no sidebar. Context accessible via a bottom drawer
+        (swipe up). Compact inline cards. Gesture-based interactions. Two device mockups:
+        default chat and drawer open.
+      </p>
+      <div class="flex gap-2 mt-3">
+        <span class="tag tag-secondary">375px</span>
+        <span class="tag tag-secondary">Bottom drawer</span>
+        <span class="tag tag-secondary">Gestures</span>
+        <span class="tag tag-secondary">Compact cards</span>
+      </div>
+    </a>
+
+    <a href="agent-workspace-overview.html" class="wireframe-link">
+      <div class="flex items-center justify-between mb-2">
+        <h2 class="text-lg font-bold">Workspace Overview</h2>
+        <span class="tag tag-secondary">Briefing</span>
+      </div>
+      <p class="text-sm" style="color: var(--muted); line-height: 1.5;">
+        The agent delivers a workspace briefing as a rich message: stats grid, app status table,
+        schedules, alerts. The sidebar shows a persistent dashboard with bar charts and health bars.
+        Replaces a traditional dashboard with a conversational pattern.
+      </p>
+      <div class="flex gap-2 mt-3">
+        <span class="tag tag-secondary">Dashboard</span>
+        <span class="tag tag-secondary">Stats</span>
+        <span class="tag tag-secondary">Charts</span>
+        <span class="tag tag-secondary">Alerts</span>
+      </div>
+    </a>
+
+  </div>
+
+  <!-- Design system summary -->
+  <div class="mt-12 p-6 rounded-xl" style="background: var(--card-bg); border: 1px solid var(--border);">
+    <h3 class="font-bold mb-3">Design Language</h3>
+    <div class="grid grid-cols-2 gap-4 text-sm">
+      <div>
+        <div class="text-xs font-semibold mb-1" style="color: var(--muted); text-transform: uppercase;">Colors</div>
+        <div class="space-y-1">
+          <div class="flex items-center gap-2">
+            <div class="w-4 h-4 rounded" style="background: #fafaf7; border: 1px solid #e5e5e0;"></div>
+            <span>Cream background #fafaf7</span>
+          </div>
+          <div class="flex items-center gap-2">
+            <div class="w-4 h-4 rounded" style="background: #059669;"></div>
+            <span>Emerald accent #059669</span>
+          </div>
+          <div class="flex items-center gap-2">
+            <div class="w-4 h-4 rounded" style="background: #161512;"></div>
+            <span>Dark text #161512</span>
+          </div>
+          <div class="flex items-center gap-2">
+            <div class="w-4 h-4 rounded" style="background: #ffffff; border: 1px solid #e5e5e0;"></div>
+            <span>White cards #ffffff</span>
+          </div>
+        </div>
+      </div>
+      <div>
+        <div class="text-xs font-semibold mb-1" style="color: var(--muted); text-transform: uppercase;">Patterns</div>
+        <div class="space-y-1" style="color: var(--muted);">
+          <div>User messages: right, dark bg</div>
+          <div>Agent messages: left, white card</div>
+          <div>Status pills: color-coded</div>
+          <div>Action buttons: emerald outline</div>
+          <div>Monospace for code/technical</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="mt-6 text-xs text-center" style="color: var(--muted);">
+    Floom v2 Agent Interface Wireframes &middot; Design explorations, not shipping code
+  </div>
+
+</div>
+
+</body>
+</html>

@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Floom v2 Agent: Workspace Overview</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<style>
+  :root {
+    --cream: #fafaf7;
+    --emerald: #059669;
+    --emerald-light: #d1fae5;
+    --dark: #161512;
+    --card-bg: #ffffff;
+    --border: #e5e5e0;
+    --muted: #8a8a80;
+  }
+  body { background: var(--cream); color: var(--dark); font-family: 'Inter', system-ui, -apple-system, sans-serif; }
+  .annotation { background: #fffde7; border: 1px solid #e0d97e; padding: 10px 14px; font-size: 13px; color: #666; border-radius: 6px; margin-top: 12px; }
+  .chat-user { background: var(--dark); color: #fff; border-radius: 18px 18px 4px 18px; padding: 12px 16px; max-width: 75%; margin-left: auto; }
+  .chat-agent { background: var(--card-bg); border: 1px solid var(--border); border-radius: 18px 18px 18px 4px; padding: 14px 18px; max-width: 85%; }
+  .inline-card { background: var(--card-bg); border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; margin: 8px 0; }
+  .status-pill { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; padding: 4px 10px; border-radius: 999px; font-weight: 500; }
+  .status-fail { background: #fef2f2; color: #dc2626; border: 1px solid #fecaca; }
+  .status-success { background: #f0fdf4; color: #059669; border: 1px solid #bbf7d0; }
+  .status-warn { background: #fffbeb; color: #d97706; border: 1px solid #fde68a; }
+  .action-btn { display: inline-flex; align-items: center; gap: 4px; border: 1.5px solid var(--emerald); color: var(--emerald); padding: 5px 14px; border-radius: 8px; font-size: 13px; font-weight: 600; cursor: pointer; }
+  .action-btn-secondary { display: inline-flex; align-items: center; gap: 4px; border: 1.5px solid var(--border); color: var(--muted); padding: 5px 14px; border-radius: 8px; font-size: 13px; font-weight: 500; cursor: pointer; }
+  .sidebar-card { background: var(--card-bg); border: 1px solid var(--border); border-radius: 10px; padding: 14px; margin-bottom: 12px; }
+  .topbar { background: var(--card-bg); border-bottom: 1px solid var(--border); }
+  .mono { font-family: 'SF Mono', 'Fira Code', 'Consolas', monospace; }
+  code { background: #f3f3ef; padding: 2px 6px; border-radius: 4px; font-size: 13px; }
+  .input-bar { background: var(--card-bg); border: 1.5px solid var(--border); border-radius: 12px; padding: 12px 16px; display: flex; align-items: center; gap: 10px; }
+  .screen-label { background: #333; color: white; font-size: 14px; padding: 6px 16px; display: inline-block; border-radius: 4px; }
+  .stat-card { background: var(--card-bg); border: 1px solid var(--border); border-radius: 10px; padding: 12px; text-align: center; }
+  .stat-value { font-size: 24px; font-weight: 700; line-height: 1.2; }
+  .stat-label { font-size: 11px; color: var(--muted); margin-top: 2px; }
+  .app-row { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid #f0f0eb; }
+  .app-row:last-child { border-bottom: none; }
+  .bar-chart { display: flex; align-items: flex-end; gap: 3px; height: 60px; }
+  .bar { width: 12px; border-radius: 3px 3px 0 0; transition: height 0.3s; }
+</style>
+</head>
+<body class="min-h-screen">
+
+<div class="max-w-7xl mx-auto px-6 pt-8 pb-4">
+  <div class="screen-label">Wireframe: Workspace Overview Briefing</div>
+  <div class="annotation mt-3 mb-6">
+    <strong>UX Decision:</strong> The workspace overview is delivered as a rich agent message, not a dashboard page. The agent
+    structures the briefing like a well-organized status report: top-line stats, app status table, schedules, issues.
+    The sidebar shows a persistent dashboard view for quick reference. This pattern replaces the traditional dashboard with
+    a conversational, always-up-to-date briefing.
+  </div>
+</div>
+
+<div class="max-w-7xl mx-auto px-6" style="height: calc(100vh - 120px);">
+  <div class="flex h-full gap-0 rounded-xl overflow-hidden border" style="border-color: var(--border);">
+
+    <!-- LEFT: Chat -->
+    <div class="flex flex-col" style="width: 60%; border-right: 1px solid var(--border);">
+
+      <div class="topbar px-5 py-3 flex items-center justify-between">
+        <div class="flex items-center gap-4">
+          <div class="flex items-center gap-2">
+            <svg width="22" height="22" viewBox="0 0 46 40"><text x="0" y="32" font-family="Space Grotesk, system-ui" font-weight="700" font-size="40" fill="#059669">f</text></svg>
+            <span class="font-bold text-sm">Floom</span>
+          </div>
+          <div class="text-xs px-2 py-0.5 rounded border" style="border-color: var(--border); color: var(--muted);">Default workspace &#9662;</div>
+        </div>
+        <div class="flex items-center gap-3">
+          <span class="text-xs" style="color: var(--muted);">Settings</span>
+          <div class="w-7 h-7 rounded-full flex items-center justify-center text-xs font-semibold" style="background: var(--emerald-light); color: var(--emerald);">FD</div>
+        </div>
+      </div>
+
+      <div class="flex-1 overflow-y-auto px-5 py-4 space-y-4" style="background: var(--cream);">
+
+        <!-- User -->
+        <div class="chat-user">
+          <div class="text-sm">What's the status of my workspace?</div>
+        </div>
+
+        <!-- Agent workspace briefing -->
+        <div class="chat-agent">
+          <div class="flex items-center gap-2 mb-3">
+            <div class="w-5 h-5 rounded-full flex items-center justify-center" style="background: var(--emerald); color: white; font-size: 10px; font-weight: 700;">F</div>
+            <span class="text-xs font-semibold" style="color: var(--emerald);">Floom</span>
+            <span class="text-xs" style="color: var(--muted);">9:05 AM</span>
+          </div>
+
+          <div class="text-sm mb-3">Here's your workspace <strong>"Default"</strong> overview:</div>
+
+          <!-- Stats row -->
+          <div class="grid grid-cols-3 gap-2 mb-4">
+            <div class="stat-card">
+              <div class="stat-value">142</div>
+              <div class="stat-label">Runs (7d)</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-value" style="color: var(--emerald);">89%</div>
+              <div class="stat-label">Success rate</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-value">12.5s</div>
+              <div class="stat-label">Avg duration</div>
+            </div>
+          </div>
+
+          <!-- Apps section -->
+          <div class="inline-card">
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-xs font-semibold" style="color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em;">4 Apps Active</span>
+            </div>
+
+            <div class="app-row">
+              <div class="w-7 h-7 rounded flex items-center justify-center text-xs font-bold" style="background: #eff6ff; color: #2563eb;">OB</div>
+              <div class="flex-1">
+                <div class="text-sm font-semibold">OpenBlog</div>
+                <div class="text-xs" style="color: var(--muted);">45 runs &middot; last: 2h ago</div>
+              </div>
+              <span class="status-pill status-success" style="font-size: 10px; padding: 2px 8px;">OK</span>
+            </div>
+
+            <div class="app-row">
+              <div class="w-7 h-7 rounded flex items-center justify-center text-xs font-bold" style="background: #fef2f2; color: #dc2626;">OK</div>
+              <div class="flex-1">
+                <div class="text-sm font-semibold">OpenKeyword</div>
+                <div class="text-xs" style="color: var(--muted);">23 runs &middot; last: today 8:15</div>
+              </div>
+              <span class="status-pill status-fail" style="font-size: 10px; padding: 2px 8px;">Failed</span>
+            </div>
+
+            <div class="app-row">
+              <div class="w-7 h-7 rounded flex items-center justify-center text-xs font-bold" style="background: #f0fdf4; color: var(--emerald);">OA</div>
+              <div class="flex-1">
+                <div class="text-sm font-semibold">OpenAnalytics</div>
+                <div class="text-xs" style="color: var(--muted);">12 runs &middot; last: yesterday</div>
+              </div>
+              <span class="status-pill status-success" style="font-size: 10px; padding: 2px 8px;">OK</span>
+            </div>
+
+            <div class="app-row">
+              <div class="w-7 h-7 rounded flex items-center justify-center text-xs font-bold" style="background: #eff6ff; color: #2563eb;">OC</div>
+              <div class="flex-1">
+                <div class="text-sm font-semibold">OpenContext</div>
+                <div class="text-xs" style="color: var(--muted);">8 runs &middot; last: 3 days ago</div>
+              </div>
+              <span class="status-pill status-success" style="font-size: 10px; padding: 2px 8px;">OK</span>
+            </div>
+          </div>
+
+          <!-- Schedules -->
+          <div class="inline-card">
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-xs font-semibold" style="color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em;">2 Scheduled</span>
+            </div>
+            <div class="space-y-2">
+              <div class="flex items-center gap-2 text-sm">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color: var(--muted);"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
+                <span class="font-medium">OpenBlog generate</span>
+                <span class="text-xs" style="color: var(--muted);">daily at 7 AM</span>
+              </div>
+              <div class="flex items-center gap-2 text-sm">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color: var(--muted);"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
+                <span class="font-medium">OpenAnalytics health_check</span>
+                <span class="text-xs" style="color: var(--muted);">weekly Mon 9 AM</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Knowledge -->
+          <div class="inline-card" style="padding: 10px 14px;">
+            <div class="flex items-center gap-4 text-sm">
+              <span>3 knowledge docs</span>
+              <span style="color: var(--border);">&middot;</span>
+              <span>1 workflow</span>
+            </div>
+          </div>
+
+          <!-- Issue alert -->
+          <div class="inline-card" style="border-color: #fecaca; background: #fef2f2;">
+            <div class="flex items-center gap-2 mb-1">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#dc2626" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0zM12 9v4M12 17h.01"/></svg>
+              <span class="text-sm font-semibold" style="color: #dc2626;">1 Issue</span>
+            </div>
+            <div class="text-sm">OpenKeyword failed this morning (missing secret)</div>
+          </div>
+
+          <!-- Action buttons -->
+          <div class="flex items-center gap-2 mt-3 flex-wrap">
+            <span class="action-btn">Fix OpenKeyword</span>
+            <span class="action-btn-secondary">View analytics</span>
+            <span class="action-btn-secondary">Run something</span>
+          </div>
+
+        </div>
+
+      </div>
+
+      <div class="px-5 py-4" style="background: var(--cream);">
+        <div class="input-bar">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color: var(--muted);"><path d="M12 5v14M5 12h14"/></svg>
+          <span class="flex-1 text-sm" style="color: var(--muted);">Ask Floom anything...</span>
+          <div class="w-7 h-7 rounded-lg flex items-center justify-center" style="background: var(--emerald);"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5"><path d="M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z"/></svg></div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- RIGHT: Sidebar Dashboard -->
+    <div class="flex flex-col" style="width: 40%; background: #f5f5f0;">
+
+      <div class="px-4 py-3 flex items-center justify-between" style="border-bottom: 1px solid var(--border); background: var(--card-bg);">
+        <span class="text-xs font-semibold" style="color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em;">Workspace Dashboard</span>
+        <span class="text-xs" style="color: var(--muted);">Last 7 days</span>
+      </div>
+
+      <div class="flex-1 overflow-y-auto px-4 py-4 space-y-3">
+
+        <!-- Mini chart -->
+        <div class="sidebar-card">
+          <div class="text-xs font-semibold mb-3" style="color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em;">Run Volume</div>
+          <div class="bar-chart">
+            <div style="display: flex; flex-direction: column; align-items: center; gap: 2px;">
+              <div class="bar" style="background: var(--emerald); height: 30px; width: 14px;"></div>
+              <div class="bar" style="background: #fecaca; height: 4px; width: 14px; border-radius: 0 0 3px 3px; margin-top: -1px;"></div>
+              <span class="text-xs" style="color: var(--muted); font-size: 9px;">Mon</span>
+            </div>
+            <div style="display: flex; flex-direction: column; align-items: center; gap: 2px;">
+              <div class="bar" style="background: var(--emerald); height: 42px; width: 14px;"></div>
+              <span class="text-xs" style="color: var(--muted); font-size: 9px;">Tue</span>
+            </div>
+            <div style="display: flex; flex-direction: column; align-items: center; gap: 2px;">
+              <div class="bar" style="background: var(--emerald); height: 35px; width: 14px;"></div>
+              <span class="text-xs" style="color: var(--muted); font-size: 9px;">Wed</span>
+            </div>
+            <div style="display: flex; flex-direction: column; align-items: center; gap: 2px;">
+              <div class="bar" style="background: var(--emerald); height: 50px; width: 14px;"></div>
+              <div class="bar" style="background: #fecaca; height: 6px; width: 14px; border-radius: 0 0 3px 3px; margin-top: -1px;"></div>
+              <span class="text-xs" style="color: var(--muted); font-size: 9px;">Thu</span>
+            </div>
+            <div style="display: flex; flex-direction: column; align-items: center; gap: 2px;">
+              <div class="bar" style="background: var(--emerald); height: 38px; width: 14px;"></div>
+              <span class="text-xs" style="color: var(--muted); font-size: 9px;">Fri</span>
+            </div>
+            <div style="display: flex; flex-direction: column; align-items: center; gap: 2px;">
+              <div class="bar" style="background: var(--emerald); height: 20px; width: 14px;"></div>
+              <span class="text-xs" style="color: var(--muted); font-size: 9px;">Sat</span>
+            </div>
+            <div style="display: flex; flex-direction: column; align-items: center; gap: 2px;">
+              <div class="bar" style="background: var(--emerald); height: 15px; width: 14px;"></div>
+              <div class="bar" style="background: #fecaca; height: 8px; width: 14px; border-radius: 0 0 3px 3px; margin-top: -1px;"></div>
+              <span class="text-xs" style="color: var(--muted); font-size: 9px;">Sun</span>
+            </div>
+          </div>
+          <div class="flex items-center gap-4 mt-2 text-xs" style="color: var(--muted);">
+            <div class="flex items-center gap-1">
+              <div class="w-2 h-2 rounded" style="background: var(--emerald);"></div>
+              <span>Success</span>
+            </div>
+            <div class="flex items-center gap-1">
+              <div class="w-2 h-2 rounded" style="background: #fecaca;"></div>
+              <span>Failed</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- App health -->
+        <div class="sidebar-card">
+          <div class="text-xs font-semibold mb-3" style="color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em;">App Health</div>
+          <div class="space-y-2.5">
+
+            <div class="flex items-center gap-2">
+              <div class="w-2.5 h-2.5 rounded-full" style="background: var(--emerald);"></div>
+              <span class="text-sm flex-1">OpenBlog</span>
+              <div class="flex-1 h-1.5 rounded-full" style="background: #e5e5e0; max-width: 80px;">
+                <div class="h-full rounded-full" style="background: var(--emerald); width: 95%;"></div>
+              </div>
+              <span class="text-xs" style="color: var(--muted);">95%</span>
+            </div>
+
+            <div class="flex items-center gap-2">
+              <div class="w-2.5 h-2.5 rounded-full" style="background: #dc2626;"></div>
+              <span class="text-sm flex-1">OpenKeyword</span>
+              <div class="flex-1 h-1.5 rounded-full" style="background: #e5e5e0; max-width: 80px;">
+                <div class="h-full rounded-full" style="background: #dc2626; width: 70%;"></div>
+              </div>
+              <span class="text-xs" style="color: var(--muted);">70%</span>
+            </div>
+
+            <div class="flex items-center gap-2">
+              <div class="w-2.5 h-2.5 rounded-full" style="background: var(--emerald);"></div>
+              <span class="text-sm flex-1">OpenAnalytics</span>
+              <div class="flex-1 h-1.5 rounded-full" style="background: #e5e5e0; max-width: 80px;">
+                <div class="h-full rounded-full" style="background: var(--emerald); width: 100%;"></div>
+              </div>
+              <span class="text-xs" style="color: var(--muted);">100%</span>
+            </div>
+
+            <div class="flex items-center gap-2">
+              <div class="w-2.5 h-2.5 rounded-full" style="background: var(--emerald);"></div>
+              <span class="text-sm flex-1">OpenContext</span>
+              <div class="flex-1 h-1.5 rounded-full" style="background: #e5e5e0; max-width: 80px;">
+                <div class="h-full rounded-full" style="background: var(--emerald); width: 100%;"></div>
+              </div>
+              <span class="text-xs" style="color: var(--muted);">100%</span>
+            </div>
+
+          </div>
+        </div>
+
+        <!-- Schedules -->
+        <div class="sidebar-card">
+          <div class="text-xs font-semibold mb-2" style="color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em;">Upcoming Runs</div>
+          <div class="space-y-2">
+            <div class="flex items-center gap-2 text-xs">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color: var(--muted);"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
+              <span class="flex-1 font-medium">OpenBlog generate</span>
+              <span style="color: var(--muted);">Tomorrow 7 AM</span>
+            </div>
+            <div class="flex items-center gap-2 text-xs">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color: var(--muted);"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
+              <span class="flex-1 font-medium">OpenAnalytics health</span>
+              <span style="color: var(--muted);">Monday 9 AM</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Resources -->
+        <div class="sidebar-card">
+          <div class="text-xs font-semibold mb-2" style="color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em;">Resources</div>
+          <div class="space-y-1.5">
+            <div class="flex justify-between text-xs">
+              <span style="color: var(--muted);">Knowledge docs</span>
+              <span class="font-medium">3</span>
+            </div>
+            <div class="flex justify-between text-xs">
+              <span style="color: var(--muted);">Workflows</span>
+              <span class="font-medium">1</span>
+            </div>
+            <div class="flex justify-between text-xs">
+              <span style="color: var(--muted);">Secrets</span>
+              <span class="font-medium">3</span>
+            </div>
+            <div class="flex justify-between text-xs">
+              <span style="color: var(--muted);">Pipes</span>
+              <span class="font-medium">0</span>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<div class="max-w-7xl mx-auto px-6 py-8 space-y-3">
+  <h2 class="text-lg font-bold mb-2">Design Annotations</h2>
+  <div class="annotation"><strong>Briefing as conversation.</strong> Instead of a static dashboard, the workspace overview is a rich agent response. This means it can be asked for at any time ("what's my status?") and is always current. The user doesn't need to navigate to a dashboard page.</div>
+  <div class="annotation"><strong>Structured data inline.</strong> Stats grid, app table, schedules, and alerts are all rendered as styled cards within the agent message. This is richer than plain text but still lives in the chat flow.</div>
+  <div class="annotation"><strong>Issue alert is prominent.</strong> The red warning card immediately draws attention to the failed OpenKeyword run. The "Fix OpenKeyword" action button is the primary CTA, guiding the user to the highest-priority action.</div>
+  <div class="annotation"><strong>Sidebar as persistent dashboard.</strong> While the chat message is ephemeral (scrolls away), the sidebar shows a persistent dashboard view with the bar chart, health indicators, and upcoming schedules. This is the "glanceable" layer.</div>
+  <div class="annotation"><strong>Bar chart with failure overlay.</strong> The run volume chart shows green bars for success with red segments for failures. This gives a 7-day trend at a glance without needing a separate analytics page.</div>
+  <div class="annotation"><strong>Health bars per app.</strong> Each app has a success-rate progress bar. Red = needs attention. Green = healthy. This replaces a complex analytics table with a scannable visual hierarchy.</div>
+</div>
+
+</body>
+</html>

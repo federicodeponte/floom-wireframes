@@ -27,6 +27,7 @@ import { FeedbackInbox } from "./pages/FeedbackInbox";
 import { BrandingSettings } from "./pages/BrandingSettings";
 import { Engine } from "./pages/Engine";
 import { Analytics } from "./pages/Analytics";
+import { Monitoring } from "./pages/Monitoring";
 import { Notifications } from "./pages/Notifications";
 import { Users as UsersPage } from "./pages/Users";
 import { FeedbackWidget } from "./components/FeedbackWidget";
@@ -59,6 +60,7 @@ type RouteName =
   | "public"
   | "public-docs"
   | "feedback"
+  | "monitoring"
   | "branding"
   | "not-found";
 
@@ -102,6 +104,7 @@ function parseHash(hash: string): { name: RouteName; id?: string; slug?: string 
   if (resolved === "analytics") return { name: "analytics" };
   if (resolved === "notifications") return { name: "notifications" };
   if (resolved === "feedback") return { name: "feedback" };
+  if (resolved === "monitoring") return { name: "monitoring" };
   if (resolved === "branding") return { name: "branding" };
   return { name: "not-found" };
 }
@@ -290,6 +293,7 @@ export function App() {
         {route.name === "workflows" && <Workflows key={wsKey} />}
         {route.name === "secrets" && <Secrets key={wsKey} />}
         {route.name === "documents" && <Documents key={wsKey} />}
+        {route.name === "monitoring" && <Monitoring key={wsKey} />}
         {route.name === "notifications" && <Notifications key={wsKey} />}
         {route.name === "users" && <UsersPage currentUserId={currentUser?.id} />}
         {route.name === "workspaces" && (
