@@ -26,13 +26,14 @@ healthRouter.get('/', async (c) => {
   } catch {}
 
   // Disk (data dir > 1GB free)
+  // Use awk to extract the Available column, compatible with both GNU and BusyBox df.
   try {
-    const stats = execSync('df --output=avail /data 2>/dev/null | tail -1').toString().trim();
+    const dir = '/data';
+    const stats = execSync(`df ${dir} 2>/dev/null | awk 'NR==2{print $4}'`).toString().trim();
     checks.disk_ok = parseInt(stats) > 1048576; // 1GB in KB
   } catch {
-    // If /data doesn't exist (local dev), check current dir
     try {
-      const stats = execSync('df --output=avail . 2>/dev/null | tail -1').toString().trim();
+      const stats = execSync("df . 2>/dev/null | awk 'NR==2{print $4}'").toString().trim();
       checks.disk_ok = parseInt(stats) > 1048576;
     } catch {}
   }
