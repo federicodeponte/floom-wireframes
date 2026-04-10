@@ -26,6 +26,7 @@ import { AppDocs } from "./pages/AppDocs";
 import { PublicDocs } from "./pages/PublicDocs";
 import { FeedbackInbox } from "./pages/FeedbackInbox";
 import { BrandingSettings } from "./pages/BrandingSettings";
+import { Engine } from "./pages/Engine";
 import { FeedbackWidget } from "./components/FeedbackWidget";
 import { api } from "./lib/api";
 import type { Workspace } from "./lib/types";
@@ -50,6 +51,7 @@ type RouteName =
   | "workspaces"
   | "marketplace"
   | "workflows"
+  | "engine"
   | "public"
   | "public-docs"
   | "feedback"
@@ -90,6 +92,7 @@ function parseHash(hash: string): { name: RouteName; id?: string; slug?: string 
   if (resolved === "workspaces") return { name: "workspaces" };
   if (resolved === "marketplace") return { name: "marketplace" };
   if (resolved === "workflows") return { name: "workflows" };
+  if (resolved === "engine") return { name: "engine" };
   if (resolved === "feedback") return { name: "feedback" };
   if (resolved === "branding") return { name: "branding" };
   return { name: "not-found" };
@@ -225,6 +228,16 @@ export function App() {
                 Apps
               </a>
               <a
+                href="#/engine"
+                className={
+                  route.name === "engine"
+                    ? "font-medium"
+                    : "text-muted-foreground hover:text-foreground"
+                }
+              >
+                Engine
+              </a>
+              <a
                 href="#/marketplace"
                 className={
                   route.name === "marketplace"
@@ -256,6 +269,7 @@ export function App() {
         {route.name === "dashboard" && <Dashboard key={wsKey} />}
         {route.name === "app" && route.id && <AppDetail appId={route.id} />}
         {route.name === "app-docs" && route.id && <AppDocs appId={route.id} />}
+        {route.name === "engine" && <Engine key={wsKey} />}
         {route.name === "marketplace" && <Marketplace key={wsKey} />}
         {route.name === "workflows" && <Workflows key={wsKey} />}
         {route.name === "secrets" && <Secrets key={wsKey} />}
