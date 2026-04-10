@@ -71,6 +71,50 @@ function resolveContentType(mime: string, filename: string): string | null {
   return EXT_TO_TYPE[ext] ?? null;
 }
 
+/**
+ * Extract key capitalized multi-word phrases from text.
+ * Returns up to 5 phrases that appear more than once.
+ */
+function extractKeyPhrases(rawText: string): string[] {
+  const matches = rawText.match(/[A-Z][a-z]+(?:\s+[A-Z][a-z]+)+/g) || [];
+  const counts = new Map<string, number>();
+  for (const m of matches) {
+    const key = m.trim();
+    counts.set(key, (counts.get(key) || 0) + 1);
+  }
+  // Return phrases appearing 2+ times, sorted by frequency, top 5
+  return Array.from(counts.entries())
+    .filter(([, c]) => c >= 2)
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 5)
+    .map(([phrase]) => phrase);
+}
+
+/**
+ * Generate a structured summary of extracted text content.
+ * Heuristic only, no LLM call.
+ */
+function generateDocSummary(name: string, rawText: string): string {
+  const lines = rawText.split('\n').filter((l) => l.trim());
+  const wordCount = rawText.split(/\s+/).filter(Boolean).length;
+
+  // Extract key entities
+  const emails = rawText.match(/[\w.-]+@[\w.-]+\.\w+/g) || [];
+  const urls = rawText.match(/https?:\/\/[^\s]+/g) || [];
+
+  // First non-empty lines as preview
+  const preview = lines.slice(0, 3).join(' ').slice(0, 200);
+
+  return JSON.stringify({
+    word_count: wordCount,
+    line_count: lines.length,
+    preview,
+    emails_found: emails.length,
+    urls_found: urls.length,
+    key_phrases: extractKeyPhrases(rawText),
+  });
+}
+
 async function extractText(buf: Buffer, contentType: string, filename: string): Promise<string> {
   const ext = ('.' + (filename.split('.').pop() || '')).toLowerCase();
 
@@ -143,11 +187,12 @@ documentsRouter.post('/', async (c) => {
 
   const buf = Buffer.from(await file.arrayBuffer());
   const rawText = await extractText(buf, resolvedType, filename);
+  const summary = generateDocSummary(filename, rawText);
 
   const id = newDocumentId();
   db.prepare(
-    'INSERT INTO documents (id, workspace_id, name, content_type, raw_text, file_size, folder_id) VALUES (?, ?, ?, ?, ?, ?, ?)',
-  ).run(id, workspaceId, filename, resolvedType, rawText, fileSize, folderId);
+    'INSERT INTO documents (id, workspace_id, name, content_type, raw_text, file_size, folder_id, summary) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+  ).run(id, workspaceId, filename, resolvedType, rawText, fileSize, folderId, summary);
 
   const row = db.prepare('SELECT * FROM documents WHERE id = ?').get(id) as DocumentRecord;
 
@@ -177,7 +222,7 @@ documentsRouter.get('/', (c) => {
   const workspaceId = resolveWorkspaceId(c.req.header('cookie'));
   const folderFilter = c.req.query('folder_id');
 
-  let sql = 'SELECT id, name, content_type, file_size, folder_id, created_at FROM documents WHERE workspace_id = ?';
+  let sql = 'SELECT id, name, content_type, file_size, folder_id, summary, created_at FROM documents WHERE workspace_id = ?';
   const params: unknown[] = [workspaceId];
 
   if (folderFilter === 'none') {
@@ -188,7 +233,7 @@ documentsRouter.get('/', (c) => {
   }
   sql += ' ORDER BY created_at DESC';
 
-  const rows = db.prepare(sql).all(...params) as Pick<DocumentRecord, 'id' | 'name' | 'content_type' | 'file_size' | 'folder_id' | 'created_at'>[];
+  const rows = db.prepare(sql).all(...params) as Pick<DocumentRecord, 'id' | 'name' | 'content_type' | 'file_size' | 'folder_id' | 'summary' | 'created_at'>[];
   return c.json(rows);
 });
 
@@ -204,6 +249,7 @@ documentsRouter.get('/:id', (c) => {
     raw_text: row.raw_text,
     file_size: row.file_size,
     folder_id: row.folder_id ?? null,
+    summary: row.summary ?? null,
     created_at: row.created_at,
   });
 });

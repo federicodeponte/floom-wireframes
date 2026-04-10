@@ -24,6 +24,7 @@ import {
   GithubImportError,
   importFromGithub as importFromGithubService,
 } from '../services/github-import.js';
+import { generateAppIconUrl } from '../lib/app-icon.js';
 import type { AppRecord, AppVersionRecord, Environment, NormalizedManifest, RunRecord } from '../types.js';
 
 export const appsRouter = new Hono();
@@ -49,6 +50,7 @@ function rowToApp(row: AppRecord): Record<string, unknown> {
     current_version: row.current_version ?? 1,
     staging_version: row.staging_version ?? null,
     source_url: row.source_url ?? null,
+    icon_url: row.icon_url ?? generateAppIconUrl(row.name),
     created_at: row.created_at,
     updated_at: row.updated_at,
   };
@@ -204,10 +206,11 @@ appsRouter.post('/', async (c) => {
     return c.json({ error: e.message, field: e.field }, 400);
   }
 
+  const iconUrl = generateAppIconUrl(manifest.name);
   db.prepare(
-    `INSERT INTO apps (id, name, description, manifest, status, code_path, current_version, workspace_id)
-     VALUES (?, ?, ?, ?, 'deploying', ?, ?, ?)`,
-  ).run(id, manifest.name, manifest.description, JSON.stringify(manifest), codeDir, version, workspaceId);
+    `INSERT INTO apps (id, name, description, manifest, status, code_path, current_version, workspace_id, icon_url)
+     VALUES (?, ?, ?, ?, 'deploying', ?, ?, ?, ?)`,
+  ).run(id, manifest.name, manifest.description, JSON.stringify(manifest), codeDir, version, workspaceId, iconUrl);
 
   try {
     const { tag } = await buildAppImage(id, codeDir, manifest, version);
@@ -290,7 +293,22 @@ appsRouter.get('/', (c) => {
   const rows = db
     .prepare('SELECT * FROM apps WHERE workspace_id = ? ORDER BY updated_at DESC')
     .all(workspaceId) as AppRecord[];
-  return c.json(rows.map(rowToApp));
+
+  // Fetch last run per app in a single query for efficiency
+  const lastRuns = db.prepare(`
+    SELECT r.app_id, r.status, r.started_at
+    FROM runs r
+    INNER JOIN (
+      SELECT app_id, MAX(started_at) as max_started
+      FROM runs GROUP BY app_id
+    ) latest ON r.app_id = latest.app_id AND r.started_at = latest.max_started
+  `).all() as Array<{ app_id: string; status: string; started_at: string }>;
+  const lastRunMap = new Map(lastRuns.map((r) => [r.app_id, { status: r.status, started_at: r.started_at }]));
+
+  return c.json(rows.map((row) => {
+    const lastRun = lastRunMap.get(row.id) ?? null;
+    return { ...rowToApp(row), last_run: lastRun };
+  }));
 });
 
 // GET /api/apps/:id -- single app
@@ -316,6 +334,7 @@ appsRouter.patch('/:id', async (c) => {
     folder_id?: string | null;
     name?: string;
     description?: string;
+    icon_url?: string;
   };
 
   const sets: string[] = [];
@@ -345,6 +364,13 @@ appsRouter.patch('/:id', async (c) => {
     }
     sets.push('description = ?');
     params.push(body.description);
+  }
+  if (body.icon_url !== undefined) {
+    if (typeof body.icon_url !== 'string') {
+      return c.json({ error: 'icon_url must be a string' }, 400);
+    }
+    sets.push('icon_url = ?');
+    params.push(body.icon_url);
   }
 
   if (sets.length === 0) {

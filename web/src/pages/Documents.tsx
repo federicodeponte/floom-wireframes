@@ -263,7 +263,7 @@ export function Documents() {
                   <div className="px-3 py-2 border-b border-border bg-muted/30">
                     <div className="flex items-center justify-between mb-1">
                       <span className="text-xs font-medium text-muted-foreground">
-                        Extracted text preview
+                        Document summary
                       </span>
                       <button
                         type="button"
@@ -273,11 +273,70 @@ export function Documents() {
                         <X className="size-3" />
                       </button>
                     </div>
-                    <pre className="text-xs whitespace-pre-wrap max-h-64 overflow-y-auto font-mono bg-card rounded p-2 border border-border">
-                      {preview.raw_text.length > 5000
-                        ? preview.raw_text.slice(0, 5000) + "\n\n... (truncated)"
-                        : preview.raw_text}
-                    </pre>
+                    {/* Structured summary */}
+                    {(() => {
+                      const summary = doc.summary ?? preview.summary;
+                      if (summary) {
+                        try {
+                          const s = JSON.parse(summary) as {
+                            word_count?: number;
+                            line_count?: number;
+                            preview?: string;
+                            emails_found?: number;
+                            urls_found?: number;
+                            key_phrases?: string[];
+                          };
+                          return (
+                            <div className="mb-2 space-y-2">
+                              <div className="flex flex-wrap gap-3 text-xs text-muted-foreground">
+                                {s.word_count != null && (
+                                  <span>{s.word_count.toLocaleString()} words</span>
+                                )}
+                                {s.line_count != null && (
+                                  <span>{s.line_count.toLocaleString()} lines</span>
+                                )}
+                                {(s.emails_found ?? 0) > 0 && (
+                                  <span>{s.emails_found} emails</span>
+                                )}
+                                {(s.urls_found ?? 0) > 0 && (
+                                  <span>{s.urls_found} URLs</span>
+                                )}
+                              </div>
+                              {s.key_phrases && s.key_phrases.length > 0 && (
+                                <div className="flex flex-wrap gap-1">
+                                  {s.key_phrases.map((p) => (
+                                    <span
+                                      key={p}
+                                      className="inline-flex items-center h-5 px-2 rounded-full bg-blue-50 text-blue-700 dark:bg-blue-900/30 dark:text-blue-300 text-[10px] font-medium"
+                                    >
+                                      {p}
+                                    </span>
+                                  ))}
+                                </div>
+                              )}
+                              {s.preview && (
+                                <p className="text-xs text-muted-foreground italic line-clamp-3">
+                                  {s.preview}
+                                </p>
+                              )}
+                            </div>
+                          );
+                        } catch {
+                          // fall through to raw text
+                        }
+                      }
+                      return null;
+                    })()}
+                    <details className="text-xs">
+                      <summary className="cursor-pointer text-muted-foreground hover:text-foreground mb-1">
+                        Raw text
+                      </summary>
+                      <pre className="whitespace-pre-wrap max-h-64 overflow-y-auto font-mono bg-card rounded p-2 border border-border">
+                        {preview.raw_text.length > 5000
+                          ? preview.raw_text.slice(0, 5000) + "\n\n... (truncated)"
+                          : preview.raw_text}
+                      </pre>
+                    </details>
                   </div>
                 )}
               </div>

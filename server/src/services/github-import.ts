@@ -11,6 +11,7 @@ import { join } from 'node:path';
 import AdmZip from 'adm-zip';
 import { APPS_DIR, db } from '../db.js';
 import { newAppId, newVersionId } from '../lib/ids.js';
+import { generateAppIconUrl } from '../lib/app-icon.js';
 import { buildAppImage } from './docker.js';
 import { ManifestError, normalizeManifest } from './manifest.js';
 import type { AppRecord, NormalizedManifest } from '../types.js';
@@ -283,9 +284,10 @@ export async function importFromGithub(params: {
     }
 
     // 4. Insert the app row, then build the image.
+    const iconUrl = generateAppIconUrl(manifest.name);
     db.prepare(
-      `INSERT INTO apps (id, name, description, manifest, status, code_path, current_version, workspace_id, source_url)
-       VALUES (?, ?, ?, ?, 'deploying', ?, ?, ?, ?)`,
+      `INSERT INTO apps (id, name, description, manifest, status, code_path, current_version, workspace_id, source_url, icon_url)
+       VALUES (?, ?, ?, ?, 'deploying', ?, ?, ?, ?, ?)`,
     ).run(
       id,
       manifest.name,
@@ -295,6 +297,7 @@ export async function importFromGithub(params: {
       version,
       params.workspaceId,
       sourceUrl,
+      iconUrl,
     );
 
     try {

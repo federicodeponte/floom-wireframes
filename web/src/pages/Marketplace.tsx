@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import { api } from "@/lib/api";
 import type { HubEntry } from "@/lib/types";
+import { generateAppIcon } from "@/lib/app-icon";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 
@@ -348,12 +349,17 @@ function HubCard({
     }
   }
 
+  const iconSrc = generateAppIcon(entry.name, entry.icon);
+
   return (
     <div className="flex flex-col rounded-lg border border-border bg-card p-5 hover:ring-1 hover:ring-foreground/10 transition-all">
-      {/* Name */}
-      <h3 className="text-base font-semibold text-foreground truncate">
-        {entry.name}
-      </h3>
+      {/* Name + icon */}
+      <div className="flex items-center gap-2.5">
+        <img src={iconSrc} alt="" className="size-8 rounded-lg shrink-0" />
+        <h3 className="text-base font-semibold text-foreground truncate">
+          {entry.name}
+        </h3>
+      </div>
 
       {/* Description */}
       <p className="mt-1.5 text-sm text-muted-foreground line-clamp-2 min-h-[2.5rem]">

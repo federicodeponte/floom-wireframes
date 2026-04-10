@@ -16,6 +16,7 @@ import {
   Loader2,
   FileText,
 } from "lucide-react";
+import { generateAppIcon } from "@/lib/app-icon";
 
 const EMERALD_BUTTON_CLASS =
   "bg-emerald-600 hover:bg-emerald-700 text-white border-0";
@@ -338,12 +339,15 @@ export function PublicRun({ slug }: { slug: string }) {
             <ArrowLeft className="size-3" />
             Back to Marketplace
           </a>
-          <h1
-            className="text-2xl sm:text-3xl font-semibold tracking-tight mb-1.5"
-            style={{ color: "#161512" }}
-          >
-            {app.name}
-          </h1>
+          <div className="flex items-center gap-3 mb-1.5">
+            <img src={generateAppIcon(app.name)} alt="" className="size-10 rounded-lg shrink-0" />
+            <h1
+              className="text-2xl sm:text-3xl font-semibold tracking-tight"
+              style={{ color: "#161512" }}
+            >
+              {app.name}
+            </h1>
+          </div>
           {app.description && (
             <p className="text-sm sm:text-base text-muted-foreground max-w-2xl">
               {app.description}

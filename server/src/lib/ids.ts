@@ -21,3 +21,4 @@ export const newVoteId = () => `vot_${nano()}`;
 export const newCommentId = () => `cmt_${nano()}`;
 export const newUserId = () => `usr_${nano()}`;
 export const newWebhookId = () => `wh_${nano()}`;
+export const newAlertId = () => `alt_${nano()}`;

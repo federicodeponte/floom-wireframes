@@ -26,6 +26,8 @@ import { workflowsRouter, workflowRunsRouter } from './routes/workflows.js';
 import { usersRouter } from './routes/users.js';
 import { analyticsRouter } from './routes/analytics.js';
 import { notificationsRouter } from './routes/notifications.js';
+import { alertsRouter } from './routes/alerts.js';
+import { startMonitor } from './services/monitor.js';
 import {
   getCookieSecret,
   getPassword,
@@ -161,6 +163,7 @@ app.route('/api/workflow-runs', workflowRunsRouter);
 app.route('/api/users', usersRouter);
 app.route('/api/analytics', analyticsRouter);
 app.route('/api/notifications', notificationsRouter);
+app.route('/api/alerts', alertsRouter);
 
 // ----- static web serving -----
 // In dev: ../web/dist ; in prod (dist/index.js): ../../web/dist
@@ -235,6 +238,7 @@ serve({ fetch: app.fetch, port, hostname: host }, (info) => {
   console.log(`[floom] listening on http://${info.address}:${info.port}`);
   initScheduler();
   startTokenRefresher();
+  startMonitor();
 
   // Kick off hub demo backfill in the background. Each entry takes ~30-60s
   // to build, so doing this synchronously would block the server from

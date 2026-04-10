@@ -102,6 +102,7 @@ export const api = {
       folder_id?: string | null;
       name?: string;
       description?: string;
+      icon_url?: string;
     },
   ) =>
     req<AppSummary>(`/apps/${encodeURIComponent(id)}`, {
@@ -456,6 +457,28 @@ export const api = {
     recent_errors: Array<{ app_name: string; action: string; error_type: string | null; error: string | null; started_at: string }>;
     active_schedules: Array<{ app_name: string; action: string; schedule: string; schedule_human: string; last_run_status: string | null; last_run_at: string | null }>;
   }>("/analytics"),
+
+  // Alerts (monitoring)
+  listAlerts: (params?: { level?: string; resolved?: string }) => {
+    const qs = new URLSearchParams();
+    if (params?.level) qs.set("level", params.level);
+    if (params?.resolved !== undefined) qs.set("resolved", params.resolved);
+    const query = qs.toString();
+    return req<Array<{
+      id: string;
+      level: string;
+      category: string;
+      title: string;
+      detail: string | null;
+      app_id: string | null;
+      resolved: boolean;
+      created_at: string;
+    }>>(query ? `/alerts?${query}` : "/alerts");
+  },
+  resolveAlert: (id: string) =>
+    req<{ ok: true }>(`/alerts/${encodeURIComponent(id)}/resolve`, { method: "POST" }),
+  dismissAlert: (id: string) =>
+    req<{ ok: true }>(`/alerts/${encodeURIComponent(id)}/dismiss`, { method: "POST" }),
 
   // Notifications (webhooks)
   listNotifications: () => req<Array<{ id: string; url: string; events: string[]; enabled: boolean; created_at: string }>>("/notifications"),

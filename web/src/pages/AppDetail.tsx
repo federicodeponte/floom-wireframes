@@ -27,6 +27,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { ArrowLeft, Trash2, ChevronDown, ChevronRight, KeyRound, Share2, Copy, Check, Link, Clock, Webhook, RefreshCw, AlertTriangle, Plus, X, FolderOpen, GitBranch, RotateCcw, Rocket, Settings, Code, MoreHorizontal, Tag, FileText } from "lucide-react";
+import { generateAppIcon } from "@/lib/app-icon";
 
 // Emerald primary button styling, matches the login page CTA.
 const EMERALD_BUTTON_CLASS =
@@ -237,6 +238,7 @@ export function AppDetail({ appId }: { appId: string }) {
         {/* Line 2: title + status dot + version (inline) then separator + description (inline on sm+) */}
         <div className="mt-2 flex flex-col sm:flex-row sm:items-baseline sm:gap-3 min-w-0">
           <h1 className="text-xl sm:text-[20px] font-semibold tracking-tight flex items-center gap-2 shrink-0 min-w-0">
+            <img src={generateAppIcon(app.name, app.icon_url)} alt="" className="size-7 rounded-lg shrink-0" />
             <span className="truncate">{app.name}</span>
             <StatusDot
               status={

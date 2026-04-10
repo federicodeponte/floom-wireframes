@@ -245,32 +245,12 @@ export function App() {
               <a
                 href="#/engine"
                 className={
-                  route.name === "engine"
+                  route.name === "engine" || route.name === "analytics"
                     ? "font-medium"
                     : "text-muted-foreground hover:text-foreground"
                 }
               >
                 Engine
-              </a>
-              <a
-                href="#/analytics"
-                className={
-                  route.name === "analytics"
-                    ? "font-medium"
-                    : "text-muted-foreground hover:text-foreground"
-                }
-              >
-                Analytics
-              </a>
-              <a
-                href="#/documents"
-                className={
-                  route.name === "documents"
-                    ? "font-medium"
-                    : "text-muted-foreground hover:text-foreground"
-                }
-              >
-                Knowledge
               </a>
               <a
                 href="#/marketplace"
@@ -506,7 +486,7 @@ function MenuItem({
 }
 
 function WorkspaceSettingsMenu({ currentRoute }: { currentRoute: RouteName }) {
-  const isActive = currentRoute === "secrets" || currentRoute === "notifications";
+  const isActive = currentRoute === "secrets" || currentRoute === "notifications" || currentRoute === "documents";
   return (
     <Popover>
       <PopoverTrigger
@@ -530,6 +510,12 @@ function WorkspaceSettingsMenu({ currentRoute }: { currentRoute: RouteName }) {
         <p className="px-2 py-1.5 text-xs font-medium text-muted-foreground">
           Workspace
         </p>
+        <MenuItem
+          href="#/documents"
+          icon={<BookOpen className="size-3.5" />}
+          label="Knowledge"
+          active={currentRoute === "documents"}
+        />
         <MenuItem
           href="#/secrets"
           icon={<KeyRound className="size-3.5" />}

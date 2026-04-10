@@ -736,3 +736,33 @@ try {
 } catch {
   // column already exists
 }
+
+// ---------- alerts table (monitoring & observability) ----------
+db.exec(`
+  CREATE TABLE IF NOT EXISTS alerts (
+    id TEXT PRIMARY KEY,
+    workspace_id TEXT NOT NULL,
+    level TEXT NOT NULL,
+    category TEXT NOT NULL,
+    title TEXT NOT NULL,
+    detail TEXT,
+    app_id TEXT,
+    resolved INTEGER DEFAULT 0,
+    created_at TEXT NOT NULL DEFAULT (datetime('now'))
+  );
+  CREATE INDEX IF NOT EXISTS idx_alerts_workspace ON alerts(workspace_id, resolved, created_at DESC);
+`);
+
+// ---------- app icon_url migration ----------
+try {
+  db.exec('ALTER TABLE apps ADD COLUMN icon_url TEXT');
+} catch {
+  // column already exists
+}
+
+// ---------- documents summary migration ----------
+try {
+  db.exec('ALTER TABLE documents ADD COLUMN summary TEXT');
+} catch {
+  // column already exists
+}

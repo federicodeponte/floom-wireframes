@@ -49,9 +49,11 @@ export type AppSummary = {
   current_version: number;
   staging_version: number | null;
   source_url: string | null;
+  icon_url: string | null;
   created_at: string;
   updated_at: string;
   run_count?: number;
+  last_run?: { status: string; started_at: string } | null;
 };
 
 export type HubEntry = {
@@ -142,11 +144,13 @@ export type DocumentSummary = {
   content_type: string;
   file_size: number;
   folder_id: string | null;
+  summary: string | null;
   created_at: string;
 };
 
 export type DocumentDetail = DocumentSummary & {
   raw_text: string;
+  summary: string | null;
 };
 
 export type OAuthProvider = {

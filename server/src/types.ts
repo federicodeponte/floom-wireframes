@@ -112,6 +112,7 @@ export interface AppRecord {
   folder_id: string | null;
   workspace_id: string | null;
   source_url: string | null; // GitHub URL when imported via the Hub
+  icon_url: string | null;
   created_at: string;
   updated_at: string;
 }
@@ -246,6 +247,7 @@ export interface DocumentRecord {
   raw_text: string;
   file_size: number | null;
   folder_id: string | null;
+  summary: string | null;
   created_at: string;
 }
 
