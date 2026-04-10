@@ -36,6 +36,20 @@ import {
 // Touch the db so the schema is initialized before any request.
 void db;
 
+// ---------- 1a. Stale run cleanup ----------
+// On startup, mark any runs stuck in 'pending'/'running' as 'error'. These
+// were interrupted by a previous server crash or restart.
+{
+  const timeoutSec = Math.floor((Number(process.env.RUNNER_TIMEOUT) || 300000) / 1000);
+  const stale = db.prepare(`
+    UPDATE runs SET status = 'error', error_type = 'stale', error = 'Run was interrupted (server restart)', finished_at = datetime('now')
+    WHERE status IN ('pending', 'running') AND started_at < datetime('now', '-' || ? || ' seconds')
+  `).run(timeoutSec);
+  if (stale.changes > 0) {
+    console.log(`[floom] marked ${stale.changes} stale run(s) as error on startup`);
+  }
+}
+
 // Fail fast if the shared password isn't configured. Do this BEFORE creating
 // the app so docker compose sees a non-zero exit and restarts loudly instead
 // of silently serving an insecure API.
@@ -51,12 +65,26 @@ try {
 
 const app = new Hono();
 
-// CORS for dev where the web dev server is on a different port. In production
-// the web bundle is served from the same origin, so Access-Control-Allow-Origin
-// is effectively a no-op. Credentials must flow for the session cookie.
+// ---------- 1c. CORS hardening ----------
+// In production, only allow the instance's own origin. In dev, also allow
+// localhost origins so the Vite dev server can talk to the API.
+const PUBLIC_URL = process.env.PUBLIC_URL || `http://localhost:${process.env.PORT || 3000}`;
 app.use('*', async (c, next) => {
-  const origin = c.req.header('origin') || '*';
-  c.header('Access-Control-Allow-Origin', origin);
+  const origin = c.req.header('origin');
+  let allowedOrigin = PUBLIC_URL;
+  if (origin) {
+    try {
+      const parsed = new URL(origin);
+      if (parsed.hostname === 'localhost' || parsed.hostname === '127.0.0.1') {
+        allowedOrigin = origin; // Allow any localhost origin for dev
+      } else if (origin === PUBLIC_URL) {
+        allowedOrigin = origin;
+      }
+    } catch {
+      // Malformed origin, use PUBLIC_URL
+    }
+  }
+  c.header('Access-Control-Allow-Origin', allowedOrigin);
   c.header('Access-Control-Allow-Credentials', 'true');
   c.header('Access-Control-Allow-Methods', 'GET, POST, PUT, PATCH, DELETE, OPTIONS');
   c.header('Access-Control-Allow-Headers', 'Content-Type, Authorization');
@@ -174,13 +202,20 @@ if (webDist) {
     if (existsSync(full) && statSync(full).isFile()) {
       const ext = extname(full).toLowerCase();
       const mime = mimeTypes[ext] || 'application/octet-stream';
-      return new Response(readFileSync(full), {
-        headers: { 'Content-Type': mime },
-      });
+      const headers: Record<string, string> = { 'Content-Type': mime };
+      // 1d. Static asset caching: Vite hashed filenames get long-lived cache
+      if (full.includes('/assets/') && (ext === '.js' || ext === '.css')) {
+        headers['Cache-Control'] = 'public, max-age=31536000, immutable';
+      } else if (ext === '.html') {
+        headers['Cache-Control'] = 'no-cache';
+      }
+      return new Response(readFileSync(full), { headers });
     }
     // SPA fallback
     if (existsSync(indexPath)) {
-      return c.html(readFileSync(indexPath, 'utf8'));
+      return new Response(readFileSync(indexPath, 'utf8'), {
+        headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache' },
+      });
     }
     return c.text('Web bundle missing', 500);
   });

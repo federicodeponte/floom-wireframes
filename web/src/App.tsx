@@ -25,6 +25,8 @@ import { PublicDocs } from "./pages/PublicDocs";
 import { FeedbackInbox } from "./pages/FeedbackInbox";
 import { BrandingSettings } from "./pages/BrandingSettings";
 import { Engine } from "./pages/Engine";
+import { Analytics } from "./pages/Analytics";
+import { Notifications } from "./pages/Notifications";
 import { Users as UsersPage } from "./pages/Users";
 import { FeedbackWidget } from "./components/FeedbackWidget";
 import { api } from "./lib/api";
@@ -51,6 +53,8 @@ type RouteName =
   | "marketplace"
   | "workflows"
   | "engine"
+  | "analytics"
+  | "notifications"
   | "public"
   | "public-docs"
   | "feedback"
@@ -92,6 +96,8 @@ function parseHash(hash: string): { name: RouteName; id?: string; slug?: string 
   if (resolved === "marketplace") return { name: "marketplace" };
   if (resolved === "workflows") return { name: "workflows" };
   if (resolved === "engine") return { name: "engine" };
+  if (resolved === "analytics") return { name: "analytics" };
+  if (resolved === "notifications") return { name: "notifications" };
   if (resolved === "feedback") return { name: "feedback" };
   if (resolved === "branding") return { name: "branding" };
   return { name: "not-found" };
@@ -244,6 +250,16 @@ export function App() {
                 Engine
               </a>
               <a
+                href="#/analytics"
+                className={
+                  route.name === "analytics"
+                    ? "font-medium"
+                    : "text-muted-foreground hover:text-foreground"
+                }
+              >
+                Analytics
+              </a>
+              <a
                 href="#/documents"
                 className={
                   route.name === "documents"
@@ -286,10 +302,12 @@ export function App() {
         {route.name === "app" && route.id && <AppDetail appId={route.id} />}
         {route.name === "app-docs" && route.id && <AppDocs appId={route.id} />}
         {route.name === "engine" && <Engine key={wsKey} />}
+        {route.name === "analytics" && <Analytics key={wsKey} />}
         {route.name === "marketplace" && <Marketplace key={wsKey} />}
         {route.name === "workflows" && <Workflows key={wsKey} />}
         {route.name === "secrets" && <Secrets key={wsKey} />}
         {route.name === "documents" && <Documents key={wsKey} />}
+        {route.name === "notifications" && <Notifications key={wsKey} />}
         {route.name === "users" && <UsersPage currentUserId={currentUser?.id} />}
         {route.name === "workspaces" && (
           <WorkspaceSettings

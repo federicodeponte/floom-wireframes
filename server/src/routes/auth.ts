@@ -12,8 +12,24 @@ import { db } from '../db.js';
 
 export const authRouter = new Hono();
 
+// ---------- 1e. Login rate limiting ----------
+// Max 5 attempts per IP per minute (in-memory, resets on restart).
+const loginAttempts = new Map<string, { count: number; resetAt: number }>();
+
 // POST /api/auth/login  { password: string } or { email: string, password: string }
 authRouter.post('/login', async (c) => {
+  const ip = c.req.header('x-forwarded-for') || c.req.header('x-real-ip') || 'unknown';
+  const now = Date.now();
+  const entry = loginAttempts.get(ip);
+  if (entry && entry.resetAt > now && entry.count >= 5) {
+    return c.json({ error: 'Too many login attempts. Try again in a minute.' }, 429);
+  }
+  if (!entry || entry.resetAt <= now) {
+    loginAttempts.set(ip, { count: 1, resetAt: now + 60000 });
+  } else {
+    entry.count++;
+  }
+
   let body: { password?: unknown; email?: unknown };
   try {
     body = (await c.req.json()) as { password?: unknown; email?: unknown };
