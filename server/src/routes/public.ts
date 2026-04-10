@@ -6,6 +6,7 @@ import { readSessionCookie, verifySession } from '../lib/auth.js';
 import { resolveWorkspaceId } from '../lib/workspace.js';
 import { ManifestError, validateInputs } from '../services/manifest.js';
 import { dispatchRun, getRun } from '../services/runner.js';
+import { buildAppDocs } from '../lib/app-docs.js';
 import type { AppRecord, NormalizedManifest, RunRecord } from '../types.js';
 
 export const publicRouter = new Hono();
@@ -53,6 +54,17 @@ publicRouter.get('/:slug', (c) => {
     status: row.status,
     published_slug: row.published_slug,
   });
+});
+
+// GET /api/public/:slug/docs -- auto-generated API docs for a published app (no auth)
+publicRouter.get('/:slug/docs', (c) => {
+  const slug = c.req.param('slug');
+  const row = db
+    .prepare('SELECT * FROM apps WHERE published_slug = ? AND public_access = 1')
+    .get(slug) as AppRecord | undefined;
+  if (!row) return c.json({ error: 'App not found' }, 404);
+
+  return c.json(buildAppDocs(row, { isPublic: true }));
 });
 
 // POST /api/public/:slug/run -- run an action on a published app (no auth)

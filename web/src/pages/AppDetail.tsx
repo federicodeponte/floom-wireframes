@@ -26,7 +26,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { ArrowLeft, Trash2, ChevronDown, ChevronRight, KeyRound, Share2, Copy, Check, Link, Clock, Webhook, RefreshCw, AlertTriangle, Plus, X, FolderOpen, GitBranch, RotateCcw, Rocket, Settings, Code, Blocks, MoreHorizontal, Tag } from "lucide-react";
+import { ArrowLeft, Trash2, ChevronDown, ChevronRight, KeyRound, Share2, Copy, Check, Link, Clock, Webhook, RefreshCw, AlertTriangle, Plus, X, FolderOpen, GitBranch, RotateCcw, Rocket, Settings, Code, MoreHorizontal, Tag } from "lucide-react";
 
 // Emerald primary button styling, matches the login page CTA.
 const EMERALD_BUTTON_CLASS =
@@ -58,8 +58,6 @@ export function AppDetail({ appId }: { appId: string }) {
   const [promoting, setPromoting] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [settingsTab, setSettingsTab] = useState<"secrets" | "webhooks" | "versions">("secrets");
-  const [apiModalOpen, setApiModalOpen] = useState(false);
-  const [mcpModalOpen, setMcpModalOpen] = useState(false);
   const [scheduleOpen, setScheduleOpen] = useState(false);
 
   const loadApp = useCallback(() => {
@@ -230,8 +228,6 @@ export function AppDetail({ appId }: { appId: string }) {
             app={app}
             onUpdate={loadApp}
             onOpenSettings={() => setSettingsOpen(true)}
-            onOpenApi={() => setApiModalOpen(true)}
-            onOpenMcp={() => setMcpModalOpen(true)}
             onPromote={app.staging_version ? handlePromote : undefined}
             promoting={promoting}
             onDelete={handleDelete}
@@ -434,19 +430,7 @@ export function AppDetail({ appId }: { appId: string }) {
         </DialogContent>
       </Dialog>
 
-      {/* --- API modal --- */}
-      <ApiModal
-        open={apiModalOpen}
-        onOpenChange={setApiModalOpen}
-        app={app}
-      />
-
-      {/* --- MCP modal --- */}
-      <McpModal
-        open={mcpModalOpen}
-        onOpenChange={setMcpModalOpen}
-        app={app}
-      />
+      {/* API and MCP docs are now at #/apps/:id/docs */}
     </div>
   );
 }
@@ -555,251 +539,6 @@ function RecentRuns({
       </div>
       )}
     </div>
-  );
-}
-
-// ---------------------------------------------------------------------------
-// API documentation modal
-// ---------------------------------------------------------------------------
-
-function ApiModal({
-  open,
-  onOpenChange,
-  app,
-}: {
-  open: boolean;
-  onOpenChange: (v: boolean) => void;
-  app: AppSummary;
-}) {
-  const [copied, setCopied] = useState<string | null>(null);
-  const baseUrl = window.location.origin;
-  const actionNames = Object.keys(app.manifest.actions);
-
-  function copyText(id: string, text: string) {
-    navigator.clipboard.writeText(text).then(() => {
-      setCopied(id);
-      setTimeout(() => setCopied(null), 1500);
-    });
-  }
-
-  const webhookEnabled = app.webhook_enabled === 1;
-  const webhookPrefix = app.webhook_token_prefix ?? "";
-
-  return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-2xl max-h-[85vh] overflow-y-auto">
-        <DialogHeader>
-          <DialogTitle>REST API</DialogTitle>
-        </DialogHeader>
-        <p className="text-sm text-muted-foreground mb-4">
-          Trigger this app programmatically via HTTP POST.
-        </p>
-        {!webhookEnabled && (
-          <div className="mb-4 rounded-md border border-amber-500/30 bg-amber-500/5 px-3 py-2 text-xs text-amber-800">
-            Enable a webhook in <span className="font-medium">Settings &rarr; Webhooks</span> to
-            get a trigger URL for programmatic access without session cookies.
-            Until then, the examples below require an active browser session.
-          </div>
-        )}
-        <div className="space-y-6">
-          {actionNames.map((actionName) => {
-            const action = app.manifest.actions[actionName];
-            const inputPlaceholders: Record<string, string> = {};
-            for (const inp of action.inputs) {
-              inputPlaceholders[inp.name] = inp.type === "url"
-                ? "https://example.com"
-                : inp.type === "number"
-                  ? "0"
-                  : `your ${inp.label.toLowerCase()}`;
-            }
-            const curlBody = JSON.stringify({
-              action: actionName,
-              inputs: inputPlaceholders,
-            }, null, 2);
-
-            // Preferred: webhook-token-based trigger (no session cookie).
-            const webhookTokenHint = webhookPrefix
-              ? `${webhookPrefix}...`
-              : "<your-webhook-token>";
-            const webhookCurl = `curl -X POST ${baseUrl}/api/hooks/${app.id}/${webhookTokenHint} \\
-  -H "Content-Type: application/json" \\
-  -d '${curlBody}'`;
-
-            // Fallback: browser session (works without enabling a webhook, but fragile).
-            const sessionCurl = `curl -X POST ${baseUrl}/api/apps/${app.id}/run \\
-  -H "Content-Type: application/json" \\
-  -H "Cookie: session=<your-session>" \\
-  -d '${curlBody}'`;
-
-            const primaryCurl = webhookEnabled ? webhookCurl : sessionCurl;
-            const primaryLabel = webhookEnabled
-              ? "Webhook (token-based, recommended)"
-              : "Browser-authenticated (requires active session)";
-            const copyIdPrimary = `${actionName}-primary`;
-            const copyIdFallback = `${actionName}-fallback`;
-
-            return (
-              <div key={actionName}>
-                <h3 className="text-sm font-semibold mb-2">{action.label}</h3>
-                <p className="text-[11px] uppercase tracking-wide text-muted-foreground mb-1.5 font-medium">
-                  {primaryLabel}
-                </p>
-                <div className="relative">
-                  <pre className="rounded-lg bg-muted/50 p-3 text-xs font-mono overflow-x-auto whitespace-pre-wrap break-all">
-                    {primaryCurl}
-                  </pre>
-                  <button
-                    type="button"
-                    onClick={() => copyText(copyIdPrimary, primaryCurl)}
-                    className="absolute top-2 right-2 inline-flex items-center gap-1 rounded-md bg-background/80 backdrop-blur-sm border border-border px-2 py-1 text-xs text-muted-foreground hover:text-foreground transition-colors"
-                  >
-                    {copied === copyIdPrimary ? (
-                      <><Check className="size-3" /> Copied</>
-                    ) : (
-                      <><Copy className="size-3" /> Copy</>
-                    )}
-                  </button>
-                </div>
-                {webhookEnabled && (
-                  <>
-                    <p className="text-[11px] uppercase tracking-wide text-muted-foreground mt-3 mb-1.5 font-medium">
-                      Browser-authenticated (requires active session)
-                    </p>
-                    <div className="relative">
-                      <pre className="rounded-lg bg-muted/50 p-3 text-xs font-mono overflow-x-auto whitespace-pre-wrap break-all">
-                        {sessionCurl}
-                      </pre>
-                      <button
-                        type="button"
-                        onClick={() => copyText(copyIdFallback, sessionCurl)}
-                        className="absolute top-2 right-2 inline-flex items-center gap-1 rounded-md bg-background/80 backdrop-blur-sm border border-border px-2 py-1 text-xs text-muted-foreground hover:text-foreground transition-colors"
-                      >
-                        {copied === copyIdFallback ? (
-                          <><Check className="size-3" /> Copied</>
-                        ) : (
-                          <><Copy className="size-3" /> Copy</>
-                        )}
-                      </button>
-                    </div>
-                  </>
-                )}
-              </div>
-            );
-          })}
-
-          {webhookEnabled && (
-            <p className="text-xs text-muted-foreground">
-              Add <code className="font-mono">?wait=30</code> to the webhook URL
-              to poll synchronously (max 30s).
-            </p>
-          )}
-        </div>
-      </DialogContent>
-    </Dialog>
-  );
-}
-
-// ---------------------------------------------------------------------------
-// MCP documentation modal
-// ---------------------------------------------------------------------------
-
-function McpModal({
-  open,
-  onOpenChange,
-  app,
-}: {
-  open: boolean;
-  onOpenChange: (v: boolean) => void;
-  app: AppSummary;
-}) {
-  const [copied, setCopied] = useState(false);
-  const baseUrl = window.location.origin;
-  const actionNames = Object.keys(app.manifest.actions);
-
-  const mcpConfig = JSON.stringify({
-    mcpServers: {
-      floom: {
-        url: `${baseUrl}/mcp`,
-      },
-    },
-  }, null, 2);
-
-  function handleCopy() {
-    navigator.clipboard.writeText(mcpConfig).then(() => {
-      setCopied(true);
-      setTimeout(() => setCopied(false), 1500);
-    });
-  }
-
-  return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-2xl max-h-[85vh] overflow-y-auto">
-        <DialogHeader>
-          <DialogTitle>MCP Integration</DialogTitle>
-        </DialogHeader>
-        <p className="text-sm text-muted-foreground mb-4">
-          Connect this server to Claude Desktop or any MCP-compatible client.
-        </p>
-
-        <div className="space-y-4">
-          <div>
-            <h3 className="text-sm font-semibold mb-2">Claude Desktop config</h3>
-            <p className="text-xs text-muted-foreground mb-2">
-              Add to <code className="font-mono">claude_desktop_config.json</code>:
-            </p>
-            <div className="relative">
-              <pre className="rounded-lg bg-muted/50 p-3 text-xs font-mono overflow-x-auto whitespace-pre">
-                {mcpConfig}
-              </pre>
-              <button
-                type="button"
-                onClick={handleCopy}
-                className="absolute top-2 right-2 inline-flex items-center gap-1 rounded-md bg-background/80 backdrop-blur-sm border border-border px-2 py-1 text-xs text-muted-foreground hover:text-foreground transition-colors"
-              >
-                {copied ? (
-                  <><Check className="size-3" /> Copied</>
-                ) : (
-                  <><Copy className="size-3" /> Copy</>
-                )}
-              </button>
-            </div>
-          </div>
-
-          <div>
-            <h3 className="text-sm font-semibold mb-2">Available tools</h3>
-            <p className="text-xs text-muted-foreground mb-2">
-              This app exposes {actionNames.length} tool{actionNames.length !== 1 ? "s" : ""} via MCP:
-            </p>
-            <div className="space-y-2">
-              {actionNames.map((name) => {
-                const action = app.manifest.actions[name];
-                return (
-                  <div key={name} className="rounded-md border border-border p-2.5">
-                    <p className="text-xs font-mono font-medium">
-                      floom_run({name})
-                    </p>
-                    {action.description && (
-                      <p className="text-xs text-muted-foreground mt-0.5">
-                        {action.description}
-                      </p>
-                    )}
-                    {action.inputs.length > 0 && (
-                      <div className="mt-1.5 flex flex-wrap gap-1">
-                        {action.inputs.map((inp) => (
-                          <Badge key={inp.name} variant="outline" className="text-[10px] font-mono">
-                            {inp.name}: {inp.type}
-                          </Badge>
-                        ))}
-                      </div>
-                    )}
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-        </div>
-      </DialogContent>
-    </Dialog>
   );
 }
 
@@ -1856,8 +1595,6 @@ function AppOverflowMenu({
   app,
   onUpdate,
   onOpenSettings,
-  onOpenApi,
-  onOpenMcp,
   onPromote,
   promoting,
   onDelete,
@@ -1865,8 +1602,6 @@ function AppOverflowMenu({
   app: AppSummary;
   onUpdate: () => void;
   onOpenSettings: () => void;
-  onOpenApi: () => void;
-  onOpenMcp: () => void;
   onPromote?: () => void;
   promoting?: boolean;
   onDelete: () => void;
@@ -1982,18 +1717,10 @@ function AppOverflowMenu({
               />
               <PopoverClose
                 render={
-                  <button type="button" className={itemClass} onClick={onOpenApi}>
+                  <a href={`#/apps/${app.id}/docs`} className={itemClass}>
                     <Code className="size-3.5 text-muted-foreground" />
-                    <span>API</span>
-                  </button>
-                }
-              />
-              <PopoverClose
-                render={
-                  <button type="button" className={itemClass} onClick={onOpenMcp}>
-                    <Blocks className="size-3.5 text-muted-foreground" />
-                    <span>MCP</span>
-                  </button>
+                    <span>API Docs</span>
+                  </a>
                 }
               />
               <PopoverClose

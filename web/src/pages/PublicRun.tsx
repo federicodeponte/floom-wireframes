@@ -14,6 +14,7 @@ import {
   Sparkles,
   Plus,
   Loader2,
+  FileText,
 } from "lucide-react";
 
 const EMERALD_BUTTON_CLASS =
@@ -536,6 +537,13 @@ export function PublicRun({ slug }: { slug: string }) {
               <span>Turn any code into a live service</span>
             </div>
             <nav className="flex items-center gap-4">
+              <a
+                href={`#/p/${slug}/docs`}
+                className="inline-flex items-center gap-1 hover:text-foreground transition-colors"
+              >
+                <FileText className="size-3" />
+                API Docs
+              </a>
               <a
                 href={FLOOM_DOCKER_REPO_URL}
                 target="_blank"

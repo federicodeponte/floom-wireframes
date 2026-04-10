@@ -19,6 +19,7 @@ import { buildAppImage, removeAppImage, removeAppImages } from '../services/dock
 import { dispatchRun, getRun } from '../services/runner.js';
 import { refreshJob, removeJob } from '../services/scheduler.js';
 import { resolveWorkspaceId } from '../lib/workspace.js';
+import { buildAppDocs } from '../lib/app-docs.js';
 import {
   GithubImportError,
   importFromGithub as importFromGithubService,
@@ -791,4 +792,13 @@ appsRouter.delete('/:id/schedule', (c) => {
   removeJob(id);
 
   return c.json({ ok: true });
+});
+
+// GET /api/apps/:id/docs -- auto-generated API documentation for an app
+appsRouter.get('/:id/docs', (c) => {
+  const id = c.req.param('id');
+  const row = db.prepare('SELECT * FROM apps WHERE id = ?').get(id) as AppRecord | undefined;
+  if (!row) return c.json({ error: 'App not found' }, 404);
+
+  return c.json(buildAppDocs(row));
 });

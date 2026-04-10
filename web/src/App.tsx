@@ -22,6 +22,8 @@ import { Marketplace } from "./pages/Marketplace";
 import { Workflows } from "./pages/Workflows";
 import { Login } from "./pages/Login";
 import { PublicRun } from "./pages/PublicRun";
+import { AppDocs } from "./pages/AppDocs";
+import { PublicDocs } from "./pages/PublicDocs";
 import { FeedbackInbox } from "./pages/FeedbackInbox";
 import { BrandingSettings } from "./pages/BrandingSettings";
 import { FeedbackWidget } from "./components/FeedbackWidget";
@@ -41,6 +43,7 @@ import { Button } from "./components/ui/button";
 type RouteName =
   | "dashboard"
   | "app"
+  | "app-docs"
   | "secrets"
   | "documents"
   | "connections"
@@ -48,6 +51,7 @@ type RouteName =
   | "marketplace"
   | "workflows"
   | "public"
+  | "public-docs"
   | "feedback"
   | "branding"
   | "not-found";
@@ -69,8 +73,12 @@ const ROUTE_ALIASES: Record<string, string> = {
 function parseHash(hash: string): { name: RouteName; id?: string; slug?: string } {
   const clean = hash.replace(/^#/, "").replace(/^\//, "").split("?")[0];
   if (clean === "" || clean === "/") return { name: "dashboard" };
+  const publicDocsMatch = clean.match(/^p\/([^/]+)\/docs$/);
+  if (publicDocsMatch) return { name: "public-docs", slug: publicDocsMatch[1] };
   const publicMatch = clean.match(/^p\/([^/]+)/);
   if (publicMatch) return { name: "public", slug: publicMatch[1] };
+  const appDocsMatch = clean.match(/^apps\/([^/]+)\/docs$/);
+  if (appDocsMatch) return { name: "app-docs", id: appDocsMatch[1] };
   const match = clean.match(/^apps\/([^/]+)/);
   if (match) return { name: "app", id: match[1] };
 
@@ -159,6 +167,9 @@ export function App() {
   if (route.name === "public" && route.slug) {
     return <PublicRun slug={route.slug} />;
   }
+  if (route.name === "public-docs" && route.slug) {
+    return <PublicDocs slug={route.slug} />;
+  }
 
   if (auth === "loading") {
     // Blank canvas in Floom colors while we probe /api/auth/me.
@@ -244,6 +255,7 @@ export function App() {
       <main className="max-w-6xl mx-auto px-4 sm:px-6 py-6 sm:py-8">
         {route.name === "dashboard" && <Dashboard key={wsKey} />}
         {route.name === "app" && route.id && <AppDetail appId={route.id} />}
+        {route.name === "app-docs" && route.id && <AppDocs appId={route.id} />}
         {route.name === "marketplace" && <Marketplace key={wsKey} />}
         {route.name === "workflows" && <Workflows key={wsKey} />}
         {route.name === "secrets" && <Secrets key={wsKey} />}

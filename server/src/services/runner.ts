@@ -1,6 +1,7 @@
 import { db } from '../db.js';
 import { runAppContainer } from './docker.js';
 import { getOrCreateStream, finishStream } from '../lib/log-stream.js';
+import { matchKnowledgeDocs, type KnowledgeDoc } from '../lib/knowledge-matcher.js';
 import type { AppRecord, AppVersionRecord, DocumentRecord, Environment, ErrorType, NormalizedManifest, OAuthConnectionRecord, OAuthProviderRecord, RunRecord, RunStatus } from '../types.js';
 
 interface UpdateRunArgs {
@@ -173,13 +174,27 @@ export function dispatchRun(
   }
 
   // Inject workspace knowledge if the manifest opts in.
+  // Smart context infusion: match docs against input keywords instead of
+  // injecting all documents blindly.
   if (manifest.knowledge_enabled && app.workspace_id) {
-    const docs = db
+    const allDocs = db
       .prepare('SELECT name, raw_text FROM documents WHERE workspace_id = ?')
-      .all(app.workspace_id) as Pick<DocumentRecord, 'name' | 'raw_text'>[];
-    if (docs.length > 0) {
+      .all(app.workspace_id) as KnowledgeDoc[];
+    if (allDocs.length > 0) {
+      const actionSpec = manifest.actions[action];
+      const { matched, keywords } = matchKnowledgeDocs(
+        allDocs,
+        inputs,
+        actionSpec?.inputs ?? [],
+      );
+      if (keywords.size > 0) {
+        const matchedNames = matched.map((d) => d.name).join(', ');
+        console.log(
+          `[runner] injecting ${matched.length}/${allDocs.length} knowledge docs (matched: ${matchedNames})`,
+        );
+      }
       const knowledge: Record<string, string> = {};
-      for (const doc of docs) {
+      for (const doc of matched) {
         knowledge[doc.name] = doc.raw_text;
       }
       inputs._knowledge = knowledge;

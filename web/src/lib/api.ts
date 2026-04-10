@@ -354,6 +354,10 @@ export const api = {
   deleteHubEntry: (id: string) =>
     req<{ ok: true }>(`/hub/${encodeURIComponent(id)}`, { method: "DELETE" }),
 
+  // App docs (auto-generated API documentation)
+  getAppDocs: (id: string) =>
+    req<Record<string, unknown>>(`/apps/${encodeURIComponent(id)}/docs`),
+
   // Clone a public app into the user's workspace
   clonePublicApp: (slug: string) =>
     req<AppSummary>(`/public/${encodeURIComponent(slug)}/clone`, { method: "POST" }),
@@ -456,6 +460,9 @@ export const publicApi = {
     publicReq<import("./types").RunRecord>(
       `/public/${encodeURIComponent(slug)}/runs/${encodeURIComponent(runId)}`,
     ),
+
+  getAppDocs: (slug: string) =>
+    publicReq<Record<string, unknown>>(`/public/${encodeURIComponent(slug)}/docs`),
 
   cloneApp: (slug: string) =>
     fetch(`${BASE}/public/${encodeURIComponent(slug)}/clone`, {
