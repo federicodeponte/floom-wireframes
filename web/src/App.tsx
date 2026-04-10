@@ -11,6 +11,7 @@ import {
   Users,
   ExternalLink,
   LogOut,
+  Bell,
 } from "lucide-react";
 import { Dashboard } from "./pages/Dashboard";
 import { AppDetail } from "./pages/AppDetail";
@@ -503,7 +504,7 @@ function MenuItem({
 }
 
 function WorkspaceSettingsMenu({ currentRoute }: { currentRoute: RouteName }) {
-  const isActive = currentRoute === "secrets";
+  const isActive = currentRoute === "secrets" || currentRoute === "notifications";
   return (
     <Popover>
       <PopoverTrigger
@@ -532,6 +533,12 @@ function WorkspaceSettingsMenu({ currentRoute }: { currentRoute: RouteName }) {
           icon={<KeyRound className="size-3.5" />}
           label="Secrets"
           active={currentRoute === "secrets"}
+        />
+        <MenuItem
+          href="#/notifications"
+          icon={<Bell className="size-3.5" />}
+          label="Notifications"
+          active={currentRoute === "notifications"}
         />
       </PopoverContent>
     </Popover>
