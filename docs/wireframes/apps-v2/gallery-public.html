@@ -199,7 +199,7 @@
   }
   .hero-header {
     display: flex; align-items: flex-end; justify-content: space-between;
-    margin-bottom: 24px;
+    margin-bottom: 0;
   }
   .hero-header h1 {
     font-size: 68px; font-weight: 700; letter-spacing: -0.035em;
@@ -316,7 +316,7 @@
     color: rgba(255,255,255,.85);
   }
   .hero-badge .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--green); box-shadow: 0 0 0 4px rgba(31,191,78,.18); }
-  .hero-cover h1 {
+  .hero-cover h2 {
     position: relative; z-index: 1;
     font-size: 72px; font-weight: 800; letter-spacing: -0.04em;
     line-height: 0.95; margin: 0 0 18px;
@@ -661,8 +661,11 @@
 
   @media (max-width: 900px) {
     .nav-inner { padding: 14px 20px; }
+    .search-control-sticky { top: 72px; }
     .search-control-inner { padding: 0 20px; }
     .page { padding-left: 20px; padding-right: 20px; }
+    .view-inspo { padding-left: 20px !important; padding-right: 20px !important; }
+    .view-inspo-chips { padding-left: 20px !important; padding-right: 20px !important; }
     .hero-header { flex-direction: column; align-items: flex-start; gap: 8px; }
     .hero-header-right { text-align: left; }
     .hero-header h1 { font-size: 42px; }
@@ -672,26 +675,32 @@
       min-height: auto;
     }
     .hero-cover { padding: 36px 28px; }
-    .hero-cover h1 { font-size: 44px; }
+    .hero-cover h2 { font-size: 44px; }
     .hero-preview { padding: 28px; }
     /* Secondary featured: stack to 1 col */
     .featured-secondary-grid { grid-template-columns: 1fr !important; }
     /* New strip: 2 col */
     .new-strip { grid-template-columns: repeat(2, 1fr); }
+    /* Why open source: stack to 1 col on tablet */
+    .why-grid { grid-template-columns: 1fr !important; gap: 24px !important; }
   }
 
   @media (max-width: 600px) {
     .nav-inner { padding: 12px 16px; }
-    .search-control-sticky { top: 69px; }
+    .search-control-sticky { top: 64px; }
     .search-control-inner { padding: 0 16px; }
     .page { padding-left: 16px; padding-right: 16px; }
+    .view-inspo { padding-left: 16px !important; padding-right: 16px !important; }
+    .view-inspo-chips { padding-left: 16px !important; padding-right: 16px !important; }
     .hero-header h1 { font-size: 32px; }
-    .hero-cover h1 { font-size: 36px; }
+    .hero-cover h2 { font-size: 36px; }
     /* Secondary featured: single column */
     .new-strip { grid-template-columns: 1fr; }
     .cat-grid { grid-template-columns: 1fr; }
     /* Agent search: compact */
     .agent-search-input { height: 52px; font-size: 15px; padding: 0 16px; }
+    /* Why open source: single col */
+    .why-grid { grid-template-columns: 1fr !important; gap: 20px !important; }
     /* Power list: hide minor columns */
     .power-row { grid-template-columns: 28px 1fr 60px; }
     .power-row > :nth-child(3), .power-row > :nth-child(4), .power-row > :nth-child(5) { display: none; }
@@ -728,7 +737,7 @@
       <div>
         <span class="worlds-first">&middot; World&rsquo;s first &middot; Open source &middot;</span>
         <h1>The open-source<br/><em>app store for agents.</em></h1>
-        <p style="font-size: 22px; color: var(--ink-2); line-height: 1.45; margin: 22px 0 0; max-width: 720px; font-weight: 400;">Install apps in Claude, Cursor, Windsurf, or any agent. Try everything free. Remix anything.</p>
+        <p style="font-size: 18px; color: var(--muted); line-height: 1.6; margin: 20px 0 0; max-width: 640px; font-weight: 400;">Install apps in Claude, Cursor, Windsurf, or any agent. Try everything free. Remix anything.</p>
       </div>
       <div class="hero-header-right">
         <span class="tnum">1,284</span> apps
@@ -737,20 +746,23 @@
   </div><!-- /.hero -->
 
   <!-- ============ WHY OPEN SOURCE (3-col reason-to-believe) ============ -->
-  <div style="margin-top: 48px; padding-top: 32px; border-top: 1px solid var(--line);">
-    <div style="font-family: 'JetBrains Mono', monospace; font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted-2); margin-bottom: 20px;">Why open source</div>
-    <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 40px;">
+  <div style="margin-top: 40px; padding-bottom: 48px;">
+    <div style="font-family: 'JetBrains Mono', monospace; font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); margin-bottom: 24px;">Why open source</div>
+    <div class="why-grid" style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 32px;">
       <div>
+        <div style="font-size: 13px; font-weight: 600; color: var(--ink); letter-spacing: -0.005em; margin-bottom: 8px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted-2); font-family: 'JetBrains Mono', monospace;">01</div>
         <div style="font-size: 16px; font-weight: 600; color: var(--ink); letter-spacing: -0.01em; margin-bottom: 8px;">Your agents. Your keys.</div>
-        <div style="font-size: 14px; color: var(--muted); line-height: 1.6;">Closed stores lock you in. Floom runs on your Docker if you want &mdash; your data, your agents, your compute.</div>
+        <div style="font-size: 14px; color: var(--muted); line-height: 1.65;">Closed stores lock you in. Floom runs on your Docker if you want &mdash; your data, your agents, your compute.</div>
       </div>
       <div>
+        <div style="font-size: 13px; font-weight: 600; color: var(--ink); letter-spacing: -0.005em; margin-bottom: 8px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted-2); font-family: 'JetBrains Mono', monospace;">02</div>
         <div style="font-size: 16px; font-weight: 600; color: var(--ink); letter-spacing: -0.01em; margin-bottom: 8px;">Self-host or use ours.</div>
-        <div style="font-size: 14px; color: var(--muted); line-height: 1.6;">Fork the whole thing in one command. Or run on our free tier and never touch infrastructure. Either way, you own the outcome.</div>
+        <div style="font-size: 14px; color: var(--muted); line-height: 1.65;">Fork the whole thing in one command. Or run on our free tier and never touch infrastructure. Either way, you own the outcome.</div>
       </div>
       <div>
+        <div style="font-size: 13px; font-weight: 600; color: var(--ink); letter-spacing: -0.005em; margin-bottom: 8px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted-2); font-family: 'JetBrains Mono', monospace;">03</div>
         <div style="font-size: 16px; font-weight: 600; color: var(--ink); letter-spacing: -0.01em; margin-bottom: 8px;">Every app speaks MCP.</div>
-        <div style="font-size: 14px; color: var(--muted); line-height: 1.6;">One interface, every agent. Install an app in Claude Desktop once; any agent that speaks MCP can run it.</div>
+        <div style="font-size: 14px; color: var(--muted); line-height: 1.65;">One interface, every agent. Install an app in Claude Desktop once; any agent that speaks MCP can run it.</div>
       </div>
     </div>
   </div>
@@ -772,7 +784,7 @@
       </span>
       <span class="kbd">&#8984; K</span>
     </a>
-    <div class="agent-search-mcp" style="margin-top:10px;">
+    <div class="agent-search-mcp" style="margin-top:8px;">
       <span>Your agent can search too</span>
       <a class="mcp-url" href="#">mcp.floom.dev/search</a>
     </div>
@@ -793,7 +805,7 @@
   </div>
 </div><!-- /.search-control-sticky -->
 
-<div class="page" style="padding-top: 48px;">
+<div class="page" style="padding-top: 32px;">
 
     <!-- Featured: OpenPaper -->
     <div class="hero-card">
@@ -810,7 +822,7 @@
             <!-- Sparkle -->
             <path d="M38 10 L39.2 13.2 L42 14 L39.2 14.8 L38 18 L36.8 14.8 L34 14 L36.8 13.2 Z" fill="#ffd166"/>
           </svg>
-          <h1 style="margin:0;">OpenPaper</h1>
+          <h2 style="margin:0;">OpenPaper</h2>
         </div>
         <p class="hero-tagline">
           Write a master&rsquo;s thesis in one prompt (40 pages, 5 min, 0 hallucinated sources)
@@ -873,7 +885,7 @@
   </div>
 
   <!-- Category filter chips -->
-  <div class="filter-chips" style="margin-bottom:32px;">
+  <div class="filter-chips view-inspo-chips" style="max-width:1360px; margin: 48px auto 32px; padding: 0 40px;">
     <a class="chip active" href="#">All</a>
     <a class="chip" href="#">Productivity</a>
     <a class="chip" href="#">Marketing &amp; SEO</a>
@@ -884,7 +896,7 @@
     <a class="chip" href="#">Finance</a>
   </div>
 
-<div class="view-inspo">
+<div class="view-inspo" style="max-width:1360px; margin: 0 auto; padding: 0 40px 120px;">
 
   <!-- ============ NEW THIS WEEK STRIP ============ -->
   <div class="section">
