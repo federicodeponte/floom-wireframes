@@ -29,6 +29,7 @@ import { notificationsRouter } from './routes/notifications.js';
 import { alertsRouter } from './routes/alerts.js';
 import { engineRouter } from './routes/engine.js';
 import { startMonitor } from './services/monitor.js';
+import { healMissingAppImages } from './services/image-heal.js';
 import {
   getCookieSecret,
   getPassword,
@@ -241,6 +242,26 @@ serve({ fetch: app.fetch, port, hostname: host }, (info) => {
   initScheduler();
   startTokenRefresher();
   startMonitor();
+
+  // ---------- image auto-heal ----------
+  // Walk every active app on boot and rebuild any Docker image that's been
+  // wiped off the host (e.g. by a stray `docker image prune -a`). Async so
+  // it doesn't block request handling. Rate-limited at 3 concurrent builds
+  // to keep from thrashing the daemon.
+  //
+  // Background on why this exists: on 2026-04-10 a routine disk cleanup
+  // ran `docker image prune -a -f --filter "until=2h"` which wiped every
+  // floom-app-* image because `-a` considers any tagged image not
+  // referenced by a *running* container as "unused". Apps only have
+  // containers in flight for seconds at a time, so between runs everything
+  // was eligible. The HTTP health check still returned 200 because
+  // dispatch still succeeded; failures happened asynchronously inside the
+  // worker. Detection took ~18h.
+  setImmediate(() => {
+    healMissingAppImages().catch((err) => {
+      console.error('[floom] image auto-heal crashed:', err);
+    });
+  });
 
   // Kick off hub demo backfill in the background. Each entry takes ~30-60s
   // to build, so doing this synchronously would block the server from

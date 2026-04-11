@@ -235,14 +235,18 @@ export function normalizeManifest(raw: unknown): NormalizedManifest {
 
   const node_dependencies: Record<string, string> = {};
   if (raw.node_dependencies !== undefined) {
-    if (runtime !== 'node') {
+    assertObject(raw.node_dependencies, 'node_dependencies');
+    const nodeDepsObj = raw.node_dependencies as Record<string, unknown>;
+    // Empty node_dependencies on a non-node runtime is harmless (older
+    // manifests always emit {} regardless of runtime). Only reject a
+    // mismatch if the caller actually populated deps.
+    if (runtime !== 'node' && Object.keys(nodeDepsObj).length > 0) {
       throw new ManifestError(
         'node_dependencies can only be used with runtime "node"',
         'node_dependencies',
       );
     }
-    assertObject(raw.node_dependencies, 'node_dependencies');
-    for (const [pkg, ver] of Object.entries(raw.node_dependencies as Record<string, unknown>)) {
+    for (const [pkg, ver] of Object.entries(nodeDepsObj)) {
       if (typeof ver !== 'string') {
         throw new ManifestError(
           `node_dependencies.${pkg} must be a version string`,
