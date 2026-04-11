@@ -1,0 +1,733 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Floom v3 — Activity Feed</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #ffffff;
+    --bg-soft: #fafafa;
+    --bg-soft-2: #f4f4f5;
+    --ink: #18181b;
+    --ink-2: #3f3f46;
+    --muted: #71717a;
+    --muted-2: #a1a1aa;
+    --hairline: #e4e4e7;
+    --hairline-strong: #d4d4d8;
+    --indigo: #4f46e5;
+    --indigo-soft: #eef2ff;
+    --green: #16a34a;
+    --green-dot: #22c55e;
+    --amber: #b45309;
+    --amber-soft: #fef3c7;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+    -webkit-font-smoothing: antialiased;
+    font-feature-settings: 'cv11', 'ss01', 'ss03';
+    line-height: 1.5;
+  }
+  .mono { font-family: 'Geist Mono', ui-monospace, SFMono-Regular, monospace; font-feature-settings: normal; }
+
+  /* Frame */
+  .canvas { min-height: 100vh; display: flex; }
+
+  /* Left rail (compact navigation) */
+  .rail {
+    width: 64px;
+    border-right: 1px solid var(--hairline);
+    background: var(--bg);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 20px 0;
+    flex-shrink: 0;
+  }
+  .rail .mark {
+    width: 36px; height: 36px; border-radius: 10px;
+    background: var(--ink); color: white;
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 700; font-size: 18px; letter-spacing: -0.02em;
+    margin-bottom: 32px;
+  }
+  .rail .mark .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--indigo); margin-left: 2px; margin-bottom: -1px; }
+  .rail .nav { display: flex; flex-direction: column; gap: 6px; }
+  .rail .nav-item {
+    width: 40px; height: 40px; border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    color: var(--muted); cursor: pointer;
+    transition: all 0.12s;
+  }
+  .rail .nav-item:hover { background: var(--bg-soft); color: var(--ink); }
+  .rail .nav-item.active { background: var(--ink); color: white; }
+  .rail .nav-grow { flex: 1; }
+  .rail .avatar {
+    width: 32px; height: 32px; border-radius: 50%;
+    background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+    color: white; display: flex; align-items: center; justify-content: center;
+    font-size: 12px; font-weight: 600;
+    margin-top: auto;
+  }
+
+  /* Main column */
+  .main { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+
+  /* Top bar */
+  .topbar {
+    height: 64px;
+    border-bottom: 1px solid var(--hairline);
+    display: flex; align-items: center;
+    padding: 0 40px;
+    gap: 24px;
+    flex-shrink: 0;
+  }
+  .topbar h1 {
+    font-size: 18px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    margin: 0;
+  }
+  .topbar .breadcrumb {
+    display: flex; align-items: center; gap: 8px;
+    font-size: 13px;
+    color: var(--muted);
+  }
+  .topbar .breadcrumb svg { color: var(--muted-2); }
+  .topbar .ws {
+    display: inline-flex; align-items: center; gap: 8px;
+    padding: 4px 10px;
+    background: var(--bg-soft);
+    border: 1px solid var(--hairline);
+    border-radius: 6px;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--ink-2);
+  }
+  .topbar .ws-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--green-dot); }
+
+  .topbar-spacer { flex: 1; }
+
+  .search {
+    display: flex; align-items: center; gap: 8px;
+    padding: 7px 12px;
+    background: var(--bg-soft);
+    border: 1px solid var(--hairline);
+    border-radius: 8px;
+    font-size: 13px;
+    color: var(--muted);
+    width: 280px;
+  }
+  .search svg { color: var(--muted-2); flex-shrink: 0; }
+  .search .kbd {
+    margin-left: auto;
+    font-family: 'Geist Mono', monospace;
+    font-size: 10px;
+    color: var(--muted-2);
+    border: 1px solid var(--hairline);
+    border-radius: 4px;
+    padding: 1px 5px;
+    background: var(--bg);
+  }
+
+  /* Content scroll area */
+  .scroll {
+    flex: 1;
+    overflow-y: auto;
+    padding: 32px 40px 80px;
+  }
+  .content {
+    max-width: 880px;
+    margin: 0 auto;
+  }
+
+  /* Today summary */
+  .today {
+    display: flex;
+    align-items: stretch;
+    border: 1px solid var(--hairline);
+    border-radius: 14px;
+    overflow: hidden;
+    margin-bottom: 8px;
+  }
+  .today-cell {
+    flex: 1;
+    padding: 18px 24px;
+    border-right: 1px solid var(--hairline);
+    cursor: pointer;
+    transition: background 0.12s;
+  }
+  .today-cell:hover { background: var(--bg-soft); }
+  .today-cell:last-child { border-right: none; }
+  .today-cell .label {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--muted);
+    font-weight: 600;
+    margin-bottom: 6px;
+  }
+  .today-cell .value {
+    font-size: 26px;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    line-height: 1.1;
+  }
+  .today-cell .value .unit {
+    font-size: 13px;
+    color: var(--muted);
+    font-weight: 400;
+    margin-left: 4px;
+  }
+  .today-cell.accent .value { color: var(--indigo); }
+
+  .today-meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 12px;
+    color: var(--muted);
+    padding: 0 4px;
+    margin-bottom: 40px;
+    margin-top: 16px;
+  }
+  .today-meta .filters {
+    display: flex;
+    gap: 6px;
+  }
+  .filter-pill {
+    padding: 5px 12px;
+    border-radius: 6px;
+    font-size: 12px;
+    color: var(--muted);
+    cursor: pointer;
+    border: 1px solid transparent;
+  }
+  .filter-pill.active {
+    background: var(--bg-soft);
+    color: var(--ink);
+    border-color: var(--hairline);
+    font-weight: 500;
+  }
+  .filter-pill:hover:not(.active) {
+    color: var(--ink);
+  }
+
+  /* Day group */
+  .day-group { margin-bottom: 48px; }
+  .day-header {
+    display: flex;
+    align-items: baseline;
+    gap: 16px;
+    margin-bottom: 16px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--hairline);
+  }
+  .day-header h2 {
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    margin: 0;
+    text-transform: none;
+  }
+  .day-header .count {
+    font-size: 12px;
+    color: var(--muted);
+    font-family: 'Geist Mono', monospace;
+  }
+
+  /* Activity entry */
+  .entries { display: flex; flex-direction: column; }
+  .entry {
+    display: grid;
+    grid-template-columns: 72px 22px 1fr auto;
+    gap: 16px;
+    padding: 14px 0;
+    align-items: flex-start;
+    border-bottom: 1px solid var(--hairline);
+    transition: background 0.12s;
+  }
+  .entry:hover { background: var(--bg-soft); }
+  .entry:last-child { border-bottom: none; }
+  .entry-time {
+    font-family: 'Geist Mono', monospace;
+    font-size: 11px;
+    color: var(--muted);
+    padding-top: 3px;
+    text-align: right;
+  }
+  .entry-icon {
+    width: 22px;
+    height: 22px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--muted);
+    padding-top: 1px;
+  }
+  .entry-icon.fix { color: var(--green); }
+  .entry-icon.alert { color: var(--indigo); }
+  .entry-body { min-width: 0; }
+  .entry-text {
+    font-size: 14px;
+    color: var(--ink);
+    line-height: 1.5;
+  }
+  .entry-text strong { font-weight: 600; }
+  .entry-text .mono { font-size: 12px; background: var(--bg-soft-2); padding: 1px 5px; border-radius: 3px; color: var(--ink-2); }
+  .entry-detail {
+    font-size: 12px;
+    color: var(--muted);
+    margin-top: 4px;
+    line-height: 1.5;
+  }
+  .entry-detail .sep { margin: 0 8px; color: var(--muted-2); }
+  .entry-channel {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    color: var(--muted-2);
+    padding-top: 4px;
+  }
+
+  /* Needs-you variant: subtle indigo background bar, NO left border */
+  .entry.needs-you {
+    background: var(--indigo-soft);
+    border-radius: 10px;
+    padding: 18px 20px;
+    margin: 6px 0 6px -16px;
+    border-bottom: none;
+    align-items: flex-start;
+  }
+  .entry.needs-you + .entry { border-top: none; }
+  .entry.needs-you .entry-time { color: var(--indigo); }
+  .entry.needs-you .entry-icon { color: var(--indigo); }
+  .entry.needs-you .entry-text { color: var(--ink); }
+  .entry.needs-you .actions {
+    display: flex;
+    gap: 8px;
+    margin-top: 12px;
+  }
+  .btn {
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 500;
+    padding: 7px 14px;
+    border-radius: 7px;
+    border: 1px solid var(--hairline);
+    background: white;
+    color: var(--ink);
+    cursor: pointer;
+    transition: all 0.12s;
+  }
+  .btn:hover { background: var(--bg-soft); }
+  .btn.primary {
+    background: var(--ink);
+    color: white;
+    border-color: var(--ink);
+  }
+  .btn.primary:hover { background: #27272a; }
+
+  .needs-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    font-weight: 600;
+    color: var(--indigo);
+    margin-bottom: 4px;
+  }
+  .needs-badge .pulse {
+    width: 6px; height: 6px; border-radius: 50%;
+    background: var(--indigo);
+  }
+
+  /* Auto-resolved subtle marker */
+  .resolved-dot {
+    display: inline-block;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--green-dot);
+    margin-right: 6px;
+    vertical-align: middle;
+  }
+
+  /* Floating ask-agent pill */
+  .ask-pill {
+    position: fixed;
+    bottom: 28px;
+    right: 28px;
+    background: var(--ink);
+    color: white;
+    border-radius: 999px;
+    padding: 12px 18px 12px 16px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    box-shadow: 0 8px 24px -8px rgba(0,0,0,0.2), 0 2px 6px rgba(0,0,0,0.06);
+    transition: all 0.18s;
+  }
+  .ask-pill:hover { transform: translateY(-1px); box-shadow: 0 12px 28px -8px rgba(0,0,0,0.25), 0 4px 8px rgba(0,0,0,0.08); }
+  .ask-pill .kbd {
+    font-family: 'Geist Mono', monospace;
+    font-size: 10px;
+    color: rgba(255,255,255,0.65);
+    border: 1px solid rgba(255,255,255,0.18);
+    border-radius: 4px;
+    padding: 1px 5px;
+    margin-left: 4px;
+  }
+</style>
+</head>
+<body>
+
+<div class="canvas">
+
+  <!-- Left rail -->
+  <aside class="rail">
+    <div class="mark">f<span class="dot"></span></div>
+    <div class="nav">
+      <div class="nav-item active" title="Activity">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+      </div>
+      <div class="nav-item" title="Apps">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+      </div>
+      <div class="nav-item" title="Schedules">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 14"/></svg>
+      </div>
+      <div class="nav-item" title="Memory">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2C7 2 4 6 4 10c0 3 2 5 2 7v3h12v-3c0-2 2-4 2-7 0-4-3-8-8-8z"/><line x1="9" y1="20" x2="15" y2="20"/></svg>
+      </div>
+      <div class="nav-item" title="Channels">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><circle cx="5" cy="5" r="2"/><circle cx="19" cy="5" r="2"/><circle cx="5" cy="19" r="2"/><circle cx="19" cy="19" r="2"/><line x1="6.5" y1="6.5" x2="9.8" y2="9.8"/><line x1="17.5" y1="6.5" x2="14.2" y2="9.8"/><line x1="6.5" y1="17.5" x2="9.8" y2="14.2"/><line x1="17.5" y1="17.5" x2="14.2" y2="14.2"/></svg>
+      </div>
+    </div>
+    <div class="nav-grow"></div>
+    <div class="avatar">F</div>
+  </aside>
+
+  <!-- Main -->
+  <main class="main">
+
+    <div class="topbar">
+      <div class="breadcrumb">
+        <span class="ws"><span class="ws-dot"></span> Floom HQ</span>
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+        <h1>Activity</h1>
+      </div>
+      <div class="topbar-spacer"></div>
+      <div class="search">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        <span>Search activity, apps, decisions</span>
+        <span class="kbd">⌘K</span>
+      </div>
+    </div>
+
+    <div class="scroll">
+      <div class="content">
+
+        <!-- Today summary -->
+        <div class="today">
+          <div class="today-cell">
+            <div class="label">Auto-fixed</div>
+            <div class="value">3 <span class="unit">issues</span></div>
+          </div>
+          <div class="today-cell accent">
+            <div class="label">Needs you</div>
+            <div class="value">2 <span class="unit">decisions</span></div>
+          </div>
+          <div class="today-cell">
+            <div class="label">Scheduled runs</div>
+            <div class="value">14 <span class="unit">completed</span></div>
+          </div>
+          <div class="today-cell">
+            <div class="label">Health</div>
+            <div class="value">98<span class="unit">/100</span></div>
+          </div>
+        </div>
+
+        <div class="today-meta">
+          <span>Auto-refresh on. Last update <span class="mono">11:42</span>.</span>
+          <div class="filters">
+            <div class="filter-pill active">All</div>
+            <div class="filter-pill">Auto-fixed</div>
+            <div class="filter-pill">Decisions</div>
+            <div class="filter-pill">Schedules</div>
+            <div class="filter-pill">Health</div>
+          </div>
+        </div>
+
+        <!-- TODAY -->
+        <div class="day-group">
+          <div class="day-header">
+            <h2>Today, Friday April 10</h2>
+            <span class="count">11 events</span>
+          </div>
+
+          <div class="entries">
+
+            <div class="entry">
+              <div class="entry-time">11:38</div>
+              <div class="entry-icon">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+              </div>
+              <div class="entry-body">
+                <div class="entry-text"><strong>OpenAnalytics health</strong> climbed to <strong>58/100</strong> (+6 since last week). Top contributor: traffic from this morning's blog post.</div>
+                <div class="entry-detail">+312 sessions <span class="sep">·</span> 4 new backlinks <span class="sep">·</span> bounce rate −2.4 pts</div>
+              </div>
+              <div class="entry-channel" title="cron">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 14"/></svg>
+              </div>
+            </div>
+
+            <div class="entry needs-you">
+              <div class="entry-time">11:02</div>
+              <div class="entry-icon">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><line x1="12" y1="8" x2="12" y2="13"/><line x1="12" y1="16.5" x2="12.01" y2="16.5"/></svg>
+              </div>
+              <div class="entry-body">
+                <div class="needs-badge"><span class="pulse"></span> Needs you</div>
+                <div class="entry-text"><strong>Stripe webhook arrived but no pipe is configured.</strong> Event was <span class="mono">payment_succeeded</span> from <span class="mono">cus_PqR8...</span>. I have 80% confidence I can sketch a pipe based on your existing onboarding pattern. Or I drop it and alert you next time.</div>
+                <div class="entry-detail">Buffered to audit log so nothing is lost. Pattern reference: 3 similar Stripe events in past 90 days, all unhandled.</div>
+                <div class="actions">
+                  <button class="btn primary">Sketch the pipe</button>
+                  <button class="btn">See options</button>
+                  <button class="btn">Ignore this event</button>
+                </div>
+              </div>
+              <div class="entry-channel" title="webhook">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a3 3 0 1 1 -2.83 -2L11 12"/><path d="M9 18a3 3 0 1 1 -2 -2.83L11 12"/><circle cx="14" cy="18" r="3"/></svg>
+              </div>
+            </div>
+
+            <div class="entry">
+              <div class="entry-time">10:14</div>
+              <div class="entry-icon">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+              </div>
+              <div class="entry-body">
+                <div class="entry-text"><strong>Daily digest</strong> sent to 142 recipients via Postmark. Open rate so far: 38%.</div>
+                <div class="entry-detail">Schedule <span class="mono">digest-daily</span> <span class="sep">·</span> 720ms <span class="sep">·</span> 0 errors</div>
+              </div>
+              <div class="entry-channel" title="schedule">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="3" y1="10" x2="21" y2="10"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="16" y1="2" x2="16" y2="6"/></svg>
+              </div>
+            </div>
+
+            <div class="entry">
+              <div class="entry-time">09:15</div>
+              <div class="entry-icon fix">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+              </div>
+              <div class="entry-body">
+                <div class="entry-text"><span class="resolved-dot"></span><strong>Fixed OpenKeyword.</strong> Run failed at 08:15 with <span class="mono">Missing SERP_API_KEY</span>. Found a valid key in your vault under <span class="mono">scaile/serpapi/main</span>. Added it to the workspace and re-ran. <strong>45 keywords found</strong>, results dispatched to OpenAnalytics.</div>
+                <div class="entry-detail">Failure category <span class="mono">secret</span> <span class="sep">·</span> auto-resolved <span class="sep">·</span> took 3m 12s end-to-end</div>
+              </div>
+              <div class="entry-channel" title="health monitor">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 8 v4 l3 2"/></svg>
+              </div>
+            </div>
+
+            <div class="entry">
+              <div class="entry-time">08:30</div>
+              <div class="entry-icon">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+              </div>
+              <div class="entry-body">
+                <div class="entry-text"><strong>Drafted weekly blog post</strong> "AI visibility in 2026: what changed". 2,400 words, published to staging at <span class="mono">/blog/ai-visibility-2026</span>. Pulled signals from OpenKeyword (top 10 rising terms), your past 4 posts (voice + structure), and competitor briefs.</div>
+                <div class="entry-detail">Reading time 9m <span class="sep">·</span> 6 internal links <span class="sep">·</span> Hemingway grade 7 <span class="sep">·</span> awaits your review</div>
+              </div>
+              <div class="entry-channel" title="schedule">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+              </div>
+            </div>
+
+            <div class="entry">
+              <div class="entry-time">08:02</div>
+              <div class="entry-icon fix">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+              </div>
+              <div class="entry-body">
+                <div class="entry-text"><span class="resolved-dot"></span><strong>Re-authed Gmail</strong> for <span class="mono">team@floom.dev</span>. OAuth token expired overnight. Refreshed silently using stored refresh token, no interruption to inbox poll.</div>
+                <div class="entry-detail">Category <span class="mono">oauth</span> <span class="sep">·</span> auto-resolved <span class="sep">·</span> next expiry in 59 days</div>
+              </div>
+              <div class="entry-channel" title="health monitor">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 8 v4 l3 2"/></svg>
+              </div>
+            </div>
+
+            <div class="entry">
+              <div class="entry-time">07:58</div>
+              <div class="entry-icon">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+              </div>
+              <div class="entry-body">
+                <div class="entry-text"><strong>Sent your morning brief on WhatsApp.</strong> 3 things last night, 1 ask. You replied at 7:34, briefing complete in 4 minutes.</div>
+                <div class="entry-detail">Channel <span class="mono">whatsapp</span> <span class="sep">·</span> conversation <span class="mono">+49 151 67609512</span></div>
+              </div>
+              <div class="entry-channel" title="WhatsApp">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M17.5 14.4c-.3-.15-1.7-.85-2-.95s-.45-.15-.65.15-.75.95-.9 1.1-.35.2-.6.05a8.3 8.3 0 0 1-2.5-1.55 9.6 9.6 0 0 1-1.7-2.15c-.2-.3 0-.45.15-.6s.3-.35.45-.5a1.7 1.7 0 0 0 .3-.5.55.55 0 0 0 0-.55c-.05-.15-.65-1.55-.9-2.15s-.5-.5-.65-.5h-.55a1 1 0 0 0-.75.35 3.1 3.1 0 0 0-1 2.3 5.4 5.4 0 0 0 1.15 2.85 12.5 12.5 0 0 0 4.75 4.2c.65.3 1.15.45 1.55.6a3.7 3.7 0 0 0 1.7.1 2.8 2.8 0 0 0 1.85-1.3 2.3 2.3 0 0 0 .15-1.3c-.05-.15-.25-.2-.55-.35z"/></svg>
+              </div>
+            </div>
+
+            <div class="entry">
+              <div class="entry-time">07:45</div>
+              <div class="entry-icon">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 17 9 11 13 15 21 7"/><polyline points="14 7 21 7 21 14"/></svg>
+              </div>
+              <div class="entry-body">
+                <div class="entry-text"><strong>Health snapshot.</strong> 7 checks ran. <span class="mono">secret</span>, <span class="mono">oauth</span>, <span class="mono">disk</span>, <span class="mono">stale_app</span> green. <span class="mono">docker</span>, <span class="mono">failure_rate</span>, <span class="mono">schedule</span> green. No alerts.</div>
+                <div class="entry-detail">Disk 41% used <span class="sep">·</span> 14 apps active <span class="sep">·</span> 0 stale</div>
+              </div>
+              <div class="entry-channel" title="cron">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 14"/></svg>
+              </div>
+            </div>
+
+            <div class="entry">
+              <div class="entry-time">06:30</div>
+              <div class="entry-icon">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+              </div>
+              <div class="entry-body">
+                <div class="entry-text"><strong>OpenInbox</strong> processed 23 overnight emails. Routed 4 to Gourav (OpenPaper credits bug thread), drafted 2 replies for your review, archived 11 newsletters, flagged 1 invoice from IONOS.</div>
+                <div class="entry-detail">Schedule <span class="mono">inbox-poll</span> runs every 15 min <span class="sep">·</span> 2 drafts pending</div>
+              </div>
+              <div class="entry-channel" title="schedule">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+              </div>
+            </div>
+
+            <div class="entry needs-you">
+              <div class="entry-time">06:12</div>
+              <div class="entry-icon">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><line x1="12" y1="8" x2="12" y2="13"/><line x1="12" y1="16.5" x2="12.01" y2="16.5"/></svg>
+              </div>
+              <div class="entry-body">
+                <div class="needs-badge"><span class="pulse"></span> Needs you</div>
+                <div class="entry-text"><strong>Disk usage on AX41 hit 78%.</strong> Threshold is 80% before I auto-prune. I can clean up Docker overlays (frees ~14GB) and old whisper models (frees ~6GB) without risk. Or wait until 80%.</div>
+                <div class="entry-detail">Category <span class="mono">disk</span> <span class="sep">·</span> not blocking yet <span class="sep">·</span> last prune 18 days ago</div>
+                <div class="actions">
+                  <button class="btn primary">Prune now</button>
+                  <button class="btn">Wait until 80%</button>
+                </div>
+              </div>
+              <div class="entry-channel" title="health monitor">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 8 v4 l3 2"/></svg>
+              </div>
+            </div>
+
+            <div class="entry">
+              <div class="entry-time">05:00</div>
+              <div class="entry-icon fix">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+              </div>
+              <div class="entry-body">
+                <div class="entry-text"><span class="resolved-dot"></span><strong>Backed up</strong> SQLite databases for OpenPaper, OpenKeyword, OpenInbox to <span class="mono">backups/2026-04-10/</span>. 184 MB total. Verified checksums. Rotated out backups older than 30 days.</div>
+                <div class="entry-detail">Schedule <span class="mono">nightly-backup</span> <span class="sep">·</span> auto-resolved <span class="sep">·</span> next run tomorrow 05:00</div>
+              </div>
+              <div class="entry-channel" title="schedule">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+              </div>
+            </div>
+
+          </div>
+        </div>
+
+        <!-- YESTERDAY -->
+        <div class="day-group">
+          <div class="day-header">
+            <h2>Yesterday, Thursday April 9</h2>
+            <span class="count">9 events</span>
+          </div>
+
+          <div class="entries">
+
+            <div class="entry">
+              <div class="entry-time">23:00</div>
+              <div class="entry-icon">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>
+              </div>
+              <div class="entry-body">
+                <div class="entry-text"><strong>Paused schedule "audience-digest".</strong> Last 3 runs delivered to 0 recipients. Inferred reason: audience list empty since the segmentation rule changed last week. I won't resume until you confirm.</div>
+                <div class="entry-detail">Category <span class="mono">schedule</span> <span class="sep">·</span> auto-pause <span class="sep">·</span> resume command in your inbox</div>
+              </div>
+              <div class="entry-channel" title="health monitor">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 8 v4 l3 2"/></svg>
+              </div>
+            </div>
+
+            <div class="entry">
+              <div class="entry-time">21:14</div>
+              <div class="entry-icon">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+              </div>
+              <div class="entry-body">
+                <div class="entry-text">Vlad merged <strong>floomhq/floom#142</strong> "knowledge graph search v2". I tagged the related apps (OpenInbox, OpenAnalytics) so they pick up the new schema on next deploy. No action needed.</div>
+                <div class="entry-detail">Source <span class="mono">github</span> <span class="sep">·</span> tagged 2 apps</div>
+              </div>
+              <div class="entry-channel" title="GitHub">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M12 .3a12 12 0 0 0-3.8 23.4c.6.1.8-.3.8-.6v-2c-3.3.7-4-1.6-4-1.6-.5-1.4-1.3-1.8-1.3-1.8-1.1-.7.1-.7.1-.7 1.2 0 1.9 1.2 1.9 1.2 1.1 1.9 2.9 1.4 3.6 1 0-.8.4-1.4.8-1.7-2.7-.3-5.5-1.3-5.5-6 0-1.3.5-2.4 1.2-3.2-.1-.4-.5-1.6.1-3.2 0 0 1-.3 3.3 1.2a11.5 11.5 0 0 1 6 0c2.3-1.5 3.3-1.2 3.3-1.2.6 1.6.2 2.8.1 3.2.7.8 1.2 1.9 1.2 3.2 0 4.6-2.8 5.6-5.5 6 .4.4.8 1.1.8 2.2v3.3c0 .3.2.7.8.6A12 12 0 0 0 12 .3"/></svg>
+              </div>
+            </div>
+
+            <div class="entry">
+              <div class="entry-time">18:42</div>
+              <div class="entry-icon fix">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+              </div>
+              <div class="entry-body">
+                <div class="entry-text"><span class="resolved-dot"></span><strong>Restarted clawdbot</strong> after Docker reported the container as unhealthy (3 consecutive ping failures). Used <span class="mono">docker restart</span>, not <span class="mono">compose down</span>, so the WhatsApp session was preserved. Health green within 12 seconds.</div>
+                <div class="entry-detail">Category <span class="mono">docker</span> <span class="sep">·</span> auto-resolved <span class="sep">·</span> session intact</div>
+              </div>
+              <div class="entry-channel" title="health monitor">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 8 v4 l3 2"/></svg>
+              </div>
+            </div>
+
+            <div class="entry">
+              <div class="entry-time">14:08</div>
+              <div class="entry-icon">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.4 8.4 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.4 8.4 0 0 1-3.8-.9L3 21l1.9-5.7a8.4 8.4 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.4 8.4 0 0 1 3.8-.9h.5a8.5 8.5 0 0 1 8 8z"/></svg>
+              </div>
+              <div class="entry-body">
+                <div class="entry-text">Yash asked <strong>"can I get a flight from CDG to JFK on April 18 under €600"</strong> via Slack. I routed to the FlyFast pipe, returned 4 options with the cheapest at €487 (Norse Atlantic), copied the booking link.</div>
+                <div class="entry-detail">Channel <span class="mono">slack</span> <span class="sep">·</span> #beta-testers <span class="sep">·</span> response time 11s</div>
+              </div>
+              <div class="entry-channel" title="Slack">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M5 15a2 2 0 1 1-2-2h2zm1 0a2 2 0 1 1 4 0v5a2 2 0 1 1-4 0zM9 5a2 2 0 1 1 2-2v2zm0 1a2 2 0 1 1 0 4H4a2 2 0 1 1 0-4zM19 9a2 2 0 1 1 2 2h-2zm-1 0a2 2 0 1 1-4 0V4a2 2 0 1 1 4 0zM15 19a2 2 0 1 1-2 2v-2zm0-1a2 2 0 1 1 0-4h5a2 2 0 1 1 0 4z"/></svg>
+              </div>
+            </div>
+
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<!-- Floating ask-agent (secondary) -->
+<div class="ask-pill">
+  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+  <span>Ask Floom</span>
+  <span class="kbd">⌘J</span>
+</div>
+
+</body>
+</html>

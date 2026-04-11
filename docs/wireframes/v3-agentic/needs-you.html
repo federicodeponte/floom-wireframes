@@ -1,0 +1,667 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Floom v3 — Needs You</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #ffffff;
+    --bg-soft: #fafafa;
+    --bg-soft-2: #f4f4f5;
+    --ink: #18181b;
+    --ink-2: #3f3f46;
+    --muted: #71717a;
+    --muted-2: #a1a1aa;
+    --hairline: #e4e4e7;
+    --hairline-strong: #d4d4d8;
+    --indigo: #4f46e5;
+    --indigo-soft: #eef2ff;
+    --indigo-soft-2: #e0e7ff;
+    --green-dot: #22c55e;
+    --amber: #b45309;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    background: var(--bg-soft);
+    color: var(--ink);
+    -webkit-font-smoothing: antialiased;
+    font-feature-settings: 'cv11', 'ss01', 'ss03';
+    line-height: 1.5;
+    min-height: 100vh;
+    /* dimmed backdrop simulation: show the activity feed blurred in the background */
+    background-image:
+      linear-gradient(rgba(24, 24, 27, 0.35), rgba(24, 24, 27, 0.35)),
+      radial-gradient(circle at 20% 20%, rgba(79, 70, 229, 0.06), transparent 50%),
+      linear-gradient(180deg, #ffffff 0%, #fafafa 100%);
+  }
+  .mono { font-family: 'Geist Mono', monospace; }
+
+  /* Page chrome (showing this is a modal over activity feed) */
+  .backdrop-hint {
+    position: fixed;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 40px 20px;
+    z-index: 1;
+    overflow-y: auto;
+  }
+
+  /* Background "blurred" activity feed */
+  .bg-feed {
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    filter: blur(6px) saturate(60%);
+    opacity: 0.55;
+    pointer-events: none;
+    background: white;
+  }
+  .bg-feed .bg-rail {
+    position: absolute;
+    top: 0; left: 0;
+    width: 64px; height: 100%;
+    background: white;
+    border-right: 1px solid var(--hairline);
+  }
+  .bg-feed .bg-line {
+    height: 14px;
+    background: var(--hairline);
+    border-radius: 4px;
+    margin: 10px 80px 10px 100px;
+    opacity: 0.6;
+  }
+  .bg-feed .bg-line.short { width: 40%; }
+  .bg-feed .bg-line.mid { width: 65%; }
+  .bg-feed .bg-topbar {
+    height: 64px;
+    border-bottom: 1px solid var(--hairline);
+    background: white;
+    margin-left: 64px;
+  }
+
+  /* Modal */
+  .modal {
+    position: relative;
+    z-index: 2;
+    width: 100%;
+    max-width: 720px;
+    background: white;
+    border-radius: 20px;
+    box-shadow:
+      0 40px 80px -20px rgba(0,0,0,0.35),
+      0 20px 40px -20px rgba(0,0,0,0.2),
+      0 0 0 1px var(--hairline);
+    overflow: hidden;
+    margin: auto;
+  }
+
+  .modal-head {
+    padding: 28px 36px 20px;
+    border-bottom: 1px solid var(--hairline);
+    display: flex;
+    align-items: flex-start;
+    gap: 18px;
+    background: var(--indigo-soft);
+  }
+  .modal-head .pulse-wrap {
+    width: 40px; height: 40px;
+    border-radius: 12px;
+    background: white;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    position: relative;
+  }
+  .modal-head .pulse-wrap::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: 12px;
+    box-shadow: 0 0 0 0 rgba(79, 70, 229, 0.4);
+    animation: pulse 2.4s ease-out infinite;
+  }
+  @keyframes pulse {
+    0% { box-shadow: 0 0 0 0 rgba(79, 70, 229, 0.3); }
+    70% { box-shadow: 0 0 0 14px rgba(79, 70, 229, 0); }
+    100% { box-shadow: 0 0 0 0 rgba(79, 70, 229, 0); }
+  }
+  .modal-head svg.bolt { color: var(--indigo); }
+  .modal-head-body { flex: 1; min-width: 0; }
+  .modal-head .eyebrow {
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    font-weight: 600;
+    color: var(--indigo);
+    margin-bottom: 6px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .modal-head .eyebrow .sep { width: 3px; height: 3px; border-radius: 50%; background: var(--indigo); opacity: 0.5; }
+  .modal-head h2 {
+    font-size: 22px;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    margin: 0 0 4px;
+    line-height: 1.25;
+  }
+  .modal-head .subtitle {
+    font-size: 13px;
+    color: var(--ink-2);
+    line-height: 1.5;
+  }
+  .modal-head .subtitle code {
+    font-family: 'Geist Mono', monospace;
+    font-size: 11px;
+    background: white;
+    padding: 1px 5px;
+    border-radius: 3px;
+    color: var(--ink);
+    border: 1px solid var(--hairline);
+  }
+  .modal-head .close {
+    width: 30px; height: 30px;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--muted);
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+  .modal-head .close:hover { background: rgba(255,255,255,0.6); color: var(--ink); }
+
+  /* Body */
+  .modal-body {
+    padding: 28px 36px 8px;
+  }
+
+  .section {
+    margin-bottom: 26px;
+  }
+  .section-label {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    font-weight: 600;
+    color: var(--muted);
+    margin-bottom: 10px;
+  }
+
+  /* Situation block */
+  .situation {
+    font-size: 14px;
+    color: var(--ink-2);
+    line-height: 1.65;
+  }
+  .situation strong { font-weight: 600; color: var(--ink); }
+  .situation code {
+    font-family: 'Geist Mono', monospace;
+    font-size: 12px;
+    background: var(--bg-soft-2);
+    padding: 1px 5px;
+    border-radius: 3px;
+    color: var(--ink);
+  }
+
+  /* Tried list */
+  .tried {
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+  }
+  .tried-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--hairline);
+    font-size: 13px;
+    color: var(--ink-2);
+    line-height: 1.5;
+  }
+  .tried-item:last-child { border-bottom: none; }
+  .tried-item .check {
+    width: 18px; height: 18px;
+    border-radius: 50%;
+    background: var(--bg-soft-2);
+    border: 1px solid var(--hairline);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--muted);
+    flex-shrink: 0;
+    margin-top: 1px;
+  }
+  .tried-item.ok .check {
+    background: white;
+    border-color: var(--green-dot);
+    color: var(--green-dot);
+  }
+  .tried-item strong { color: var(--ink); font-weight: 600; }
+  .tried-item .meta {
+    font-family: 'Geist Mono', monospace;
+    font-size: 11px;
+    color: var(--muted);
+    margin-left: auto;
+    flex-shrink: 0;
+    padding-left: 16px;
+  }
+
+  /* Options */
+  .options {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .option {
+    border: 1px solid var(--hairline);
+    border-radius: 12px;
+    padding: 18px 20px;
+    display: flex;
+    align-items: flex-start;
+    gap: 16px;
+    background: white;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+  .option:hover {
+    border-color: var(--hairline-strong);
+    background: var(--bg-soft);
+  }
+  .option.recommended {
+    border-color: var(--indigo);
+    background: var(--indigo-soft);
+  }
+  .option.recommended:hover {
+    background: var(--indigo-soft-2);
+  }
+  .option .letter {
+    width: 32px; height: 32px;
+    border-radius: 10px;
+    background: white;
+    border: 1px solid var(--hairline);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'Geist Mono', monospace;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--ink);
+    flex-shrink: 0;
+  }
+  .option.recommended .letter {
+    background: var(--indigo);
+    color: white;
+    border-color: var(--indigo);
+  }
+  .option .opt-body { flex: 1; min-width: 0; }
+  .option .opt-head {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 4px;
+  }
+  .option .opt-title {
+    font-size: 14px;
+    font-weight: 600;
+    letter-spacing: -0.005em;
+  }
+  .option .opt-recommended-tag {
+    font-size: 9px;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    font-weight: 700;
+    color: var(--indigo);
+    background: white;
+    padding: 3px 8px;
+    border-radius: 4px;
+  }
+  .option .opt-confidence {
+    font-family: 'Geist Mono', monospace;
+    font-size: 11px;
+    color: var(--muted);
+    margin-left: auto;
+  }
+  .option.recommended .opt-confidence { color: var(--indigo); }
+  .option .opt-desc {
+    font-size: 13px;
+    color: var(--ink-2);
+    line-height: 1.5;
+    margin-bottom: 8px;
+  }
+  .option.recommended .opt-desc { color: var(--ink-2); }
+  .option .consequences {
+    display: flex;
+    gap: 16px;
+    font-size: 11.5px;
+    color: var(--muted);
+    padding-top: 8px;
+    border-top: 1px solid var(--hairline);
+  }
+  .option.recommended .consequences { border-top-color: rgba(79, 70, 229, 0.2); }
+  .option .consequences .ck {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+  }
+  .option .consequences .ck svg { color: var(--muted-2); flex-shrink: 0; }
+
+  /* Free text escape */
+  .escape {
+    margin-top: 10px;
+    background: var(--bg-soft);
+    border: 1px solid var(--hairline);
+    border-radius: 12px;
+    padding: 14px 16px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .escape svg { color: var(--muted); flex-shrink: 0; }
+  .escape .placeholder {
+    font-size: 13px;
+    color: var(--muted);
+    flex: 1;
+  }
+  .escape .hint {
+    font-family: 'Geist Mono', monospace;
+    font-size: 10px;
+    color: var(--muted-2);
+    background: white;
+    border: 1px solid var(--hairline);
+    padding: 2px 6px;
+    border-radius: 4px;
+  }
+
+  /* Footer actions */
+  .modal-foot {
+    padding: 18px 36px 24px;
+    border-top: 1px solid var(--hairline);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    background: var(--bg-soft);
+  }
+  .foot-left {
+    font-size: 12px;
+    color: var(--muted);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .foot-actions {
+    display: flex;
+    gap: 8px;
+  }
+  .btn {
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 500;
+    padding: 9px 16px;
+    border-radius: 9px;
+    border: 1px solid var(--hairline);
+    background: white;
+    color: var(--ink);
+    cursor: pointer;
+    transition: all 0.12s;
+  }
+  .btn:hover { background: var(--bg-soft-2); }
+  .btn.primary {
+    background: var(--indigo);
+    color: white;
+    border-color: var(--indigo);
+  }
+  .btn.primary:hover { background: #4338ca; }
+
+  /* top navigation hint (small) */
+  .top-hint {
+    position: fixed;
+    top: 24px;
+    right: 32px;
+    z-index: 10;
+    font-size: 12px;
+    color: rgba(255,255,255,0.85);
+    background: rgba(24, 24, 27, 0.7);
+    backdrop-filter: blur(8px);
+    padding: 8px 14px;
+    border-radius: 999px;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .top-hint a { color: white; text-decoration: none; }
+  .top-hint a:hover { text-decoration: underline; }
+</style>
+</head>
+<body>
+
+<!-- Blurred activity feed hint in background -->
+<div class="bg-feed">
+  <div class="bg-rail"></div>
+  <div class="bg-topbar"></div>
+  <div class="bg-line mid" style="margin-top: 100px;"></div>
+  <div class="bg-line short"></div>
+  <div class="bg-line mid"></div>
+  <div class="bg-line"></div>
+  <div class="bg-line short"></div>
+  <div class="bg-line mid"></div>
+  <div class="bg-line"></div>
+  <div class="bg-line short"></div>
+  <div class="bg-line mid"></div>
+</div>
+
+<div class="top-hint">
+  <a href="index.html">← Back to wireframes</a>
+</div>
+
+<div class="backdrop-hint">
+
+  <div class="modal">
+
+    <!-- Head -->
+    <div class="modal-head">
+      <div class="pulse-wrap">
+        <svg class="bolt" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+      </div>
+      <div class="modal-head-body">
+        <div class="eyebrow">
+          <span>Needs you</span>
+          <span class="sep"></span>
+          <span class="mono">11:02 AM</span>
+          <span class="sep"></span>
+          <span>1 of 2 pending</span>
+        </div>
+        <h2>Stripe webhook with no pipe configured</h2>
+        <div class="subtitle">
+          Event <code>payment_succeeded</code> from <code>cus_PqR8f2KqZ</code> · amount <code>€290.00</code> · source <code>stripe-live</code>
+        </div>
+      </div>
+      <div class="close">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </div>
+    </div>
+
+    <!-- Body -->
+    <div class="modal-body">
+
+      <!-- Situation -->
+      <div class="section">
+        <div class="section-label">Situation</div>
+        <div class="situation">
+          Stripe sent a <strong>payment_succeeded</strong> webhook to Floom at 11:02 AM. There is no pipe configured to
+          handle this event type. In the past 90 days I've seen <strong>3 similar events</strong> also land without a
+          handler. Nothing is broken yet — the event is buffered in the audit log — but if this is a real customer,
+          they won't get their welcome email and OpenCRM won't know they exist.
+        </div>
+      </div>
+
+      <!-- What I tried -->
+      <div class="section">
+        <div class="section-label">What I already tried</div>
+        <div class="tried">
+          <div class="tried-item ok">
+            <div class="check">
+              <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+            </div>
+            <div>
+              <strong>Buffered the event</strong> to the audit log at <code class="mono">events/stripe/2026-04-10/11-02.json</code>
+              so nothing is lost regardless of what you decide.
+            </div>
+            <div class="meta">instant</div>
+          </div>
+          <div class="tried-item ok">
+            <div class="check">
+              <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+            </div>
+            <div>
+              <strong>Searched your existing pipes</strong> for a similar pattern. Found <code>/p/onboarding-welcome</code>
+              which already sends welcome emails via Postmark after a DB insert. 90% of the logic is reusable.
+            </div>
+            <div class="meta">1.2s</div>
+          </div>
+          <div class="tried-item ok">
+            <div class="check">
+              <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+            </div>
+            <div>
+              <strong>Drafted a pipe sketch</strong> in staging. Tested it with a fake event, the email renders,
+              delivery took 420ms. Ready to ship pending your call.
+            </div>
+            <div class="meta">4.1s</div>
+          </div>
+          <div class="tried-item ok">
+            <div class="check">
+              <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+            </div>
+            <div>
+              <strong>Checked if you have a preference.</strong> Your vault has no rule about unhandled Stripe events.
+              That's why I'm asking.
+            </div>
+            <div class="meta">instant</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Options -->
+      <div class="section">
+        <div class="section-label">Options</div>
+        <div class="options">
+
+          <div class="option recommended">
+            <div class="letter">A</div>
+            <div class="opt-body">
+              <div class="opt-head">
+                <span class="opt-title">Deploy the sketched pipe</span>
+                <span class="opt-recommended-tag">Recommended</span>
+                <span class="opt-confidence">80% confidence</span>
+              </div>
+              <div class="opt-desc">
+                Ship the pipe I already drafted. Sends welcome email via Postmark, logs to OpenCRM, watches first 24h of traffic.
+                I'll backfill the 3 unhandled events from the past 90 days if you want.
+              </div>
+              <div class="consequences">
+                <div class="ck">
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                  This customer gets their welcome email in under 2 minutes
+                </div>
+                <div class="ck">
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><line x1="12" y1="8" x2="12" y2="13"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+                  First 24h I'll page you if anything looks off
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="option">
+            <div class="letter">B</div>
+            <div class="opt-body">
+              <div class="opt-head">
+                <span class="opt-title">Route to generic audit log only</span>
+                <span class="opt-confidence">safe, passive</span>
+              </div>
+              <div class="opt-desc">
+                Don't act. Keep buffering incoming <code>payment_succeeded</code> events to the audit log so you can handle them
+                manually later. I'll stop asking about future ones until you tell me otherwise.
+              </div>
+              <div class="consequences">
+                <div class="ck">
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                  Nothing breaks, no data lost
+                </div>
+                <div class="ck">
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                  Customer gets no welcome, you'll need to follow up
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="option">
+            <div class="letter">C</div>
+            <div class="opt-body">
+              <div class="opt-head">
+                <span class="opt-title">Drop it, alert next time</span>
+                <span class="opt-confidence">safest, costs data</span>
+              </div>
+              <div class="opt-desc">
+                Don't buffer this event. Send you a WhatsApp ping the next time a similar event arrives so you can decide
+                live, with more context.
+              </div>
+              <div class="consequences">
+                <div class="ck">
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                  Zero side effects
+                </div>
+                <div class="ck">
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                  You lose this specific event (the €290 customer is orphaned)
+                </div>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- Free text escape -->
+      <div class="section">
+        <div class="section-label">Or tell me what you actually want</div>
+        <div class="escape">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+          <div class="placeholder">Deploy A but route OpenCRM entry to the "Trial" segment instead of "Paid"...</div>
+          <div class="hint">↵ to send</div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- Footer -->
+    <div class="modal-foot">
+      <div class="foot-left">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 14"/></svg>
+        <span>Escalated to you 38 minutes ago · auto-nag on WhatsApp in 1h 22m if no response</span>
+      </div>
+      <div class="foot-actions">
+        <button class="btn">Snooze 1 hour</button>
+        <button class="btn primary">Deploy option A</button>
+      </div>
+    </div>
+
+  </div>
+
+</div>
+
+</body>
+</html>

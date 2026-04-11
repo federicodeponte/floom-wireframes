@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Floom v3 — Channels</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #ffffff;
+    --bg-soft: #fafafa;
+    --ink: #18181b;
+    --ink-2: #3f3f46;
+    --muted: #71717a;
+    --muted-2: #a1a1aa;
+    --hairline: #e4e4e7;
+    --hairline-strong: #d4d4d8;
+    --indigo: #4f46e5;
+    --indigo-soft: #eef2ff;
+    --green-dot: #22c55e;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+    -webkit-font-smoothing: antialiased;
+    font-feature-settings: 'cv11', 'ss01', 'ss03';
+    line-height: 1.5;
+  }
+  .mono { font-family: 'Geist Mono', monospace; }
+
+  .wrap { max-width: 1280px; margin: 0 auto; padding: 56px 48px 96px; }
+
+  /* Header */
+  .header { display: flex; align-items: flex-start; justify-content: space-between; gap: 64px; margin-bottom: 72px; }
+  .header-left { max-width: 640px; }
+  .eyebrow {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    font-weight: 600;
+    color: var(--indigo);
+    margin-bottom: 12px;
+  }
+  h1 {
+    font-size: 44px;
+    font-weight: 600;
+    letter-spacing: -0.025em;
+    line-height: 1.1;
+    margin: 0 0 20px;
+  }
+  h1 .dot { color: var(--indigo); }
+  .lede {
+    font-size: 17px;
+    color: var(--ink-2);
+    line-height: 1.55;
+    margin: 0;
+  }
+  .back {
+    color: var(--muted); text-decoration: none; font-size: 13px;
+    display: inline-flex; align-items: center; gap: 6px;
+    padding-top: 6px;
+    flex-shrink: 0;
+  }
+  .back:hover { color: var(--ink); }
+
+  /* Topology */
+  .topology {
+    position: relative;
+    height: 680px;
+    margin-bottom: 80px;
+  }
+  .topology svg.lines {
+    position: absolute;
+    top: 0; left: 0; width: 100%; height: 100%;
+    pointer-events: none;
+  }
+
+  /* Center floom node */
+  .center {
+    position: absolute;
+    top: 50%; left: 50%;
+    transform: translate(-50%, -50%);
+    width: 200px; height: 200px;
+    border-radius: 50%;
+    background: var(--ink);
+    color: white;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 0 0 1px rgba(79, 70, 229, 0.3), 0 0 0 12px rgba(79, 70, 229, 0.04), 0 40px 80px -20px rgba(0,0,0,0.3);
+    z-index: 5;
+  }
+  .center .center-mark {
+    font-size: 56px;
+    font-weight: 700;
+    letter-spacing: -0.04em;
+    line-height: 1;
+  }
+  .center .center-mark .accent { color: var(--indigo); }
+  .center .center-label {
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    color: rgba(255,255,255,0.55);
+    margin-top: 12px;
+    font-weight: 500;
+  }
+  .center .center-status {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 11px;
+    color: rgba(255,255,255,0.7);
+    margin-top: 4px;
+  }
+  .center .center-status .pulse {
+    width: 6px; height: 6px; border-radius: 50%;
+    background: var(--green-dot);
+  }
+
+  /* Channel nodes */
+  .channel {
+    position: absolute;
+    width: 300px;
+    background: white;
+    border: 1px solid var(--hairline);
+    border-radius: 14px;
+    padding: 18px 20px;
+    z-index: 3;
+    transition: all 0.18s ease;
+  }
+  .channel:hover {
+    border-color: var(--indigo);
+    box-shadow: 0 12px 32px -12px rgba(79, 70, 229, 0.15);
+    transform: translateY(-1px);
+  }
+  .channel-head {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+  .channel-icon {
+    width: 32px; height: 32px;
+    border-radius: 8px;
+    background: var(--bg-soft);
+    border: 1px solid var(--hairline);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  .channel-name { font-size: 14px; font-weight: 600; letter-spacing: -0.01em; }
+  .channel-role {
+    font-size: 11px;
+    color: var(--muted);
+    margin-left: auto;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    font-weight: 500;
+  }
+  .channel-role.primary { color: var(--indigo); }
+  .channel-example {
+    background: var(--bg-soft);
+    border-radius: 8px;
+    padding: 11px 13px;
+    font-size: 12px;
+    color: var(--ink-2);
+    line-height: 1.5;
+    border: 1px solid var(--hairline);
+  }
+  .channel-example .speaker {
+    font-family: 'Geist Mono', monospace;
+    font-size: 10px;
+    color: var(--muted);
+    margin-bottom: 3px;
+    display: block;
+  }
+  .channel-example code {
+    font-family: 'Geist Mono', monospace;
+    font-size: 11px;
+    background: white;
+    padding: 0 4px;
+    border-radius: 3px;
+    color: var(--ink);
+  }
+
+  /* Positions */
+  .ch-whatsapp { top: 0; left: 50%; transform: translateX(-50%); }
+  .ch-slack    { top: 18%; right: 0; }
+  .ch-email    { bottom: 18%; right: 0; }
+  .ch-mcp      { bottom: 0; left: 50%; transform: translateX(-50%); }
+  .ch-web      { top: 18%; left: 0; }
+  /* we keep 5 channels — drop one duplicate idea; email goes bottom-right, web top-left */
+  .ch-web-rail { bottom: 18%; left: 0; }
+
+  /* Bottom principles */
+  .bottom {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 0;
+    padding-top: 40px;
+    border-top: 1px solid var(--hairline);
+  }
+  .bottom .cell {
+    padding: 24px 28px 8px 0;
+    border-right: 1px solid var(--hairline);
+  }
+  .bottom .cell:last-child { border-right: none; padding-right: 0; }
+  .bottom .cell:nth-child(2) { padding-left: 28px; padding-right: 28px; }
+  .bottom .cell:last-child { padding-left: 28px; }
+  .bottom .cell .label {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    font-weight: 600;
+    color: var(--indigo);
+    margin-bottom: 10px;
+  }
+  .bottom .cell h3 {
+    font-size: 17px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    margin: 0 0 8px;
+  }
+  .bottom .cell p {
+    font-size: 13px;
+    color: var(--muted);
+    line-height: 1.55;
+    margin: 0;
+  }
+</style>
+</head>
+<body>
+
+<div class="wrap">
+
+  <div class="header">
+    <div class="header-left">
+      <div class="eyebrow">04 · Channels</div>
+      <h1>One agent, five surfaces<span class="dot">.</span></h1>
+      <p class="lede">
+        The same Floom appears wherever you're already working. It remembers the same facts, acts on the same data,
+        and follows the same rules. Each surface just formats itself to fit the medium. WhatsApp is chatty. Email is
+        digested. Slack is team-aware. MCP is terse and technical. Web is the long view.
+      </p>
+    </div>
+    <a href="index.html" class="back">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
+      Back to wireframes
+    </a>
+  </div>
+
+  <!-- Topology -->
+  <div class="topology">
+
+    <!-- Connection lines (SVG) -->
+    <svg class="lines" viewBox="0 0 1200 680" preserveAspectRatio="none">
+      <defs>
+        <linearGradient id="line-grad" x1="0%" y1="0%" x2="100%" y2="0%">
+          <stop offset="0%" stop-color="#e4e4e7" stop-opacity="0.3"/>
+          <stop offset="50%" stop-color="#4f46e5" stop-opacity="0.5"/>
+          <stop offset="100%" stop-color="#e4e4e7" stop-opacity="0.3"/>
+        </linearGradient>
+      </defs>
+      <!-- lines from center (600, 340) to each channel center -->
+      <line x1="600" y1="340" x2="600" y2="80" stroke="url(#line-grad)" stroke-width="1.5" stroke-dasharray="3 4"/>
+      <line x1="600" y1="340" x2="1050" y2="200" stroke="url(#line-grad)" stroke-width="1.5" stroke-dasharray="3 4"/>
+      <line x1="600" y1="340" x2="1050" y2="500" stroke="url(#line-grad)" stroke-width="1.5" stroke-dasharray="3 4"/>
+      <line x1="600" y1="340" x2="600" y2="600" stroke="url(#line-grad)" stroke-width="1.5" stroke-dasharray="3 4"/>
+      <line x1="600" y1="340" x2="150" y2="200" stroke="url(#line-grad)" stroke-width="1.5" stroke-dasharray="3 4"/>
+    </svg>
+
+    <!-- Center: Floom -->
+    <div class="center">
+      <div class="center-mark">f<span class="accent">.</span></div>
+      <div class="center-label">Floom agent</div>
+      <div class="center-status"><span class="pulse"></span> one brain, always on</div>
+    </div>
+
+    <!-- Top: WhatsApp -->
+    <div class="channel ch-whatsapp">
+      <div class="channel-head">
+        <div class="channel-icon">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="#25d366"><path d="M20.5 3.5A11.5 11.5 0 0 0 4.4 19.7L3 24l4.5-1.4A11.5 11.5 0 1 0 20.5 3.5zM12 21.4a9.4 9.4 0 0 1-4.8-1.3l-.3-.2-2.8.9.9-2.7-.2-.3a9.5 9.5 0 1 1 7.2 3.6zm5.2-7c-.3-.1-1.7-.9-2-1s-.5-.1-.7.2-.7.9-.9 1-.3.2-.6 0A7.8 7.8 0 0 1 9 11.4c-.3-.5.3-.5.8-1.6.1-.2 0-.4-.1-.5s-.7-1.6-.9-2.2-.5-.5-.7-.5h-.6c-.2 0-.5.1-.8.4s-1 1-1 2.5 1 2.9 1.2 3.1a10 10 0 0 0 4 3.5c.6.2 1 .4 1.4.5a3.4 3.4 0 0 0 1.5.1c.5-.1 1.4-.6 1.6-1.1a2 2 0 0 0 .2-1.1c-.1-.1-.3-.2-.5-.3z"/></svg>
+        </div>
+        <div class="channel-name">WhatsApp</div>
+        <div class="channel-role primary">Primary mobile</div>
+      </div>
+      <div class="channel-example">
+        <span class="speaker">Floom, 7:30 AM</span>
+        Morning. Overnight: fixed 2 things, 1 needs you. OpenKeyword had an expired key (fixed from vault). Stripe webhook with no pipe — want me to sketch one?
+      </div>
+    </div>
+
+    <!-- Top-right: Slack -->
+    <div class="channel ch-slack">
+      <div class="channel-head">
+        <div class="channel-icon">
+          <svg width="16" height="16" viewBox="0 0 24 24"><path fill="#E01E5A" d="M5 15a2 2 0 1 1-2-2h2v2zm1 0a2 2 0 1 1 4 0v5a2 2 0 1 1-4 0v-5z"/><path fill="#36C5F0" d="M9 5a2 2 0 1 1 2-2v2H9zm0 1a2 2 0 1 1 0 4H4a2 2 0 1 1 0-4h5z"/><path fill="#2EB67D" d="M19 9a2 2 0 1 1 2 2h-2V9zm-1 0a2 2 0 1 1-4 0V4a2 2 0 1 1 4 0v5z"/><path fill="#ECB22E" d="M15 19a2 2 0 1 1-2 2v-2h2zm0-1a2 2 0 1 1 0-4h5a2 2 0 1 1 0 4h-5z"/></svg>
+        </div>
+        <div class="channel-name">Slack</div>
+        <div class="channel-role">Team surface</div>
+      </div>
+      <div class="channel-example">
+        <span class="speaker">#beta-testers</span>
+        <strong>Yash:</strong> @floom CDG → JFK Apr 18 under €600?<br>
+        <strong>Floom:</strong> 4 options. Cheapest <code>Norse Atlantic €487</code>. Booking link in thread.
+      </div>
+    </div>
+
+    <!-- Bottom-right: Email -->
+    <div class="channel ch-email">
+      <div class="channel-head">
+        <div class="channel-icon">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#18181b" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"/><polyline points="2 6 12 13 22 6"/></svg>
+        </div>
+        <div class="channel-name">Email digest</div>
+        <div class="channel-role">Daily summary</div>
+      </div>
+      <div class="channel-example">
+        <span class="speaker">Floom &lt;digest@floom.dev&gt; · Fri 6:00</span>
+        <strong>Yesterday on Floom HQ</strong><br>
+        3 auto-fixes · 1 pending decision · 14 runs completed · health 98/100. Read full log →
+      </div>
+    </div>
+
+    <!-- Bottom: MCP -->
+    <div class="channel ch-mcp">
+      <div class="channel-head">
+        <div class="channel-icon">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#18181b" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/><line x1="14" y1="4" x2="10" y2="20"/></svg>
+        </div>
+        <div class="channel-name">Claude Code MCP</div>
+        <div class="channel-role">Technical</div>
+      </div>
+      <div class="channel-example">
+        <span class="speaker">claude — project: floom-docker</span>
+        <strong>You:</strong> floom run OpenKeyword topic="ai visibility"<br>
+        <strong>Floom:</strong> queued · run_id <code>run_9a2f</code> · eta 2m · results → <code>./out/keywords.jsonl</code>
+      </div>
+    </div>
+
+    <!-- Bottom-left: Web -->
+    <div class="channel ch-web-rail">
+      <div class="channel-head">
+        <div class="channel-icon">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#18181b" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
+        </div>
+        <div class="channel-name">Web activity feed</div>
+        <div class="channel-role">Review surface</div>
+      </div>
+      <div class="channel-example">
+        <span class="speaker">floom.dev/activity</span>
+        The long view. Search history, filter by auto-fix / decisions / health, audit memory, tune schedules, see every action across every day.
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Bottom principles -->
+  <div class="bottom">
+    <div class="cell">
+      <div class="label">Unified</div>
+      <h3>One identity, one memory</h3>
+      <p>When you approve something in WhatsApp, the web feed updates. When Yash @floom's in Slack, the agent knows he's a beta tester on FlyFast. When you hit an MCP command, it respects the same permission model. No per-channel logins, no separate configs.</p>
+    </div>
+    <div class="cell">
+      <div class="label">Channel-aware</div>
+      <h3>Formats, not copies</h3>
+      <p>WhatsApp is conversational. Email is digested and linkable. Slack uses threads and mentions. MCP is structured JSON in, terse strings out. The agent picks the right register automatically — it's the same thought, re-rendered.</p>
+    </div>
+    <div class="cell">
+      <div class="label">Escalation</div>
+      <h3>Follows you</h3>
+      <p>If a decision is urgent and you're on mobile, WhatsApp. If it's a 9 AM digest, email. If it's technical and you're in Claude Code, MCP reply inline. The agent routes itself. No inbox zero anxiety, because there's only one inbox: Floom.</p>
+    </div>
+  </div>
+
+</div>
+
+</body>
+</html>

@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<!--
+  Floom v3 Agentic Wireframes — design exploration, NOT shipping code.
+
+  ACCENT COLOR: Electric Indigo #4f46e5
+  Why: Green (#22c55e) is Federico's brand, but it reads as "marketing CTA" and
+  is overused in B2B SaaS. Indigo signals intelligence, calm, focused work
+  (Linear, Vercel admin, Things 3). Reserving green for a single semantic role:
+  the tiny dot beside auto-resolved actions in the activity feed. That way every
+  green pixel means "the agent fixed something for you" — earned, not decorative.
+
+  Type: Inter (body), Geist Mono (code, timestamps).
+  Background: pure white (#ffffff).
+  Body text: zinc 900 #18181b. Muted: zinc 500 #71717a. Hairlines: zinc 200 #e4e4e7.
+  No card-borders-everywhere. No gradient backgrounds. No emojis.
+-->
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Floom v3 — Agentic Interface</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #ffffff;
+    --bg-soft: #fafafa;
+    --ink: #18181b;
+    --ink-2: #3f3f46;
+    --muted: #71717a;
+    --muted-2: #a1a1aa;
+    --hairline: #e4e4e7;
+    --hairline-strong: #d4d4d8;
+    --indigo: #4f46e5;
+    --indigo-soft: #eef2ff;
+    --green: #16a34a;
+    --amber: #b45309;
+    --amber-soft: #fef3c7;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+    -webkit-font-smoothing: antialiased;
+    font-feature-settings: 'cv11', 'ss01', 'ss03';
+    line-height: 1.5;
+  }
+  .mono { font-family: 'Geist Mono', ui-monospace, SFMono-Regular, monospace; font-feature-settings: normal; }
+
+  .wrap { max-width: 880px; margin: 0 auto; padding: 96px 40px 120px; }
+
+  .brand { display: flex; align-items: center; gap: 14px; margin-bottom: 56px; }
+  .brand-mark {
+    width: 36px; height: 36px; border-radius: 10px;
+    background: var(--ink); color: white;
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 700; font-size: 18px; letter-spacing: -0.02em;
+  }
+  .brand-mark .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--indigo); display: inline-block; margin-left: 2px; margin-bottom: -1px; }
+  .brand-text { font-weight: 600; letter-spacing: -0.01em; }
+  .brand-version { font-size: 12px; color: var(--muted); margin-left: 6px; padding: 2px 8px; border: 1px solid var(--hairline); border-radius: 999px; }
+
+  h1 {
+    font-size: 44px;
+    line-height: 1.1;
+    letter-spacing: -0.025em;
+    font-weight: 600;
+    margin: 0 0 20px;
+  }
+  h1 .accent { color: var(--indigo); }
+  .lede {
+    font-size: 18px;
+    color: var(--ink-2);
+    line-height: 1.55;
+    max-width: 640px;
+    margin: 0 0 64px;
+  }
+
+  .section-label {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    font-weight: 600;
+    color: var(--muted);
+    margin-bottom: 16px;
+  }
+
+  .principles {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0;
+    border-top: 1px solid var(--hairline);
+    border-bottom: 1px solid var(--hairline);
+    margin-bottom: 80px;
+  }
+  .principle {
+    padding: 28px 28px 28px 0;
+    border-right: 1px solid var(--hairline);
+  }
+  .principle:nth-child(2n) { padding-right: 0; padding-left: 28px; border-right: none; }
+  .principle:nth-child(n+3) { border-top: 1px solid var(--hairline); }
+  .principle-num {
+    font-family: 'Geist Mono', monospace;
+    font-size: 11px;
+    color: var(--indigo);
+    font-weight: 500;
+    margin-bottom: 8px;
+  }
+  .principle-title {
+    font-size: 16px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    margin-bottom: 6px;
+  }
+  .principle-body {
+    font-size: 14px;
+    color: var(--muted);
+    line-height: 1.55;
+  }
+
+  .files { display: flex; flex-direction: column; }
+  .file {
+    display: grid;
+    grid-template-columns: 64px 1fr auto;
+    gap: 24px;
+    align-items: center;
+    padding: 24px 0;
+    border-bottom: 1px solid var(--hairline);
+    text-decoration: none;
+    color: var(--ink);
+    transition: background 0.12s ease;
+  }
+  .file:first-child { border-top: 1px solid var(--hairline); }
+  .file:hover { background: var(--bg-soft); }
+  .file:hover .file-arrow { transform: translateX(4px); color: var(--indigo); }
+  .file-num {
+    font-family: 'Geist Mono', monospace;
+    font-size: 12px;
+    color: var(--muted-2);
+    text-align: right;
+  }
+  .file-body { min-width: 0; }
+  .file-title {
+    font-size: 17px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    margin-bottom: 4px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .file-tag {
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--indigo);
+    font-weight: 600;
+    background: var(--indigo-soft);
+    padding: 2px 8px;
+    border-radius: 4px;
+  }
+  .file-tag.alt { background: transparent; color: var(--muted); border: 1px solid var(--hairline); }
+  .file-desc {
+    font-size: 14px;
+    color: var(--muted);
+    line-height: 1.5;
+  }
+  .file-arrow {
+    color: var(--muted-2);
+    transition: all 0.18s ease;
+    display: flex;
+    align-items: center;
+  }
+
+  .footer {
+    margin-top: 80px;
+    padding-top: 32px;
+    border-top: 1px solid var(--hairline);
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 32px;
+    font-size: 13px;
+    color: var(--muted);
+  }
+  .footer-left { max-width: 420px; line-height: 1.55; }
+  .swatches { display: flex; gap: 12px; }
+  .swatch { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
+  .swatch-chip { width: 36px; height: 36px; border-radius: 8px; border: 1px solid var(--hairline); }
+  .swatch-label { font-family: 'Geist Mono', monospace; font-size: 10px; color: var(--muted); }
+
+  .reject {
+    margin: 56px 0 0;
+    padding: 20px 24px;
+    background: var(--bg-soft);
+    border: 1px solid var(--hairline);
+    border-radius: 12px;
+    font-size: 13px;
+    color: var(--ink-2);
+    line-height: 1.6;
+  }
+  .reject strong { color: var(--ink); font-weight: 600; }
+  .reject .quote {
+    font-style: italic;
+    color: var(--muted);
+    border-left: 2px solid var(--hairline-strong);
+    padding-left: 12px;
+    margin: 8px 0;
+    display: block;
+  }
+</style>
+</head>
+<body>
+
+<div class="wrap">
+
+  <div class="brand">
+    <div class="brand-mark">f<span class="dot"></span></div>
+    <div class="brand-text">Floom</div>
+    <div class="brand-version">v3 wireframes</div>
+  </div>
+
+  <h1>The agent is the<br>main character.<span class="accent">.</span></h1>
+  <p class="lede">
+    Floom v3 is not a chat panel. It is an ambient operations agent that watches your
+    company, fixes things before you notice, and reports back. You read what it did.
+    You only step in when it genuinely cannot decide alone.
+  </p>
+
+  <!-- Principles -->
+  <div class="section-label">OpenClaw DNA</div>
+  <div class="principles">
+    <div class="principle">
+      <div class="principle-num">01</div>
+      <div class="principle-title">Acts first, reports after</div>
+      <div class="principle-body">Past-tense entries lead with the action. The agent already did it. You're reading the receipt, not approving each step.</div>
+    </div>
+    <div class="principle">
+      <div class="principle-num">02</div>
+      <div class="principle-title">Proactive, not reactive</div>
+      <div class="principle-body">Health checks, schedules, and inferred patterns trigger action without prompting. No empty input box waiting for instructions.</div>
+    </div>
+    <div class="principle">
+      <div class="principle-num">03</div>
+      <div class="principle-title">One brain, many surfaces</div>
+      <div class="principle-body">WhatsApp, web, Slack, email digest, Claude Code MCP. Same agent, same memory, channel-appropriate format.</div>
+    </div>
+    <div class="principle">
+      <div class="principle-num">04</div>
+      <div class="principle-title">Memory is visible</div>
+      <div class="principle-body">A browseable view of what the agent knows about your company, with sources. You can audit and edit it. No black box.</div>
+    </div>
+    <div class="principle">
+      <div class="principle-num">05</div>
+      <div class="principle-title">Ambient, always on</div>
+      <div class="principle-body">7 health checks (secret, oauth, docker, disk, failure_rate, schedule, stale_app) feed the activity feed automatically. Monitoring is the eyes.</div>
+    </div>
+    <div class="principle">
+      <div class="principle-num">06</div>
+      <div class="principle-title">"Needs you" is rare</div>
+      <div class="principle-body">Escalations are visually distinct because they happen maybe twice a day. If everything needs your input, the agent is broken.</div>
+    </div>
+  </div>
+
+  <!-- Files -->
+  <div class="section-label">Wireframes</div>
+  <div class="files">
+
+    <a href="activity-feed.html" class="file">
+      <div class="file-num">01</div>
+      <div class="file-body">
+        <div class="file-title">Activity feed <span class="file-tag">home</span></div>
+        <div class="file-desc">The chronological log of what the agent did today. Replaces the dashboard as the home screen.</div>
+      </div>
+      <div class="file-arrow">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+      </div>
+    </a>
+
+    <a href="mobile-whatsapp.html" class="file">
+      <div class="file-num">02</div>
+      <div class="file-body">
+        <div class="file-title">WhatsApp <span class="file-tag">primary mobile</span></div>
+        <div class="file-desc">Morning briefing in WhatsApp. The agent texts Federico unprompted. He texts back to approve a plan.</div>
+      </div>
+      <div class="file-arrow">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+      </div>
+    </a>
+
+    <a href="mobile-morning-brief.html" class="file">
+      <div class="file-num">03</div>
+      <div class="file-body">
+        <div class="file-title">Mobile briefing <span class="file-tag alt">web</span></div>
+        <div class="file-desc">Floom mobile web's home screen. Cards: overnight actions, pending, scheduled, one decision needed.</div>
+      </div>
+      <div class="file-arrow">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+      </div>
+    </a>
+
+    <a href="channels.html" class="file">
+      <div class="file-num">04</div>
+      <div class="file-body">
+        <div class="file-title">Channels <span class="file-tag alt">topology</span></div>
+        <div class="file-desc">One agent across five surfaces: WhatsApp, web, Slack, email, Claude Code MCP. Same brain, different faces.</div>
+      </div>
+      <div class="file-arrow">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+      </div>
+    </a>
+
+    <a href="memory.html" class="file">
+      <div class="file-num">05</div>
+      <div class="file-body">
+        <div class="file-title">Memory <span class="file-tag alt">what I know</span></div>
+        <div class="file-desc">Browseable, source-attributed knowledge graph. Team, tools, processes, preferences, history. Editable.</div>
+      </div>
+      <div class="file-arrow">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+      </div>
+    </a>
+
+    <a href="needs-you.html" class="file">
+      <div class="file-num">06</div>
+      <div class="file-body">
+        <div class="file-title">Needs you <span class="file-tag alt">escalation</span></div>
+        <div class="file-desc">The rare "I cannot decide alone" card. Situation, what was tried, options with consequences.</div>
+      </div>
+      <div class="file-arrow">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+      </div>
+    </a>
+
+  </div>
+
+  <!-- Why v3 reject box -->
+  <div class="reject">
+    <strong>Why v3 exists.</strong>
+    Federico rejected v2 with the note:
+    <span class="quote">"v2 sucks now. why is this super far away from openclaw agentic?"</span>
+    v2 was a chat UI dressed as a cockpit: input box at the bottom, sidebar crutch, wizard
+    flows for "Build App". It was reactive. v3 reverses the polarity. The agent is the
+    main character. The user is reviewing what it did, not driving it step by step.
+  </div>
+
+  <div class="footer">
+    <div class="footer-left">
+      <strong style="color: var(--ink);">Design language.</strong> Inter for body, Geist Mono for code and timestamps.
+      Restrained palette: white background, zinc text, indigo as the only accent. Green is reserved
+      for one role: the dot beside auto-resolved agent actions. No card borders everywhere, no
+      gradient slop, no emojis in UI.
+    </div>
+    <div class="swatches">
+      <div class="swatch"><div class="swatch-chip" style="background: #ffffff;"></div><div class="swatch-label">#fff</div></div>
+      <div class="swatch"><div class="swatch-chip" style="background: #18181b;"></div><div class="swatch-label">#18181b</div></div>
+      <div class="swatch"><div class="swatch-chip" style="background: #4f46e5;"></div><div class="swatch-label">#4f46e5</div></div>
+      <div class="swatch"><div class="swatch-chip" style="background: #16a34a;"></div><div class="swatch-label">#16a34a</div></div>
+    </div>
+  </div>
+
+</div>
+
+</body>
+</html>
