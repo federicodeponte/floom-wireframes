@@ -177,6 +177,452 @@
 
   .page { max-width: 1360px; margin: 0 auto; padding: 48px 40px 120px; }
 
+  /* ===================== LOAD ANIMATIONS ===================== */
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(18px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes fadeIn {
+    from { opacity: 0; }
+    to   { opacity: 1; }
+  }
+  @keyframes pulse-dot {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(31,191,78,.4); }
+    50%       { box-shadow: 0 0 0 5px rgba(31,191,78,0); }
+  }
+  @keyframes shimmer {
+    0%   { background-position: -600px 0; }
+    100% { background-position: 600px 0; }
+  }
+
+  .anim-fade-up-1 { animation: fadeUp 0.6s ease-out 0.05s both; }
+  .anim-fade-up-2 { animation: fadeUp 0.6s ease-out 0.15s both; }
+  .anim-fade-up-3 { animation: fadeUp 0.6s ease-out 0.28s both; }
+  .anim-fade-up-4 { animation: fadeUp 0.6s ease-out 0.40s both; }
+  .anim-fade-in   { animation: fadeIn 0.7s ease-out 0.5s both; }
+
+  /* ===================== HERO VISUAL ANCHOR ===================== */
+  .hero-split {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 64px;
+    align-items: center;
+    margin-bottom: 0;
+    padding: 56px 0 48px;
+  }
+  .hero-text-col { }
+  .hero-visual-col {
+    position: relative;
+  }
+
+  /* Claude Desktop Mock */
+  .claude-mock {
+    background: #1a1a1e;
+    border-radius: 16px;
+    overflow: hidden;
+    box-shadow:
+      0 0 0 1px rgba(255,255,255,.08),
+      0 32px 80px -20px rgba(0,0,0,.55),
+      0 8px 24px -8px rgba(61,43,255,.18);
+    font-size: 13px;
+    position: relative;
+  }
+  .claude-mock::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(135deg, rgba(61,43,255,.06) 0%, transparent 50%);
+    pointer-events: none;
+  }
+  .claude-titlebar {
+    background: #0f0f12;
+    padding: 10px 16px;
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    border-bottom: 1px solid rgba(255,255,255,.06);
+  }
+  .claude-dot {
+    width: 10px; height: 10px; border-radius: 50%;
+  }
+  .claude-dot-r { background: #ff5f57; }
+  .claude-dot-y { background: #febc2e; }
+  .claude-dot-g { background: #28c840; }
+  .claude-titlebar-label {
+    margin-left: auto;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    color: rgba(255,255,255,.3);
+    letter-spacing: 0.06em;
+  }
+  .claude-body {
+    padding: 20px 20px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .claude-msg {
+    display: flex;
+    gap: 10px;
+    align-items: flex-start;
+  }
+  .claude-msg-icon {
+    width: 26px; height: 26px; border-radius: 50%;
+    flex-shrink: 0;
+    display: grid; place-items: center;
+    font-size: 11px; font-weight: 700;
+  }
+  .claude-msg-icon.user-icon {
+    background: linear-gradient(135deg, #3d2bff, #6d5bff);
+    color: #fff;
+    font-family: 'JetBrains Mono', monospace;
+  }
+  .claude-msg-icon.claude-icon {
+    background: #cc785c;
+    color: #fff;
+  }
+  .claude-bubble {
+    background: rgba(255,255,255,.06);
+    border: 1px solid rgba(255,255,255,.08);
+    border-radius: 4px 12px 12px 12px;
+    padding: 9px 13px;
+    font-size: 12.5px;
+    color: rgba(255,255,255,.85);
+    line-height: 1.5;
+    max-width: 280px;
+  }
+  .claude-bubble.user-bubble {
+    background: rgba(61,43,255,.2);
+    border-color: rgba(61,43,255,.3);
+    border-radius: 12px 4px 12px 12px;
+    align-self: flex-end;
+    margin-left: auto;
+  }
+  .claude-tool-call {
+    margin: 2px 0 4px 36px;
+    background: rgba(0,0,0,.4);
+    border: 1px solid rgba(255,255,255,.07);
+    border-radius: 8px;
+    padding: 8px 12px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .claude-tool-badge {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 9px;
+    padding: 2px 6px;
+    background: rgba(61,43,255,.35);
+    border: 1px solid rgba(61,43,255,.4);
+    border-radius: 4px;
+    color: #a5b4ff;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    white-space: nowrap;
+  }
+  .claude-tool-text {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10.5px;
+    color: rgba(255,255,255,.5);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .claude-result-row {
+    margin: 0 0 4px 36px;
+    background: rgba(31,191,78,.06);
+    border: 1px solid rgba(31,191,78,.18);
+    border-radius: 8px;
+    padding: 8px 12px;
+    font-size: 11.5px;
+    color: rgba(255,255,255,.75);
+    line-height: 1.4;
+  }
+  .claude-result-row strong {
+    color: #1fbf4e;
+    font-size: 11px;
+    font-family: 'JetBrains Mono', monospace;
+    display: block;
+    margin-bottom: 4px;
+    letter-spacing: 0.04em;
+  }
+  .claude-input-row {
+    border-top: 1px solid rgba(255,255,255,.06);
+    padding: 10px 16px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .claude-input-pill {
+    flex: 1;
+    background: rgba(255,255,255,.05);
+    border: 1px solid rgba(255,255,255,.1);
+    border-radius: 8px;
+    padding: 7px 12px;
+    font-size: 12px;
+    color: rgba(255,255,255,.3);
+    font-family: 'JetBrains Mono', monospace;
+  }
+  .claude-send-btn {
+    width: 28px; height: 28px; border-radius: 6px;
+    background: rgba(61,43,255,.6);
+    border: 1px solid rgba(61,43,255,.5);
+    display: grid; place-items: center;
+  }
+
+  /* ===================== TRUST STRIP ===================== */
+  .trust-strip {
+    display: flex;
+    align-items: center;
+    gap: 0;
+    padding: 20px 0;
+    border-top: 1px solid var(--line);
+    border-bottom: 1px solid var(--line);
+    margin-bottom: 64px;
+    overflow-x: auto;
+  }
+  .trust-stat {
+    display: flex;
+    flex-direction: column;
+    padding: 0 36px 0 0;
+    min-width: 140px;
+  }
+  .trust-stat + .trust-stat {
+    padding-left: 36px;
+    border-left: 1px solid var(--line);
+  }
+  .trust-stat-num {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 22px;
+    font-weight: 700;
+    color: var(--ink);
+    letter-spacing: -0.03em;
+    display: flex;
+    align-items: center;
+    gap: 7px;
+  }
+  .trust-stat-num .live-dot {
+    width: 7px; height: 7px; border-radius: 50%;
+    background: var(--green);
+    animation: pulse-dot 2s ease-in-out infinite;
+    flex-shrink: 0;
+  }
+  .trust-stat-label {
+    font-size: 12px;
+    color: var(--muted);
+    margin-top: 3px;
+    font-weight: 500;
+  }
+  .trust-works-with {
+    margin-left: auto;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding-left: 36px;
+    border-left: 1px solid var(--line);
+    flex-shrink: 0;
+  }
+  .trust-works-label {
+    font-size: 11px;
+    color: var(--muted);
+    white-space: nowrap;
+    font-weight: 500;
+    text-transform: uppercase;
+    letter-spacing: 0.07em;
+    font-family: 'JetBrains Mono', monospace;
+  }
+  .trust-works-chips {
+    display: flex;
+    gap: 6px;
+    flex-wrap: nowrap;
+  }
+  .trust-agent-chip {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    padding: 4px 10px;
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    font-size: 11px;
+    color: var(--ink);
+    font-weight: 500;
+    white-space: nowrap;
+  }
+  .trust-agent-chip svg { flex-shrink: 0; }
+
+  /* ===================== WHY OPEN SOURCE (with illustrations) ===================== */
+  .why-item-illo {
+    width: 72px; height: 72px;
+    margin-bottom: 20px;
+  }
+
+  /* ===================== INSTALL FLOW DEMO ===================== */
+  .install-flow {
+    padding: 64px 0;
+    border-top: 1px solid var(--line);
+    margin-bottom: 64px;
+  }
+  .install-flow-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--muted);
+    margin-bottom: 12px;
+  }
+  .install-flow-title {
+    font-size: 28px;
+    font-weight: 700;
+    letter-spacing: -0.025em;
+    color: var(--ink);
+    margin: 0 0 48px;
+    line-height: 1.15;
+  }
+  .install-steps {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr auto 1fr;
+    gap: 0;
+    align-items: start;
+  }
+  .install-step {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    padding: 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    transition: box-shadow 200ms ease, transform 200ms ease;
+  }
+  .install-step:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 16px 40px -16px rgba(14,14,12,.14);
+  }
+  .install-step-num {
+    width: 26px; height: 26px; border-radius: 50%;
+    background: var(--ink);
+    color: var(--bg);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    font-weight: 700;
+    display: grid; place-items: center;
+    flex-shrink: 0;
+  }
+  .install-step-title {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--ink);
+    letter-spacing: -0.01em;
+  }
+  .install-step-body {
+    font-size: 12.5px;
+    color: var(--muted);
+    line-height: 1.5;
+  }
+  .install-arrow {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0 20px;
+    padding-top: 50px;
+    color: var(--line);
+  }
+  /* URL Pill for step 1 */
+  .install-url-pill {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: var(--bg-soft);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 8px 12px;
+    margin-top: 4px;
+  }
+  .install-url-text {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--accent);
+    flex: 1;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .install-copy-btn {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    color: var(--muted);
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 5px;
+    padding: 3px 8px;
+    cursor: pointer;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  .install-copy-btn:hover { color: var(--ink); }
+  /* Claude Desktop mock for step 2 */
+  .install-step-mock {
+    background: #1a1a1e;
+    border-radius: 8px;
+    padding: 12px;
+    margin-top: 4px;
+  }
+  .install-step-mock-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 8px;
+    background: rgba(255,255,255,.04);
+    border-radius: 5px;
+    margin-bottom: 4px;
+  }
+  .install-step-mock-row:last-child { margin-bottom: 0; }
+  .install-step-mock-key {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 9px;
+    color: rgba(255,255,255,.35);
+    min-width: 60px;
+  }
+  .install-step-mock-val {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    color: rgba(255,255,255,.7);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .install-step-mock-val.accent-val { color: #a5b4ff; }
+  /* Tool call mock for step 3 */
+  .install-step-tool {
+    background: #0f0f12;
+    border: 1px solid rgba(61,43,255,.2);
+    border-radius: 8px;
+    padding: 10px 12px;
+    margin-top: 4px;
+  }
+  .install-step-tool-line {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    color: rgba(255,255,255,.55);
+    line-height: 1.6;
+  }
+  .install-step-tool-line .kw { color: #a5b4ff; }
+  .install-step-tool-line .str { color: #86efac; }
+  .install-step-tool-line .fn { color: #fbbf24; }
+
+  @media (max-width: 900px) {
+    .hero-split { grid-template-columns: 1fr; gap: 32px; padding: 32px 0 32px; }
+    .hero-visual-col { display: none; }
+    .trust-strip { flex-wrap: wrap; gap: 16px; }
+    .trust-works-with { margin-left: 0; padding-left: 0; border-left: none; }
+    .install-steps { grid-template-columns: 1fr; }
+    .install-arrow { display: none; }
+  }
+
   .worlds-first {
     font-family: 'JetBrains Mono', monospace;
     font-size: 10px;
@@ -436,7 +882,13 @@
   }
   .new-creator-avatar {
     width: 20px; height: 20px; border-radius: 50%;
-    background: linear-gradient(135deg, #0e0e0c, #3d2bff);
+    background: var(--bg-soft);
+    border: 1px solid var(--line);
+    display: grid; place-items: center;
+    font-size: 9px; font-weight: 700;
+    color: var(--ink);
+    font-family: 'JetBrains Mono', monospace;
+    flex-shrink: 0;
   }
   .new-creator-name { font-weight: 600; color: var(--ink-2); }
   .new-creator-runs { margin-left: auto; font-family: 'JetBrains Mono', monospace; }
@@ -617,8 +1069,13 @@
   }
   .power-row-avatar {
     width: 18px; height: 18px; border-radius: 50%;
-    background: linear-gradient(135deg, #0e0e0c, #3d2bff);
+    background: var(--bg-soft);
+    border: 1px solid var(--line);
     flex-shrink: 0;
+    display: grid; place-items: center;
+    font-size: 8px; font-weight: 700;
+    font-family: 'JetBrains Mono', monospace;
+    color: var(--ink);
   }
   .power-row-upvotes {
     font-family: 'JetBrains Mono', monospace;
@@ -729,40 +1186,266 @@
   </div>
 </div>
 
-<div class="page" style="padding-top: 48px; padding-bottom: 0;">
+<div class="page" style="padding-top: 0; padding-bottom: 0;">
 
-  <!-- ============ HERO (scrolls away) ============ -->
-  <div class="hero" style="margin-bottom: 0;">
-    <div class="hero-header">
-      <div>
-        <span class="worlds-first">&middot; World&rsquo;s first &middot; Open source &middot;</span>
-        <h1>The open-source<br/><em>app store for agents.</em></h1>
-        <p style="font-size: 18px; color: var(--muted); line-height: 1.6; margin: 20px 0 0; max-width: 640px; font-weight: 400;">Install apps in Claude, Cursor, Windsurf, or any agent. Try everything free. Remix anything.</p>
-      </div>
-      <div class="hero-header-right">
-        <span class="tnum">1,284</span> apps
+  <!-- ============ HERO (split: text left, Claude mock right) ============ -->
+  <div class="hero-split">
+    <div class="hero-text-col">
+      <span class="worlds-first anim-fade-up-1">&middot; World&rsquo;s first &middot; Open source &middot;</span>
+      <h1 class="hero-header anim-fade-up-2" style="font-size: 64px; font-weight: 700; letter-spacing: -0.035em; line-height: 1.0; margin: 0 0 20px; max-width: 600px;">The open-source<br/><em style="font-weight: 500; color: var(--accent); font-style: italic;">app store for agents.</em></h1>
+      <p class="anim-fade-up-3" style="font-size: 17px; color: var(--muted); line-height: 1.65; margin: 0 0 32px; max-width: 480px; font-weight: 400;">Install apps in Claude, Cursor, Windsurf, or any MCP agent. Try everything free. Remix anything.</p>
+      <div class="anim-fade-up-4" style="display: flex; gap: 12px; align-items: center; flex-wrap: wrap;">
+        <a class="btn btn-primary" href="#" style="padding: 14px 26px; font-size: 15px; border-radius: 10px;">Browse apps</a>
+        <a class="btn btn-ghost" href="#" style="padding: 14px 20px; font-size: 14px; display: flex; align-items: center; gap: 8px;">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M12 .3a12 12 0 0 0-3.8 23.38c.6.12.83-.26.83-.58v-2.01c-3.34.73-4.04-1.6-4.04-1.6-.54-1.38-1.32-1.75-1.32-1.75-1.08-.74.08-.73.08-.73 1.2.09 1.83 1.24 1.83 1.24 1.07 1.83 2.81 1.3 3.49 1 .11-.78.42-1.3.76-1.6-2.66-.3-5.47-1.33-5.47-5.93 0-1.31.47-2.38 1.24-3.22-.14-.3-.54-1.52.1-3.17 0 0 1-.32 3.3 1.23a11.5 11.5 0 0 1 6 0c2.28-1.55 3.29-1.23 3.29-1.23.64 1.65.24 2.87.12 3.17.77.84 1.24 1.91 1.24 3.22 0 4.61-2.81 5.63-5.48 5.92.43.37.81 1.1.81 2.22v3.29c0 .32.21.7.83.58A12 12 0 0 0 12 .3"/></svg>
+          Star on GitHub
+        </a>
       </div>
     </div>
-  </div><!-- /.hero -->
 
-  <!-- ============ WHY OPEN SOURCE (3-col reason-to-believe) ============ -->
-  <div style="margin-top: 40px; padding-bottom: 48px;">
-    <div style="font-family: 'JetBrains Mono', monospace; font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); margin-bottom: 24px;">Why open source</div>
-    <div class="why-grid" style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 32px;">
+    <!-- Claude Desktop conversation mock -->
+    <div class="hero-visual-col anim-fade-in">
+      <div class="claude-mock">
+        <div class="claude-titlebar">
+          <div class="claude-dot claude-dot-r"></div>
+          <div class="claude-dot claude-dot-y"></div>
+          <div class="claude-dot claude-dot-g"></div>
+          <span class="claude-titlebar-label">Claude Desktop &mdash; New conversation</span>
+        </div>
+        <div class="claude-body">
+          <!-- User message -->
+          <div class="claude-msg" style="justify-content:flex-end;">
+            <div class="claude-bubble user-bubble">Find me an app to write a master&rsquo;s thesis in one prompt</div>
+            <div class="claude-msg-icon user-icon">FD</div>
+          </div>
+          <!-- Tool call -->
+          <div class="claude-tool-call">
+            <span class="claude-tool-badge">MCP</span>
+            <span class="claude-tool-text">floom_search("master's thesis writing")</span>
+          </div>
+          <!-- Tool result -->
+          <div class="claude-result-row">
+            <strong>floom_search &rarr; 3 results</strong>
+            OpenPaper &middot; 40-page thesis, 0 hallucinated sources<br/>
+            Academic Writer Pro &middot; Chicago/APA auto-formatter<br/>
+            ResearchBot &middot; Sources from 12 academic DBs
+          </div>
+          <!-- Claude response -->
+          <div class="claude-msg">
+            <div class="claude-msg-icon claude-icon" style="font-size:9px; font-weight:700; font-family:'JetBrains Mono',monospace; color:#fff; background:#cc785c;">C</div>
+            <div class="claude-bubble">
+              Found <strong style="color:#fff;">OpenPaper</strong> &mdash; it generates 40-page theses in ~5 min with zero hallucinated citations. 892 upvotes, 1.2k runs this week. Want me to install it?
+            </div>
+          </div>
+          <!-- User confirms -->
+          <div class="claude-msg" style="justify-content:flex-end;">
+            <div class="claude-bubble user-bubble">Yes, install it</div>
+            <div class="claude-msg-icon user-icon">FD</div>
+          </div>
+          <!-- Install tool call -->
+          <div class="claude-tool-call">
+            <span class="claude-tool-badge">MCP</span>
+            <span class="claude-tool-text">floom_install("openpaper") &rarr; ready</span>
+          </div>
+        </div>
+        <div class="claude-input-row">
+          <div class="claude-input-pill">Reply to Claude&hellip;</div>
+          <div class="claude-send-btn">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="rgba(255,255,255,.8)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2 11 13"/><path d="M22 2 15 22 11 13 2 9l20-7z"/></svg>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ TRUST STRIP ============ -->
+  <div class="trust-strip anim-fade-in">
+    <div class="trust-stat">
+      <span class="trust-stat-num"><span class="live-dot"></span>1,284</span>
+      <span class="trust-stat-label">Apps live now</span>
+    </div>
+    <div class="trust-stat">
+      <span class="trust-stat-num">342</span>
+      <span class="trust-stat-label">Creators</span>
+    </div>
+    <div class="trust-stat">
+      <span class="trust-stat-num">38.4k</span>
+      <span class="trust-stat-label">Runs this week</span>
+    </div>
+    <div class="trust-stat">
+      <span class="trust-stat-num">100%</span>
+      <span class="trust-stat-label">Free to install</span>
+    </div>
+    <div class="trust-works-with">
+      <span class="trust-works-label">Works with</span>
+      <div class="trust-works-chips">
+        <!-- Claude Desktop -->
+        <span class="trust-agent-chip">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="10" fill="#cc785c"/><path d="M8 12 Q12 7 16 12 Q12 17 8 12Z" fill="rgba(255,255,255,.9)"/></svg>
+          Claude
+        </span>
+        <!-- Cursor -->
+        <span class="trust-agent-chip">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none"><rect width="24" height="24" rx="5" fill="#0e0e0c"/><path d="M7 12 L12 7 L17 12 L12 17Z" fill="#fafaf8"/></svg>
+          Cursor
+        </span>
+        <!-- Windsurf -->
+        <span class="trust-agent-chip">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="10" fill="#3d2bff"/><path d="M6 16 Q10 8 18 8" stroke="#fff" stroke-width="2.5" stroke-linecap="round" fill="none"/></svg>
+          Windsurf
+        </span>
+        <!-- Continue -->
+        <span class="trust-agent-chip">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none"><rect width="24" height="24" rx="5" fill="#1fbf4e"/><path d="M8 8 L16 12 L8 16Z" fill="#fff"/></svg>
+          Continue
+        </span>
+        <span class="trust-agent-chip" style="color:var(--muted);">+ any MCP</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ WHY OPEN SOURCE (with inline SVG illustrations) ============ -->
+  <div style="padding-bottom: 64px;">
+    <div style="font-family: 'JetBrains Mono', monospace; font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); margin-bottom: 32px;">Why open source</div>
+    <div class="why-grid" style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 48px;">
+      <!-- 01: Your agents. Your keys. -->
       <div>
-        <div style="font-size: 13px; font-weight: 600; color: var(--ink); letter-spacing: -0.005em; margin-bottom: 8px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted-2); font-family: 'JetBrains Mono', monospace;">01</div>
+        <!-- Lock + server illustration -->
+        <svg class="why-item-illo" viewBox="0 0 72 72" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <!-- Server rack -->
+          <rect x="8" y="28" width="30" height="8" rx="2.5" stroke="var(--ink)" stroke-width="1.5"/>
+          <rect x="8" y="40" width="30" height="8" rx="2.5" stroke="var(--ink)" stroke-width="1.5"/>
+          <circle cx="14" cy="32" r="1.5" fill="var(--green)"/>
+          <circle cx="14" cy="44" r="1.5" fill="var(--muted-2)"/>
+          <rect x="20" y="30.5" width="12" height="1.5" rx="0.75" fill="var(--line)"/>
+          <rect x="20" y="42.5" width="12" height="1.5" rx="0.75" fill="var(--line)"/>
+          <!-- Lock -->
+          <rect x="46" y="36" width="18" height="14" rx="3" stroke="var(--accent)" stroke-width="1.5" fill="var(--accent-tint)"/>
+          <path d="M50 36 V32 Q55 26 60 32 V36" stroke="var(--accent)" stroke-width="1.5" stroke-linecap="round" fill="none"/>
+          <circle cx="55" cy="43" r="2" fill="var(--accent)"/>
+          <!-- Connecting arrow -->
+          <path d="M38 36 L44 40" stroke="var(--muted-2)" stroke-width="1.2" stroke-dasharray="2 2" stroke-linecap="round"/>
+        </svg>
+        <div style="font-family: 'JetBrains Mono', monospace; font-size: 10px; color: var(--muted-2); letter-spacing: 0.08em; text-transform: uppercase; margin-bottom: 10px;">01</div>
         <div style="font-size: 16px; font-weight: 600; color: var(--ink); letter-spacing: -0.01em; margin-bottom: 8px;">Your agents. Your keys.</div>
         <div style="font-size: 14px; color: var(--muted); line-height: 1.65;">Closed stores lock you in. Floom runs on your Docker if you want &mdash; your data, your agents, your compute.</div>
       </div>
+      <!-- 02: Self-host or use ours. -->
       <div>
-        <div style="font-size: 13px; font-weight: 600; color: var(--ink); letter-spacing: -0.005em; margin-bottom: 8px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted-2); font-family: 'JetBrains Mono', monospace;">02</div>
+        <!-- Stacked containers illustration -->
+        <svg class="why-item-illo" viewBox="0 0 72 72" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <!-- Container stack -->
+          <rect x="14" y="44" width="44" height="12" rx="3" stroke="var(--ink)" stroke-width="1.5" fill="var(--bg-soft)"/>
+          <rect x="18" y="30" width="36" height="12" rx="3" stroke="var(--ink)" stroke-width="1.5" fill="var(--bg-soft)"/>
+          <rect x="22" y="16" width="28" height="12" rx="3" stroke="var(--accent)" stroke-width="1.5" fill="var(--accent-tint)"/>
+          <!-- Labels -->
+          <rect x="18" y="48" width="10" height="1.5" rx="0.75" fill="var(--line)"/>
+          <rect x="31" y="48" width="6" height="1.5" rx="0.75" fill="var(--line)"/>
+          <rect x="22" y="34" width="10" height="1.5" rx="0.75" fill="var(--line)"/>
+          <rect x="35" y="34" width="6" height="1.5" rx="0.75" fill="var(--line)"/>
+          <rect x="26" y="20" width="8" height="1.5" rx="0.75" fill="var(--accent)"/>
+          <!-- Cloud fork arrow up -->
+          <path d="M36 14 L36 8 M33 11 L36 8 L39 11" stroke="var(--muted-2)" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <div style="font-family: 'JetBrains Mono', monospace; font-size: 10px; color: var(--muted-2); letter-spacing: 0.08em; text-transform: uppercase; margin-bottom: 10px;">02</div>
         <div style="font-size: 16px; font-weight: 600; color: var(--ink); letter-spacing: -0.01em; margin-bottom: 8px;">Self-host or use ours.</div>
         <div style="font-size: 14px; color: var(--muted); line-height: 1.65;">Fork the whole thing in one command. Or run on our free tier and never touch infrastructure. Either way, you own the outcome.</div>
       </div>
+      <!-- 03: Every app speaks MCP. -->
       <div>
-        <div style="font-size: 13px; font-weight: 600; color: var(--ink); letter-spacing: -0.005em; margin-bottom: 8px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted-2); font-family: 'JetBrains Mono', monospace;">03</div>
+        <!-- MCP network node illustration -->
+        <svg class="why-item-illo" viewBox="0 0 72 72" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <!-- Center node -->
+          <circle cx="36" cy="36" r="8" fill="var(--accent)" opacity="0.9"/>
+          <text x="36" y="40" text-anchor="middle" font-family="'JetBrains Mono',monospace" font-size="7" font-weight="700" fill="#fff">MCP</text>
+          <!-- Spoke lines -->
+          <line x1="36" y1="28" x2="36" y2="12" stroke="var(--ink)" stroke-width="1.2" stroke-dasharray="2 2"/>
+          <line x1="28" y1="33" x2="14" y2="26" stroke="var(--ink)" stroke-width="1.2" stroke-dasharray="2 2"/>
+          <line x1="28" y1="40" x2="14" y2="50" stroke="var(--ink)" stroke-width="1.2" stroke-dasharray="2 2"/>
+          <line x1="44" y1="33" x2="58" y2="26" stroke="var(--ink)" stroke-width="1.2" stroke-dasharray="2 2"/>
+          <line x1="44" y1="40" x2="58" y2="50" stroke="var(--ink)" stroke-width="1.2" stroke-dasharray="2 2"/>
+          <!-- Peripheral nodes -->
+          <rect x="28" y="6" width="16" height="10" rx="3" stroke="var(--ink)" stroke-width="1.2" fill="var(--card)"/>
+          <text x="36" y="13.5" text-anchor="middle" font-family="'JetBrains Mono',monospace" font-size="5" fill="var(--ink)">Claude</text>
+          <rect x="2" y="21" width="16" height="10" rx="3" stroke="var(--ink)" stroke-width="1.2" fill="var(--card)"/>
+          <text x="10" y="28.5" text-anchor="middle" font-family="'JetBrains Mono',monospace" font-size="4.5" fill="var(--ink)">Cursor</text>
+          <rect x="2" y="45" width="16" height="10" rx="3" stroke="var(--ink)" stroke-width="1.2" fill="var(--card)"/>
+          <text x="10" y="52.5" text-anchor="middle" font-family="'JetBrains Mono',monospace" font-size="4" fill="var(--ink)">Windsurf</text>
+          <rect x="54" y="21" width="16" height="10" rx="3" stroke="var(--ink)" stroke-width="1.2" fill="var(--card)"/>
+          <text x="62" y="28.5" text-anchor="middle" font-family="'JetBrains Mono',monospace" font-size="4.5" fill="var(--ink)">Continue</text>
+          <rect x="54" y="45" width="16" height="10" rx="3" stroke="var(--ink)" stroke-width="1.2" fill="var(--card)"/>
+          <text x="62" y="52.5" text-anchor="middle" font-family="'JetBrains Mono',monospace" font-size="4" fill="var(--ink)">Custom</text>
+        </svg>
+        <div style="font-family: 'JetBrains Mono', monospace; font-size: 10px; color: var(--muted-2); letter-spacing: 0.08em; text-transform: uppercase; margin-bottom: 10px;">03</div>
         <div style="font-size: 16px; font-weight: 600; color: var(--ink); letter-spacing: -0.01em; margin-bottom: 8px;">Every app speaks MCP.</div>
         <div style="font-size: 14px; color: var(--muted); line-height: 1.65;">One interface, every agent. Install an app in Claude Desktop once; any agent that speaks MCP can run it.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ INSTALL FLOW DEMO ============ -->
+  <div class="install-flow">
+    <div class="install-flow-label">How it works</div>
+    <h2 class="install-flow-title">From app store to running in 30 seconds.</h2>
+    <div class="install-steps">
+      <!-- Step 1 -->
+      <div class="install-step">
+        <div style="display:flex; align-items:center; gap:10px;">
+          <div class="install-step-num">1</div>
+          <div class="install-step-title">Copy the MCP URL</div>
+        </div>
+        <div class="install-step-body">Each app has a unique MCP endpoint. One URL, no config files.</div>
+        <div class="install-url-pill">
+          <span class="install-url-text">mcp.floom.dev/openpaper</span>
+          <button class="install-copy-btn">
+            <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+            Copy
+          </button>
+        </div>
+      </div>
+      <!-- Arrow -->
+      <div class="install-arrow">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+      </div>
+      <!-- Step 2 -->
+      <div class="install-step">
+        <div style="display:flex; align-items:center; gap:10px;">
+          <div class="install-step-num">2</div>
+          <div class="install-step-title">Paste into your agent</div>
+        </div>
+        <div class="install-step-body">Open Claude Desktop Settings &rarr; MCP Servers. Paste the URL.</div>
+        <div class="install-step-mock">
+          <div class="install-step-mock-row">
+            <span class="install-step-mock-key">name</span>
+            <span class="install-step-mock-val accent-val">"openpaper"</span>
+          </div>
+          <div class="install-step-mock-row">
+            <span class="install-step-mock-key">url</span>
+            <span class="install-step-mock-val" style="color:#86efac; font-size:9px;">mcp.floom.dev/openpaper</span>
+          </div>
+          <div class="install-step-mock-row">
+            <span class="install-step-mock-key">status</span>
+            <span class="install-step-mock-val" style="color:#1fbf4e;">connected</span>
+          </div>
+        </div>
+      </div>
+      <!-- Arrow -->
+      <div class="install-arrow">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+      </div>
+      <!-- Step 3 -->
+      <div class="install-step">
+        <div style="display:flex; align-items:center; gap:10px;">
+          <div class="install-step-num">3</div>
+          <div class="install-step-title">Your agent can use it</div>
+        </div>
+        <div class="install-step-body">Claude, Cursor, Windsurf &mdash; any agent that speaks MCP can now call the app.</div>
+        <div class="install-step-tool">
+          <div class="install-step-tool-line"><span class="kw">tool_call</span>(<span class="fn">openpaper_write</span>)</div>
+          <div class="install-step-tool-line">  topic: <span class="str">"Neural Scaling Laws"</span></div>
+          <div class="install-step-tool-line">  pages: <span class="str">40</span>, apa: <span class="str">true</span></div>
+          <div class="install-step-tool-line" style="color:#1fbf4e; margin-top:4px;">&rarr; thesis.pdf (4m 52s)</div>
+        </div>
       </div>
     </div>
   </div>
@@ -828,7 +1511,12 @@
           Write a master&rsquo;s thesis in one prompt (40 pages, 5 min, 0 hallucinated sources)
         </p>
         <div class="hero-creator">
-          <div class="creator-avatar" style="background:linear-gradient(135deg,#c2410c,#3d2bff);"></div>
+          <!-- Bespoke creator glyph: geometric initials, not text-in-circle gradient -->
+          <svg width="40" height="40" viewBox="0 0 40 40" fill="none">
+            <rect width="40" height="40" rx="20" fill="rgba(255,255,255,.12)" stroke="rgba(255,255,255,.2)" stroke-width="1"/>
+            <!-- Geometric F monogram -->
+            <path d="M13 12 H27 M13 12 V28 M13 20 H23" stroke="rgba(255,255,255,.9)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
           <div>
             <div class="creator-name">Federico De Ponte</div>
             <div class="creator-meta">Generated 1,247 drafts this week</div>
@@ -840,15 +1528,21 @@
         </div>
       </div>
       <div class="hero-preview">
-        <div class="hero-preview-label">sample output</div>
-        <div class="hero-preview-output">
+        <div class="hero-preview-label">sample output &mdash; actual generated thesis</div>
+        <div class="hero-preview-output" style="position: relative; overflow: hidden; max-height: 280px;">
           <h4>The Role of Neural Scaling Laws in Modern AI Research</h4>
-          <p>40-page thesis generated in 4m 52s. All 87 citations verified against live sources. Zero hallucinated references. Chapters: Introduction, Literature Review, Methodology, Results &amp; Discussion, Conclusion.</p>
-          <p>Formatted for academic submission: APA 7, proper figure captions, bibliography with DOI links.</p>
+          <p style="font-size: 12px; color: var(--muted); font-family: 'JetBrains Mono', monospace; margin: 0 0 14px; letter-spacing: 0.04em;">ABSTRACT</p>
+          <p>This thesis investigates the empirical relationship between model scale and downstream capability in large language models. Drawing on Hoffmann et al. (2022), Kaplan et al. (2020), and Brown et al. (2020), we demonstrate that compute-optimal training requires proportional scaling of parameters and training tokens&mdash;a finding with significant implications for resource allocation in AI research.</p>
+          <p>Chapter 1 establishes the theoretical framework for neural scaling, introducing the foundational power-law relationships first characterized by Rosenfeld et al. (2019). We extend this analysis to include emergent capabilities, examining the discontinuous performance jumps observed at critical parameter thresholds.</p>
+          <p style="color: var(--muted); font-size: 13.5px;">Chapter 2 presents a systematic review of 47 studies&hellip;</p>
+          <!-- Fade gradient overlay to signal more content -->
+          <div style="position: absolute; bottom: 0; left: 0; right: 0; height: 80px; background: linear-gradient(to bottom, transparent, var(--bg)); display: flex; align-items: flex-end; padding-bottom: 4px;">
+            <a href="app-public.html" style="font-size: 12px; color: var(--accent); font-weight: 600; text-decoration: none; padding: 4px 0;">View full 40-page output &rarr;</a>
+          </div>
         </div>
         <div class="hero-preview-stats">
-          <span>claude-opus &bull; 4m 52s &bull; $0.18</span>
-          <span style="color: var(--ink-2); font-weight: 600;">&uparrow; 892 upvotes</span>
+          <span>claude-opus-4 &bull; 4m 52s &bull; $0.18 &bull; 87 citations</span>
+          <span style="color: var(--ink-2); font-weight: 600;">&uparrow; 892</span>
         </div>
       </div>
     </div>
@@ -925,7 +1619,7 @@
         <div class="new-name">Base Birthday Bot</div>
         <p class="new-desc">Reads an Airtable team roster and sends a DM on birthdays</p>
         <div class="new-creator">
-          <div class="new-creator-avatar"></div>
+          <div class="new-creator-avatar">AJ</div>
           <div class="new-creator-name">alex_jain</div>
           <div class="new-creator-runs tnum">89 runs</div>
         </div>
@@ -946,7 +1640,7 @@
         <div class="new-name">A11y Audit</div>
         <p class="new-desc">Scores any URL against WCAG AA and writes a fix list in plain English</p>
         <div class="new-creator">
-          <div class="new-creator-avatar"></div>
+          <div class="new-creator-avatar">MD</div>
           <div class="new-creator-name">mira.dev</div>
           <div class="new-creator-runs tnum">304 runs</div>
         </div>
@@ -968,7 +1662,7 @@
         <div class="new-name">Refund Analyzer</div>
         <p class="new-desc">Groups last week's Shopify refunds by reason, surfaces patterns</p>
         <div class="new-creator">
-          <div class="new-creator-avatar"></div>
+          <div class="new-creator-avatar">BM</div>
           <div class="new-creator-name">ben.makes</div>
           <div class="new-creator-runs tnum">47 runs</div>
         </div>
@@ -989,7 +1683,7 @@
         <div class="new-name">Red Team</div>
         <p class="new-desc">Takes your pitch deck and writes the 10 hardest VC questions</p>
         <div class="new-creator">
-          <div class="new-creator-avatar"></div>
+          <div class="new-creator-avatar">SF</div>
           <div class="new-creator-name">sara.founders</div>
           <div class="new-creator-runs tnum">512 runs</div>
         </div>
@@ -1023,7 +1717,7 @@
               <svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2 3 13h6v9h6v-9h6L12 2z"/></svg>
               1,284
             </div>
-            <div class="cat-wide-creator"><div class="new-creator-avatar"></div> Federico</div>
+            <div class="cat-wide-creator"><div class="new-creator-avatar" style="width:18px;height:18px;font-size:8px;">FD</div> Federico</div>
             <div class="tnum" style="font-family: 'JetBrains Mono', monospace;">12.3k runs</div>
           </div>
         </div>
@@ -1040,7 +1734,7 @@
         </div>
         <div class="cat-small-name">SEO Score</div>
         <div class="cat-small-desc">Single-number score for any URL, plus a prioritised fix list</div>
-        <div class="cat-small-creator"><div class="new-creator-avatar" style="width:18px;height:18px;"></div> mira.dev</div>
+        <div class="cat-small-creator"><div class="new-creator-avatar" style="width:18px;height:18px;font-size:8px;">MD</div> mira.dev</div>
       </a>
 
       <a class="cat-small" href="app-public.html">
@@ -1057,7 +1751,7 @@
         </div>
         <div class="cat-small-name">Backlink Spy</div>
         <div class="cat-small-desc">Lists every domain linking to a competitor you should pitch too</div>
-        <div class="cat-small-creator"><div class="new-creator-avatar" style="width:18px;height:18px;"></div> growth.sarah</div>
+        <div class="cat-small-creator"><div class="new-creator-avatar" style="width:18px;height:18px;font-size:8px;">GS</div> growth.sarah</div>
       </a>
     </div>
 
@@ -1070,7 +1764,7 @@
         </div>
         <div class="cat-small-name">Hook Stats</div>
         <div class="cat-small-desc">Scores video hook strength in the first 3 seconds, suggests rewrites</div>
-        <div class="cat-small-creator"><div class="new-creator-avatar" style="width:18px;height:18px;"></div> vidly.co</div>
+        <div class="cat-small-creator"><div class="new-creator-avatar" style="width:18px;height:18px;font-size:8px;">VC</div> vidly.co</div>
       </a>
 
       <a class="cat-small" href="app-public.html">
@@ -1083,7 +1777,7 @@
         </div>
         <div class="cat-small-name">Trend Radar</div>
         <div class="cat-small-desc">Spots rising search terms in your niche before they peak</div>
-        <div class="cat-small-creator"><div class="new-creator-avatar" style="width:18px;height:18px;"></div> mark.analytics</div>
+        <div class="cat-small-creator"><div class="new-creator-avatar" style="width:18px;height:18px;font-size:8px;">MA</div> mark.analytics</div>
       </a>
 
       <a class="cat-small" href="app-public.html">
@@ -1096,7 +1790,7 @@
         </div>
         <div class="cat-small-name">Broken Link Hunter</div>
         <div class="cat-small-desc">Finds 404s on any site and writes the replacement URL suggestions</div>
-        <div class="cat-small-creator"><div class="new-creator-avatar" style="width:18px;height:18px;"></div> quiet.ops</div>
+        <div class="cat-small-creator"><div class="new-creator-avatar" style="width:18px;height:18px;font-size:8px;">QO</div> quiet.ops</div>
       </a>
     </div>
   </div>
@@ -1124,7 +1818,7 @@
               <svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2 3 13h6v9h6v-9h6L12 2z"/></svg>
               847
             </div>
-            <div class="cat-wide-creator"><div class="new-creator-avatar"></div> engineering.floom</div>
+            <div class="cat-wide-creator"><div class="new-creator-avatar" style="width:18px;height:18px;font-size:7px;">EF</div> engineering.floom</div>
             <div class="tnum" style="font-family: 'JetBrains Mono', monospace;">8.2k runs</div>
           </div>
         </div>
@@ -1141,7 +1835,7 @@
         </div>
         <div class="cat-small-name">Blast Radius</div>
         <div class="cat-small-desc">Lists every file a change touches and which tests will break</div>
-        <div class="cat-small-creator"><div class="new-creator-avatar" style="width:18px;height:18px;"></div> Federico</div>
+        <div class="cat-small-creator"><div class="new-creator-avatar" style="width:18px;height:18px;font-size:8px;">FD</div> Federico</div>
       </a>
 
       <a class="cat-small" href="app-public.html">
@@ -1155,7 +1849,7 @@
         </div>
         <div class="cat-small-name">Deploy Diff</div>
         <div class="cat-small-desc">Compares bundle size between two Vercel deployments, calls out regressions</div>
-        <div class="cat-small-creator"><div class="new-creator-avatar" style="width:18px;height:18px;"></div> webperf.sam</div>
+        <div class="cat-small-creator"><div class="new-creator-avatar" style="width:18px;height:18px;font-size:8px;">WS</div> webperf.sam</div>
       </a>
     </div>
   </div>
