@@ -1,0 +1,461 @@
+<!DOCTYPE html>
+<!--
+  Floom v3.1 Agentic Wireframes — design exploration, NOT shipping code.
+
+  PALETTE
+    Background:  #FAF8F5  (warm cream, not pure white)
+    Ink:         #1A1A1A  (near-black, warmer than zinc-900)
+    Muted:       #6B6760  (warm stone)
+    Hairline:    #EAE4DA  (warm beige line)
+    Accent:      #C2410C  (burnt amber — the one warm accent)
+    Reserved:    #22C55E  (Federico's brand green, ONE semantic role: the dot
+                           next to auto-resolved agent actions)
+
+  WHY THIS PALETTE
+    v3 used Electric Indigo (#4f46e5) which reads "dev tool / Linear / Vercel admin".
+    Federico's feedback: "a bit too technical". Indigo is a cold blue — the exact
+    opposite of what OpenClaw DNA should feel like. OpenClaw is WhatsApp-native,
+    voice-first, warm, ambient. So v3.1 swaps to a warm cream canvas with burnt
+    amber as the single accent. Amber carries warmth, patience, and earned trust
+    — not "urgent CTA" (that would be red) and not "B2B productivity" (indigo).
+    Reserving the brand green for one role keeps it meaningful: green = "the
+    agent fixed something for you".
+
+  TYPE
+    Headlines:  Fraunces (warm serif, for big moments only)
+    Body:       Inter (neutral, scannable)
+    Numbers:    Inter tabular-nums (NOT monospace — Geist Mono in v3 felt
+                like a developer log. We want inbox, not Sentry.)
+
+  WHAT CHANGED FROM V3 (Federico's feedback, verbatim)
+    1. "a bit too technical"     → warmer palette, serif headlines, no monospace
+                                    timestamps, no source chips by default
+    2. "a lot of reading"        → feed entries collapsed to glyph + 3-5 word
+                                    verb phrase + timestamp; tap to expand
+    3. "where is voice input?"   → persistent mic button on every screen.
+                                    Press-and-hold to record. WhatsApp voice
+                                    note as primary input on mobile. Transcribe
+                                    visibly so the loop is obvious.
+
+  NO emojis in UI (one 👍 in mobile-whatsapp.html only).
+  NO colored left borders on cards.
+  NO gradient backgrounds.
+  NO source chips cluttering default views.
+-->
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Floom v3.1 — Voice-First Agentic Interface</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #FAF8F5;
+    --bg-soft: #F5F1EA;
+    --bg-card: #FFFEFB;
+    --ink: #1A1A1A;
+    --ink-2: #3A3631;
+    --muted: #6B6760;
+    --muted-2: #9A948B;
+    --hairline: #EAE4DA;
+    --hairline-strong: #DDD5C6;
+    --amber: #C2410C;
+    --amber-soft: #FDF0E5;
+    --amber-tint: #FBE4CE;
+    --green: #22C55E;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+    -webkit-font-smoothing: antialiased;
+    font-feature-settings: 'cv11', 'ss01', 'ss03';
+    line-height: 1.55;
+  }
+  .serif { font-family: 'Fraunces', Georgia, serif; font-optical-sizing: auto; }
+  .tnum { font-variant-numeric: tabular-nums; }
+
+  .wrap { max-width: 880px; margin: 0 auto; padding: 96px 40px 120px; }
+
+  .brand { display: flex; align-items: center; gap: 14px; margin-bottom: 56px; }
+  .brand-mark {
+    width: 38px; height: 38px; border-radius: 11px;
+    background: var(--ink); color: var(--bg);
+    display: flex; align-items: center; justify-content: center;
+    font-family: 'Fraunces', serif;
+    font-weight: 600; font-size: 20px; letter-spacing: -0.02em;
+  }
+  .brand-mark .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--amber); display: inline-block; margin-left: 2px; margin-bottom: -1px; }
+  .brand-text { font-weight: 600; letter-spacing: -0.01em; font-size: 15px; }
+  .brand-version { font-size: 12px; color: var(--muted); margin-left: 6px; padding: 3px 10px; border: 1px solid var(--hairline); border-radius: 999px; background: var(--bg-card); }
+
+  h1 {
+    font-family: 'Fraunces', serif;
+    font-weight: 500;
+    font-size: 56px;
+    line-height: 1.02;
+    letter-spacing: -0.03em;
+    margin: 0 0 24px;
+  }
+  h1 em { font-style: italic; color: var(--amber); font-weight: 400; }
+  .lede {
+    font-size: 19px;
+    color: var(--ink-2);
+    line-height: 1.55;
+    max-width: 640px;
+    margin: 0 0 56px;
+  }
+
+  .section-label {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    font-weight: 600;
+    color: var(--muted);
+    margin-bottom: 16px;
+  }
+
+  /* What changed from v3 */
+  .changelog {
+    margin: 0 0 64px;
+    padding: 28px 32px;
+    background: var(--bg-card);
+    border: 1px solid var(--hairline);
+    border-radius: 18px;
+  }
+  .changelog h2 {
+    font-family: 'Fraunces', serif;
+    font-size: 22px;
+    font-weight: 500;
+    letter-spacing: -0.01em;
+    margin: 0 0 18px;
+  }
+  .changelog-item {
+    display: grid;
+    grid-template-columns: 20px 1fr;
+    gap: 14px;
+    padding: 12px 0;
+    border-bottom: 1px dashed var(--hairline);
+  }
+  .changelog-item:last-child { border-bottom: none; padding-bottom: 0; }
+  .changelog-item:first-child { padding-top: 0; }
+  .changelog-num {
+    font-family: 'Fraunces', serif;
+    font-style: italic;
+    font-size: 14px;
+    color: var(--amber);
+    padding-top: 2px;
+  }
+  .changelog-text { font-size: 14px; color: var(--ink-2); line-height: 1.6; }
+  .changelog-text strong { font-weight: 600; color: var(--ink); }
+  .changelog-text .quote { font-style: italic; color: var(--muted); }
+
+  /* Principles (kept from v3) */
+  .principles {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0;
+    border-top: 1px solid var(--hairline);
+    border-bottom: 1px solid var(--hairline);
+    margin-bottom: 72px;
+  }
+  .principle {
+    padding: 26px 28px 26px 0;
+    border-right: 1px solid var(--hairline);
+  }
+  .principle:nth-child(2n) { padding-right: 0; padding-left: 28px; border-right: none; }
+  .principle:nth-child(n+3) { border-top: 1px solid var(--hairline); }
+  .principle-num {
+    font-family: 'Fraunces', serif;
+    font-style: italic;
+    font-size: 13px;
+    color: var(--amber);
+    font-weight: 500;
+    margin-bottom: 6px;
+  }
+  .principle-title {
+    font-size: 16px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    margin-bottom: 6px;
+  }
+  .principle-body {
+    font-size: 13.5px;
+    color: var(--muted);
+    line-height: 1.6;
+  }
+
+  /* Files */
+  .files { display: flex; flex-direction: column; }
+  .file {
+    display: grid;
+    grid-template-columns: 56px 1fr auto;
+    gap: 20px;
+    align-items: center;
+    padding: 24px 4px;
+    border-bottom: 1px solid var(--hairline);
+    text-decoration: none;
+    color: var(--ink);
+    transition: background 0.15s ease, padding-left 0.15s ease;
+  }
+  .file:first-child { border-top: 1px solid var(--hairline); }
+  .file:hover { background: var(--bg-soft); padding-left: 12px; }
+  .file:hover .file-arrow { transform: translateX(4px); color: var(--amber); }
+  .file-num {
+    font-family: 'Fraunces', serif;
+    font-style: italic;
+    font-size: 20px;
+    color: var(--muted-2);
+    text-align: right;
+    font-weight: 400;
+  }
+  .file-body { min-width: 0; }
+  .file-title {
+    font-size: 18px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    margin-bottom: 4px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .file-tag {
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--amber);
+    font-weight: 600;
+    background: var(--amber-soft);
+    padding: 3px 9px;
+    border-radius: 4px;
+  }
+  .file-tag.alt { background: transparent; color: var(--muted); border: 1px solid var(--hairline); }
+  .file-desc {
+    font-size: 14px;
+    color: var(--muted);
+    line-height: 1.55;
+    max-width: 600px;
+  }
+  .file-arrow {
+    color: var(--muted-2);
+    transition: all 0.18s ease;
+    display: flex;
+    align-items: center;
+  }
+
+  /* Footer */
+  .footer {
+    margin-top: 72px;
+    padding-top: 32px;
+    border-top: 1px solid var(--hairline);
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 32px;
+    font-size: 13px;
+    color: var(--muted);
+  }
+  .footer-left { max-width: 460px; line-height: 1.65; }
+  .footer-left strong { color: var(--ink); font-weight: 600; }
+  .swatches { display: flex; gap: 12px; }
+  .swatch { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
+  .swatch-chip { width: 38px; height: 38px; border-radius: 10px; border: 1px solid var(--hairline); }
+  .swatch-label { font-size: 10px; color: var(--muted); font-variant-numeric: tabular-nums; }
+</style>
+</head>
+<body>
+
+<div class="wrap">
+
+  <div class="brand">
+    <div class="brand-mark">f<span class="dot"></span></div>
+    <div class="brand-text">Floom</div>
+    <div class="brand-version">v3.1 wireframes</div>
+  </div>
+
+  <h1>The agent listens<br>before it <em>speaks</em>.</h1>
+  <p class="lede">
+    Floom v3.1 is an ambient operations agent you talk to. Voice in, calm report out.
+    It watches your company overnight, fixes what it can, drafts what it can't, and
+    reports back in a feed you can scan in twelve seconds. Open the app to read
+    receipts. Hold the mic to ask anything.
+  </p>
+
+  <!-- What changed from v3 -->
+  <div class="changelog">
+    <h2>What changed from v3</h2>
+
+    <div class="changelog-item">
+      <div class="changelog-num">1.</div>
+      <div class="changelog-text">
+        Federico on v3: <span class="quote">"a bit too technical"</span>.
+        v3.1 swaps indigo for a warm cream canvas with <strong>burnt amber</strong> as the
+        one accent. Fraunces serif for headlines, Inter for body, tabular-nums for
+        alignment. No more monospace timestamps, no source chips by default.
+      </div>
+    </div>
+
+    <div class="changelog-item">
+      <div class="changelog-num">2.</div>
+      <div class="changelog-text">
+        Federico on v3: <span class="quote">"a lot of reading"</span>.
+        Feed entries now <strong>collapse to a glyph plus a three-to-five-word verb phrase
+        plus a timestamp</strong>. Tap to expand the full story. Think Things 3 inbox,
+        not Sentry log.
+      </div>
+    </div>
+
+    <div class="changelog-item">
+      <div class="changelog-num">3.</div>
+      <div class="changelog-text">
+        Federico on v3: <span class="quote">"where can I insert my voice input?"</span>
+        v3.1 makes voice the <strong>primary input mode</strong>. Press-and-hold mic on every
+        screen. WhatsApp voice notes are the canonical exchange on mobile. The agent
+        transcribes visibly (<em>"Heard: can you check if Stripe is running"</em>) so the
+        loop is legible.
+      </div>
+    </div>
+
+    <div class="changelog-item">
+      <div class="changelog-num">4.</div>
+      <div class="changelog-text">
+        The old <code>channels.html</code> radial topology is replaced with
+        <strong>channels-grid.html</strong>: a 5-up of real mockups at equal fidelity.
+        One brain, five faces, proven with evidence instead of marketecture.
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Principles -->
+  <div class="section-label">OpenClaw DNA (kept from v3)</div>
+  <div class="principles">
+    <div class="principle">
+      <div class="principle-num">01</div>
+      <div class="principle-title">Acts first, reports after</div>
+      <div class="principle-body">Past-tense entries. The agent already did it. You're reading the receipt, not approving steps.</div>
+    </div>
+    <div class="principle">
+      <div class="principle-num">02</div>
+      <div class="principle-title">Voice is the primary input</div>
+      <div class="principle-body">Press-and-hold mic on every screen. Voice notes on WhatsApp. Typing is fallback.</div>
+    </div>
+    <div class="principle">
+      <div class="principle-num">03</div>
+      <div class="principle-title">Scannable, not readable</div>
+      <div class="principle-body">Feed entries are glyph + verb phrase + time by default. Detail lives under a tap.</div>
+    </div>
+    <div class="principle">
+      <div class="principle-num">04</div>
+      <div class="principle-title">One brain, many surfaces</div>
+      <div class="principle-body">WhatsApp, web, Slack, email digest, MCP terminal. Same memory, channel-appropriate voice.</div>
+    </div>
+    <div class="principle">
+      <div class="principle-num">05</div>
+      <div class="principle-title">Memory is visible</div>
+      <div class="principle-body">A browseable view of what the agent knows. Sources on hover, not always-on. You can edit it.</div>
+    </div>
+    <div class="principle">
+      <div class="principle-num">06</div>
+      <div class="principle-title">"Needs you" is rare</div>
+      <div class="principle-body">Escalations stand out softly, not loudly, because they happen maybe twice a day.</div>
+    </div>
+  </div>
+
+  <!-- Files -->
+  <div class="section-label">Wireframes</div>
+  <div class="files">
+
+    <a href="activity-feed.html" class="file">
+      <div class="file-num">01</div>
+      <div class="file-body">
+        <div class="file-title">Activity feed <span class="file-tag">home</span></div>
+        <div class="file-desc">The scannable chronological log. Collapsed rows, tap to expand. Floating voice button, bottom-right.</div>
+      </div>
+      <div class="file-arrow">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+      </div>
+    </a>
+
+    <a href="mobile-whatsapp.html" class="file">
+      <div class="file-num">02</div>
+      <div class="file-body">
+        <div class="file-title">WhatsApp voice <span class="file-tag">voice in, voice out</span></div>
+        <div class="file-desc">Federico sends a voice note. Agent transcribes it back, acts, replies. The primary mobile loop.</div>
+      </div>
+      <div class="file-arrow">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+      </div>
+    </a>
+
+    <a href="mobile-morning-brief.html" class="file">
+      <div class="file-num">03</div>
+      <div class="file-body">
+        <div class="file-title">Mobile briefing <span class="file-tag alt">web</span></div>
+        <div class="file-desc">floom.dev mobile web. Scannable cards, one decision card at top, persistent mic in the tab bar.</div>
+      </div>
+      <div class="file-arrow">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+      </div>
+    </a>
+
+    <a href="channels-grid.html" class="file">
+      <div class="file-num">04</div>
+      <div class="file-body">
+        <div class="file-title">Channels grid <span class="file-tag alt">five surfaces</span></div>
+        <div class="file-desc">Real mockups side-by-side: WhatsApp voice, Slack thread, email digest, MCP terminal, web feed.</div>
+      </div>
+      <div class="file-arrow">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+      </div>
+    </a>
+
+    <a href="memory.html" class="file">
+      <div class="file-num">05</div>
+      <div class="file-body">
+        <div class="file-title">Memory <span class="file-tag alt">what I know</span></div>
+        <div class="file-desc">Facts the agent knows about your company. Sources on hover. "Tell me more" voice button top-right.</div>
+      </div>
+      <div class="file-arrow">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+      </div>
+    </a>
+
+    <a href="needs-you.html" class="file">
+      <div class="file-num">06</div>
+      <div class="file-body">
+        <div class="file-title">Needs you <span class="file-tag alt">escalation</span></div>
+        <div class="file-desc">The rare "I cannot decide alone" card. Two warm sentences of context, three options, and a voice reply button.</div>
+      </div>
+      <div class="file-arrow">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+      </div>
+    </a>
+
+  </div>
+
+  <!-- Footer -->
+  <div class="footer">
+    <div class="footer-left">
+      <strong>Design language.</strong> Fraunces for headlines (warmth), Inter for body (scanability),
+      tabular-nums for alignment (not monospace, that felt like a dev log). Warm cream canvas,
+      burnt amber as the only accent. Brand green reserved for one pixel: the dot beside
+      auto-resolved actions. No card-borders-everywhere, no gradients, no emojis (one exception:
+      Federico's thumbs-up in WhatsApp).
+    </div>
+    <div class="swatches">
+      <div class="swatch"><div class="swatch-chip" style="background: #FAF8F5;"></div><div class="swatch-label">#FAF8F5</div></div>
+      <div class="swatch"><div class="swatch-chip" style="background: #1A1A1A;"></div><div class="swatch-label">#1A1A1A</div></div>
+      <div class="swatch"><div class="swatch-chip" style="background: #C2410C;"></div><div class="swatch-label">#C2410C</div></div>
+      <div class="swatch"><div class="swatch-chip" style="background: #22C55E;"></div><div class="swatch-label">#22C55E</div></div>
+    </div>
+  </div>
+
+</div>
+
+</body>
+</html>

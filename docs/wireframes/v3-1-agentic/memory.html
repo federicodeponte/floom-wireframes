@@ -1,0 +1,633 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Floom v3.1 — Memory</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #FAF8F5;
+    --bg-soft: #F5F1EA;
+    --bg-card: #FFFEFB;
+    --ink: #1A1A1A;
+    --ink-2: #3A3631;
+    --muted: #6B6760;
+    --muted-2: #9A948B;
+    --hairline: #EAE4DA;
+    --hairline-strong: #DDD5C6;
+    --amber: #C2410C;
+    --amber-soft: #FDF0E5;
+    --amber-tint: #FBE4CE;
+    --green: #22C55E;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+    -webkit-font-smoothing: antialiased;
+    font-feature-settings: 'cv11', 'ss01', 'ss03';
+    line-height: 1.55;
+  }
+  .serif { font-family: 'Fraunces', Georgia, serif; font-optical-sizing: auto; }
+
+  .canvas { min-height: 100vh; display: flex; }
+
+  /* Left rail */
+  .rail {
+    width: 68px;
+    border-right: 1px solid var(--hairline);
+    background: var(--bg);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 22px 0;
+    flex-shrink: 0;
+  }
+  .rail .mark {
+    width: 38px; height: 38px; border-radius: 11px;
+    background: var(--ink); color: var(--bg);
+    display: flex; align-items: center; justify-content: center;
+    font-family: 'Fraunces', serif;
+    font-weight: 600; font-size: 20px; letter-spacing: -0.02em;
+    margin-bottom: 32px;
+  }
+  .rail .mark .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--amber); margin-left: 2px; margin-bottom: -1px; }
+  .rail .nav { display: flex; flex-direction: column; gap: 4px; }
+  .rail .nav-item {
+    width: 42px; height: 42px; border-radius: 11px;
+    display: flex; align-items: center; justify-content: center;
+    color: var(--muted); cursor: pointer;
+    transition: all 0.15s;
+  }
+  .rail .nav-item:hover { background: var(--bg-soft); color: var(--ink); }
+  .rail .nav-item.active { background: var(--ink); color: var(--bg); }
+  .rail .nav-grow { flex: 1; }
+  .rail .avatar {
+    width: 34px; height: 34px; border-radius: 50%;
+    background: var(--amber);
+    color: white; display: flex; align-items: center; justify-content: center;
+    font-family: 'Fraunces', serif;
+    font-size: 14px; font-weight: 500;
+    margin-top: auto;
+  }
+
+  .main { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+
+  .topbar {
+    height: 68px;
+    border-bottom: 1px solid var(--hairline);
+    display: flex; align-items: center;
+    padding: 0 44px;
+    gap: 24px;
+    flex-shrink: 0;
+  }
+  .topbar .breadcrumb {
+    display: flex; align-items: center; gap: 10px;
+    font-size: 13px;
+    color: var(--muted);
+  }
+  .topbar .ws {
+    display: inline-flex; align-items: center; gap: 8px;
+    padding: 5px 11px;
+    background: var(--bg-card);
+    border: 1px solid var(--hairline);
+    border-radius: 7px;
+    font-size: 12.5px;
+    font-weight: 500;
+    color: var(--ink-2);
+  }
+  .topbar .ws-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--green); }
+  .topbar h1 {
+    font-family: 'Fraunces', serif;
+    font-weight: 500;
+    font-size: 22px;
+    letter-spacing: -0.01em;
+    margin: 0;
+  }
+  .topbar-spacer { flex: 1; }
+
+  /* Mic-in-topbar: "Tell me more" */
+  .voice-add {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 14px 8px 10px;
+    background: var(--amber);
+    color: white;
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    box-shadow: 0 4px 14px -4px rgba(194, 65, 12, 0.4);
+    transition: all 0.15s;
+  }
+  .voice-add:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 6px 18px -4px rgba(194, 65, 12, 0.5);
+  }
+  .voice-add .mic-chip {
+    width: 28px; height: 28px;
+    border-radius: 50%;
+    background: rgba(255,255,255,0.2);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .scroll {
+    flex: 1;
+    overflow-y: auto;
+    padding: 48px 44px 120px;
+  }
+  .content { max-width: 820px; margin: 0 auto; }
+
+  .page-header {
+    margin-bottom: 48px;
+  }
+  .page-header h2 {
+    font-family: 'Fraunces', serif;
+    font-size: 38px;
+    font-weight: 500;
+    letter-spacing: -0.025em;
+    line-height: 1.1;
+    margin: 0 0 12px;
+  }
+  .page-header h2 em { font-style: italic; color: var(--amber); font-weight: 400; }
+  .page-header p {
+    font-size: 16px;
+    color: var(--muted);
+    line-height: 1.6;
+    max-width: 600px;
+  }
+
+  /* Category sections */
+  .category {
+    margin-bottom: 56px;
+  }
+  .cat-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 20px;
+    padding-bottom: 14px;
+    border-bottom: 1px solid var(--hairline);
+  }
+  .cat-header h3 {
+    font-family: 'Fraunces', serif;
+    font-size: 22px;
+    font-weight: 500;
+    letter-spacing: -0.01em;
+    margin: 0;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .cat-header h3 .cat-icon {
+    width: 32px; height: 32px;
+    border-radius: 10px;
+    background: var(--amber-soft);
+    color: var(--amber);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  .cat-header .count {
+    font-size: 12px;
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Facts — much more breathing room than v3 */
+  .facts { display: flex; flex-direction: column; }
+  .fact {
+    padding: 22px 0;
+    border-bottom: 1px dashed var(--hairline);
+    display: grid;
+    grid-template-columns: 1fr 160px;
+    gap: 32px;
+    align-items: center;
+    position: relative;
+  }
+  .fact:last-child { border-bottom: none; }
+  .fact-key {
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    font-weight: 600;
+    color: var(--muted);
+    margin-bottom: 6px;
+  }
+  .fact-value {
+    font-size: 17px;
+    color: var(--ink);
+    line-height: 1.45;
+    font-weight: 500;
+    letter-spacing: -0.005em;
+  }
+  .fact-value em { font-family: 'Fraunces', serif; font-style: italic; color: var(--amber); font-weight: 400; }
+
+  /* Source — hidden by default, shown on hover only */
+  .fact-source {
+    font-size: 11.5px;
+    color: var(--muted-2);
+    text-align: right;
+    opacity: 0;
+    transition: opacity 0.2s;
+  }
+  .fact:hover .fact-source { opacity: 1; }
+  .fact-source .from { display: block; margin-bottom: 2px; }
+  .fact-source .when { font-variant-numeric: tabular-nums; }
+  .fact-edit {
+    position: absolute;
+    right: 0;
+    top: 50%;
+    transform: translateY(-50%) translateX(20px);
+    opacity: 0;
+    transition: all 0.2s;
+    width: 32px; height: 32px;
+    border-radius: 9px;
+    background: var(--bg-card);
+    border: 1px solid var(--hairline);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--muted);
+    cursor: pointer;
+  }
+  .fact:hover .fact-edit {
+    opacity: 1;
+    transform: translateY(-50%) translateX(0);
+  }
+  .fact:hover .fact-source { transform: translateX(-44px); }
+
+  /* Pull quote block for the top */
+  .intro-card {
+    background: var(--bg-card);
+    border: 1px solid var(--hairline);
+    border-radius: 18px;
+    padding: 28px 32px;
+    margin-bottom: 56px;
+    display: flex;
+    gap: 24px;
+    align-items: flex-start;
+  }
+  .intro-card .intro-mark {
+    width: 48px; height: 48px;
+    border-radius: 13px;
+    background: var(--ink);
+    color: var(--bg);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'Fraunces', serif;
+    font-weight: 600;
+    font-size: 24px;
+    flex-shrink: 0;
+  }
+  .intro-card .intro-mark .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--amber); display: inline-block; margin-left: 2px; margin-bottom: -1px; }
+  .intro-card .body {
+    font-size: 15px;
+    color: var(--ink-2);
+    line-height: 1.7;
+  }
+  .intro-card .body strong { font-weight: 600; color: var(--ink); }
+  .intro-card .body em { font-family: 'Fraunces', serif; font-style: italic; color: var(--amber); font-weight: 400; }
+
+  /* Recording bar (bottom, appears when mic pressed) */
+  .recording-hint {
+    position: fixed;
+    bottom: 32px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: var(--ink);
+    color: var(--bg);
+    padding: 10px 18px;
+    border-radius: 12px;
+    font-size: 12.5px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    box-shadow: 0 8px 24px -8px rgba(0,0,0,0.25);
+  }
+  .recording-hint .dot {
+    width: 6px; height: 6px; border-radius: 50%;
+    background: var(--amber);
+  }
+</style>
+</head>
+<body>
+
+<div class="canvas">
+
+  <aside class="rail">
+    <div class="mark">f<span class="dot"></span></div>
+    <div class="nav">
+      <div class="nav-item" title="Activity">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+      </div>
+      <div class="nav-item" title="Apps">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+      </div>
+      <div class="nav-item" title="Schedules">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 14"/></svg>
+      </div>
+      <div class="nav-item active" title="Memory">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2C7 2 4 6 4 10c0 3 2 5 2 7v3h12v-3c0-2 2-4 2-7 0-4-3-8-8-8z"/><line x1="9" y1="20" x2="15" y2="20"/></svg>
+      </div>
+      <div class="nav-item" title="Channels">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"/><line x1="2" y1="9" x2="22" y2="9"/></svg>
+      </div>
+    </div>
+    <div class="nav-grow"></div>
+    <div class="avatar">F</div>
+  </aside>
+
+  <main class="main">
+
+    <div class="topbar">
+      <div class="breadcrumb">
+        <span class="ws"><span class="ws-dot"></span> Floom HQ</span>
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+        <h1>Memory</h1>
+      </div>
+      <div class="topbar-spacer"></div>
+      <div class="voice-add">
+        <div class="mic-chip">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3z"/><path d="M19 11a1 1 0 0 0-2 0 5 5 0 0 1-10 0 1 1 0 0 0-2 0 7 7 0 0 0 6 6.9V20H8a1 1 0 0 0 0 2h8a1 1 0 0 0 0-2h-3v-2.1A7 7 0 0 0 19 11z"/></svg>
+        </div>
+        <span>Tell me more about your team</span>
+      </div>
+    </div>
+
+    <div class="scroll">
+      <div class="content">
+
+        <div class="page-header">
+          <h2>What I know about <em>Floom HQ</em>.</h2>
+          <p>
+            Everything below is something the agent learned from a real source. Hover any fact
+            to see where it came from and when. Edit anything that's wrong. Hold the mic to add
+            new facts by voice.
+          </p>
+        </div>
+
+        <!-- Intro card -->
+        <div class="intro-card">
+          <div class="intro-mark">f<span class="dot"></span></div>
+          <div class="body">
+            You're <strong>Federico De Ponte</strong>, building <em>Floom</em> full-time after leaving SCAILE in March.
+            You moved to San Francisco in April 2026 for f.inc. Your dev environment is AX41, production
+            is Hetzner, and the Mac is your source of truth. You prefer <strong>voice notes on WhatsApp</strong>
+            over typed messages, serif headlines for warmth, and no em dashes ever.
+          </div>
+        </div>
+
+        <!-- Team -->
+        <div class="category">
+          <div class="cat-header">
+            <h3>
+              <div class="cat-icon">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+              </div>
+              Team
+            </h3>
+            <span class="count">8 facts</span>
+          </div>
+          <div class="facts">
+            <div class="fact">
+              <div>
+                <div class="fact-key">Co-founder</div>
+                <div class="fact-value">Vlad Ionescu handles infra and backend. Rewrote Floom in April.</div>
+              </div>
+              <div class="fact-source">
+                <span class="from">GitHub floomhq/floom</span>
+                <span class="when">18 commits this week</span>
+              </div>
+              <div class="fact-edit">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4 12.5-12.5z"/></svg>
+              </div>
+            </div>
+            <div class="fact">
+              <div>
+                <div class="fact-key">OpenPaper co-founder</div>
+                <div class="fact-value">Gourav Chakraborty, based in India. Owns real-payment testing and credits.</div>
+              </div>
+              <div class="fact-source">
+                <span class="from">WhatsApp thread</span>
+                <span class="when">last message 2d ago</span>
+              </div>
+              <div class="fact-edit">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4 12.5-12.5z"/></svg>
+              </div>
+            </div>
+            <div class="fact">
+              <div>
+                <div class="fact-key">FlyFast beta tester</div>
+                <div class="fact-value">Yash, very active in #beta-testers on Slack. Prefers direct answers with booking links.</div>
+              </div>
+              <div class="fact-source">
+                <span class="from">Slack #beta-testers</span>
+                <span class="when">inferred from 14 threads</span>
+              </div>
+              <div class="fact-edit">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4 12.5-12.5z"/></svg>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tools & infra -->
+        <div class="category">
+          <div class="cat-header">
+            <h3>
+              <div class="cat-icon">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
+              </div>
+              Tools & infra
+            </h3>
+            <span class="count">14 facts</span>
+          </div>
+          <div class="facts">
+            <div class="fact">
+              <div>
+                <div class="fact-key">Dev server</div>
+                <div class="fact-value">AX41 at 65.21.90.216 via Hetzner. Used for dev, localhost, Claude Code, and browser automation.</div>
+              </div>
+              <div class="fact-source">
+                <span class="from">CLAUDE.md</span>
+                <span class="when">confirmed 14x this week</span>
+              </div>
+              <div class="fact-edit">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4 12.5-12.5z"/></svg>
+              </div>
+            </div>
+            <div class="fact">
+              <div>
+                <div class="fact-key">Production VPS</div>
+                <div class="fact-value">Hetzner small VPS at 91.99.110.206. Used for video hosting and production-only deployments.</div>
+              </div>
+              <div class="fact-source">
+                <span class="from">SSH config + CLAUDE.md</span>
+                <span class="when">stable</span>
+              </div>
+              <div class="fact-edit">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4 12.5-12.5z"/></svg>
+              </div>
+            </div>
+            <div class="fact">
+              <div>
+                <div class="fact-key">Email</div>
+                <div class="fact-value">team@floom.dev, all @floom.dev forwards to depontefede@gmail.com via IONOS.</div>
+              </div>
+              <div class="fact-source">
+                <span class="from">IONOS control panel</span>
+                <span class="when">confirmed last month</span>
+              </div>
+              <div class="fact-edit">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4 12.5-12.5z"/></svg>
+              </div>
+            </div>
+            <div class="fact">
+              <div>
+                <div class="fact-key">Deployment stack</div>
+                <div class="fact-value">Vercel for frontends, Docker on Hetzner for backends, GCP Cloud Run for OpenPaper API. Never Render.</div>
+              </div>
+              <div class="fact-source">
+                <span class="from">memory/deployments.md</span>
+                <span class="when">last edited 6 days ago</span>
+              </div>
+              <div class="fact-edit">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4 12.5-12.5z"/></svg>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Preferences -->
+        <div class="category">
+          <div class="cat-header">
+            <h3>
+              <div class="cat-icon">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+              </div>
+              Voice & taste
+            </h3>
+            <span class="count">11 facts</span>
+          </div>
+          <div class="facts">
+            <div class="fact">
+              <div>
+                <div class="fact-key">Writing style</div>
+                <div class="fact-value">No em dashes. Real umlauts. No "Hey X". TLDR first. Tables over paragraphs.</div>
+              </div>
+              <div class="fact-source">
+                <span class="from">MEMORY.md</span>
+                <span class="when">reinforced 23x</span>
+              </div>
+              <div class="fact-edit">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4 12.5-12.5z"/></svg>
+              </div>
+            </div>
+            <div class="fact">
+              <div>
+                <div class="fact-key">Design anti-patterns</div>
+                <div class="fact-value">No emojis in UI. No colored left borders on cards. No gradient-on-everything. Real SVG logos, never text-in-circles.</div>
+              </div>
+              <div class="fact-source">
+                <span class="from">CLAUDE.md</span>
+                <span class="when">7 corrections logged</span>
+              </div>
+              <div class="fact-edit">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4 12.5-12.5z"/></svg>
+              </div>
+            </div>
+            <div class="fact">
+              <div>
+                <div class="fact-key">Input preference</div>
+                <div class="fact-value"><em>Voice notes on WhatsApp</em> over typed messages. Press-and-hold, release. The canonical Floom gesture.</div>
+              </div>
+              <div class="fact-source">
+                <span class="from">inferred from WhatsApp history</span>
+                <span class="when">94% of inputs last 30d</span>
+              </div>
+              <div class="fact-edit">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4 12.5-12.5z"/></svg>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Active projects -->
+        <div class="category">
+          <div class="cat-header">
+            <h3>
+              <div class="cat-icon">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+              </div>
+              Active projects
+            </h3>
+            <span class="count">6 facts</span>
+          </div>
+          <div class="facts">
+            <div class="fact">
+              <div>
+                <div class="fact-key">Floom</div>
+                <div class="fact-value">Open-source operations agent (floomhq/floom), private app (runit-app), live at docker.floom.dev. Main focus.</div>
+              </div>
+              <div class="fact-source">
+                <span class="from">github + MEMORY.md</span>
+                <span class="when">18 PRs merged this week</span>
+              </div>
+              <div class="fact-edit">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4 12.5-12.5z"/></svg>
+              </div>
+            </div>
+            <div class="fact">
+              <div>
+                <div class="fact-key">OpenPaper</div>
+                <div class="fact-value">With Gourav. Backend on GCP Cloud Run. Credits bug #125 (P0) is Gourav's domain. Don't fix credits logic in frontend.</div>
+              </div>
+              <div class="fact-source">
+                <span class="from">MEMORY.md + WhatsApp</span>
+                <span class="when">active</span>
+              </div>
+              <div class="fact-edit">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 3 3L7 19l-4 1 1-4 12.5-12.5z"/></svg>
+              </div>
+            </div>
+            <div class="fact">
+              <div>
+                <div class="fact-key">FlyFast</div>
+                <div class="fact-value">Production flight search, repo buildingopen/opensky branch main. Yash is the most active beta tester.</div>
+              </div>
+              <div class="fact-source">
+                <span class="from">MEMORY.md + Slack</span>
+                <span class="when">active</span>
+              </div>
+              <div class="fact-edit">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4 12.5-12.5z"/></svg>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<!-- Recording hint -->
+<div class="recording-hint">
+  <div class="dot"></div>
+  Hold the mic, talk about your team, release. I'll add it here.
+</div>
+
+</body>
+</html>

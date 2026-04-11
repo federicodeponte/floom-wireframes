@@ -1,0 +1,795 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Floom v3.1 — Channels Grid</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #FAF8F5;
+    --bg-soft: #F5F1EA;
+    --bg-card: #FFFEFB;
+    --ink: #1A1A1A;
+    --ink-2: #3A3631;
+    --muted: #6B6760;
+    --muted-2: #9A948B;
+    --hairline: #EAE4DA;
+    --hairline-strong: #DDD5C6;
+    --amber: #C2410C;
+    --amber-soft: #FDF0E5;
+    --amber-tint: #FBE4CE;
+    --green: #22C55E;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+    -webkit-font-smoothing: antialiased;
+    font-feature-settings: 'cv11', 'ss01', 'ss03';
+    line-height: 1.55;
+  }
+  .serif { font-family: 'Fraunces', Georgia, serif; font-optical-sizing: auto; }
+
+  .wrap { max-width: 1280px; margin: 0 auto; padding: 72px 48px 120px; }
+
+  .header { text-align: center; max-width: 680px; margin: 0 auto 64px; }
+  .header .eyebrow {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    font-weight: 600;
+    color: var(--amber);
+    margin-bottom: 12px;
+  }
+  .header h1 {
+    font-family: 'Fraunces', serif;
+    font-size: 52px;
+    font-weight: 500;
+    letter-spacing: -0.025em;
+    line-height: 1.05;
+    margin: 0 0 16px;
+  }
+  .header h1 em { font-style: italic; color: var(--amber); font-weight: 400; }
+  .header p {
+    font-size: 17px;
+    color: var(--muted);
+    line-height: 1.6;
+    margin: 0;
+  }
+  .header a {
+    color: var(--amber); text-decoration: none;
+    font-size: 13px;
+    display: inline-flex; align-items: center; gap: 6px;
+    margin-top: 20px;
+  }
+  .header a:hover { text-decoration: underline; }
+
+  /* GRID — 5-up */
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 32px;
+    align-items: start;
+  }
+  .grid .cell-1 { grid-column: 1; grid-row: 1; }
+  .grid .cell-2 { grid-column: 2; grid-row: 1; }
+  .grid .cell-3 { grid-column: 3; grid-row: 1; }
+  .grid .cell-4 { grid-column: 1 / span 2; grid-row: 2; }
+  .grid .cell-5 { grid-column: 3; grid-row: 2; }
+
+  .card {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+  .card-frame {
+    background: var(--bg-card);
+    border: 1px solid var(--hairline);
+    border-radius: 20px;
+    overflow: hidden;
+    min-height: 420px;
+    display: flex;
+    flex-direction: column;
+  }
+  .card-caption {
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+  }
+  .card-num {
+    font-family: 'Fraunces', serif;
+    font-style: italic;
+    font-size: 28px;
+    color: var(--amber);
+    font-weight: 400;
+    line-height: 1;
+    padding-top: 2px;
+  }
+  .card-caption h3 {
+    font-family: 'Fraunces', serif;
+    font-size: 18px;
+    font-weight: 500;
+    letter-spacing: -0.01em;
+    margin: 0 0 3px;
+  }
+  .card-caption .role {
+    font-size: 11.5px;
+    color: var(--amber);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    font-weight: 600;
+    margin-bottom: 4px;
+  }
+  .card-caption p {
+    font-size: 13px;
+    color: var(--muted);
+    line-height: 1.55;
+    margin: 0;
+  }
+
+  /* ---------- 1. WHATSAPP VOICE NOTE ---------- */
+  .wa-mini {
+    background: #efeae2;
+    background-image: radial-gradient(circle at 20% 30%, rgba(0,0,0,0.02) 1px, transparent 1px),
+                      radial-gradient(circle at 70% 70%, rgba(0,0,0,0.02) 1px, transparent 1px);
+    background-size: 60px 60px, 40px 40px;
+    flex: 1;
+    padding: 14px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .wa-mini .wa-header-mini {
+    background: #f6f6f6;
+    margin: -14px -12px 4px;
+    padding: 10px 12px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    border-bottom: 1px solid #d1d1d6;
+  }
+  .wa-mini .wa-header-mini .avatar {
+    width: 32px; height: 32px;
+    border-radius: 50%;
+    background: #1A1A1A;
+    color: white;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'Fraunces', serif;
+    font-weight: 600;
+    font-size: 15px;
+  }
+  .wa-mini .wa-header-mini .avatar .dot { width: 4px; height: 4px; border-radius: 50%; background: var(--amber); display: inline-block; margin-left: 1px; margin-bottom: -1px; }
+  .wa-mini .wa-header-mini .name { font-size: 14px; font-weight: 600; color: #111b21; }
+  .wa-mini .wa-header-mini .status { font-size: 11px; color: #667781; }
+  .wa-bubble {
+    max-width: 86%;
+    font-size: 13px;
+    line-height: 1.4;
+    color: #111b21;
+    padding: 6px 9px 7px;
+    border-radius: 7.5px;
+    box-shadow: 0 1px 0.5px rgba(0,0,0,0.1);
+  }
+  .wa-bubble.in { background: #fff; align-self: flex-start; }
+  .wa-bubble.out { background: #d9fdd3; align-self: flex-end; }
+  .wa-bubble.voice {
+    min-width: 180px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 7px 9px;
+  }
+  .wa-bubble.voice .vavatar {
+    width: 26px; height: 26px;
+    border-radius: 50%;
+    background: var(--amber);
+    color: white;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'Fraunces', serif;
+    font-size: 11px;
+    font-weight: 600;
+    flex-shrink: 0;
+  }
+  .wa-bubble.voice .play {
+    color: #667781;
+    display: flex;
+    align-items: center;
+  }
+  .wa-bubble.voice .wave {
+    flex: 1;
+    height: 20px;
+    display: flex;
+    align-items: center;
+    gap: 1.5px;
+  }
+  .wa-bubble.voice .wave .bar {
+    flex: 1;
+    background: #0a7a4b;
+    border-radius: 1px;
+    opacity: 0.55;
+  }
+  .wa-bubble.voice .duration { font-size: 10px; color: #667781; font-variant-numeric: tabular-nums; }
+  .wa-bubble.transcription {
+    font-size: 11.5px;
+    color: #3A3631;
+    align-self: flex-start;
+    background: rgba(255,255,255,0.94);
+    font-style: italic;
+  }
+  .wa-bubble.transcription .heard {
+    font-size: 9px;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    font-weight: 600;
+    color: var(--amber);
+    font-style: normal;
+    margin-bottom: 2px;
+    display: block;
+  }
+
+  /* ---------- 2. SLACK ---------- */
+  .slack-mini {
+    background: #fff;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+  }
+  .slack-header-mini {
+    background: #4a154b;
+    color: white;
+    padding: 10px 16px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 13px;
+  }
+  .slack-header-mini .hashtag { opacity: 0.7; }
+  .slack-header-mini .channel { font-weight: 600; }
+  .slack-messages {
+    padding: 14px 16px;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .slack-msg {
+    display: flex;
+    gap: 10px;
+    align-items: flex-start;
+  }
+  .slack-msg .avatar {
+    width: 32px; height: 32px;
+    border-radius: 6px;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 13px;
+    font-weight: 600;
+    color: white;
+  }
+  .slack-msg .avatar.floom {
+    background: #1A1A1A;
+    font-family: 'Fraunces', serif;
+  }
+  .slack-msg .avatar.floom .dot { width: 4px; height: 4px; border-radius: 50%; background: var(--amber); display: inline-block; margin-left: 1px; margin-bottom: -1px; }
+  .slack-msg .avatar.vlad { background: #c9671d; }
+  .slack-msg .body { flex: 1; min-width: 0; }
+  .slack-msg .name-row {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    margin-bottom: 2px;
+  }
+  .slack-msg .name { font-size: 13.5px; font-weight: 700; color: #1d1c1d; }
+  .slack-msg .bot-tag {
+    font-size: 9px;
+    background: #e8e8e8;
+    color: #616061;
+    padding: 1px 4px;
+    border-radius: 2px;
+    font-weight: 600;
+    text-transform: uppercase;
+  }
+  .slack-msg .time { font-size: 11px; color: #616061; font-variant-numeric: tabular-nums; }
+  .slack-msg .text { font-size: 13px; color: #1d1c1d; line-height: 1.45; }
+  .slack-msg .text strong { font-weight: 700; }
+  .slack-msg .text .mention {
+    background: #f4ede4;
+    color: #1264a3;
+    padding: 1px 3px;
+    border-radius: 3px;
+    font-weight: 500;
+  }
+  .slack-attach {
+    margin-top: 8px;
+    border-left: 3px solid var(--amber);
+    padding: 8px 12px;
+    background: #f8f8f8;
+    border-radius: 0 4px 4px 0;
+    font-size: 12px;
+    color: #1d1c1d;
+  }
+  .slack-attach .title { font-weight: 600; margin-bottom: 3px; }
+  .slack-attach .sub { color: #616061; font-size: 11px; }
+
+  /* ---------- 3. EMAIL ---------- */
+  .email-mini {
+    background: var(--bg);
+    flex: 1;
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+  }
+  .email-from {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding-bottom: 14px;
+    border-bottom: 1px solid var(--hairline);
+    margin-bottom: 14px;
+  }
+  .email-from .avatar {
+    width: 36px; height: 36px;
+    border-radius: 50%;
+    background: #1A1A1A;
+    color: white;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'Fraunces', serif;
+    font-weight: 600;
+    font-size: 16px;
+  }
+  .email-from .avatar .dot { width: 4px; height: 4px; border-radius: 50%; background: var(--amber); display: inline-block; margin-left: 1px; margin-bottom: -1px; }
+  .email-from .who { flex: 1; }
+  .email-from .name { font-size: 13px; font-weight: 600; color: var(--ink); }
+  .email-from .addr { font-size: 11.5px; color: var(--muted); }
+  .email-from .when { font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .email-subject {
+    font-family: 'Fraunces', serif;
+    font-size: 18px;
+    font-weight: 500;
+    letter-spacing: -0.01em;
+    line-height: 1.2;
+    margin-bottom: 14px;
+  }
+  .email-body {
+    font-size: 12.5px;
+    color: var(--ink-2);
+    line-height: 1.6;
+  }
+  .email-body p { margin: 0 0 10px; }
+  .email-digest-row {
+    display: flex;
+    gap: 10px;
+    padding: 8px 0;
+    border-top: 1px solid var(--hairline);
+    font-size: 12px;
+    color: var(--ink-2);
+    align-items: center;
+  }
+  .email-digest-row:last-child { padding-bottom: 0; }
+  .email-digest-row .dot-g { width: 6px; height: 6px; border-radius: 50%; background: var(--green); flex-shrink: 0; }
+  .email-digest-row .dot-a { width: 6px; height: 6px; border-radius: 50%; background: var(--amber); flex-shrink: 0; }
+  .email-digest-row .label { flex: 1; }
+  .email-digest-row .time { color: var(--muted); font-size: 11px; font-variant-numeric: tabular-nums; }
+
+  /* ---------- 4. MCP TERMINAL ---------- */
+  .mcp-mini {
+    background: #1a1817;
+    color: #f5f1ea;
+    flex: 1;
+    padding: 20px 22px;
+    font-family: 'JetBrains Mono', ui-monospace, monospace;
+    font-size: 12.5px;
+    line-height: 1.7;
+    overflow: hidden;
+  }
+  .mcp-mini .prompt { color: #c2410c; }
+  .mcp-mini .dim { color: #85807a; }
+  .mcp-mini .ok { color: #22c55e; }
+  .mcp-mini .warn { color: #f59e0b; }
+  .mcp-mini .user { color: #ffffff; }
+  .mcp-mini .cursor {
+    display: inline-block;
+    width: 7px;
+    height: 14px;
+    background: #c2410c;
+    vertical-align: middle;
+    margin-left: 2px;
+    animation: blink 1s steps(2) infinite;
+  }
+  @keyframes blink { 50% { opacity: 0; } }
+  .mcp-mini .window-chrome {
+    display: flex;
+    gap: 6px;
+    margin: -20px -22px 16px;
+    padding: 10px 14px;
+    background: #0f0d0c;
+    border-bottom: 1px solid #2a2625;
+  }
+  .mcp-mini .window-chrome .dot {
+    width: 11px; height: 11px; border-radius: 50%;
+  }
+  .mcp-mini .window-chrome .dot.r { background: #ff5f57; }
+  .mcp-mini .window-chrome .dot.y { background: #febc2e; }
+  .mcp-mini .window-chrome .dot.g { background: #28c840; }
+  .mcp-mini .window-chrome .title {
+    flex: 1;
+    text-align: center;
+    font-size: 11px;
+    color: #85807a;
+    font-family: 'Inter', sans-serif;
+  }
+
+  /* ---------- 5. WEB FEED SNIPPET ---------- */
+  .web-mini {
+    background: var(--bg);
+    flex: 1;
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+  }
+  .web-mini .web-header-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 18px;
+  }
+  .web-mini .web-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--green); }
+  .web-mini .web-ws {
+    font-size: 11.5px;
+    color: var(--muted);
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 10px;
+    background: var(--bg-card);
+    border: 1px solid var(--hairline);
+    border-radius: 7px;
+    font-weight: 500;
+  }
+  .web-mini .web-title {
+    font-family: 'Fraunces', serif;
+    font-size: 16px;
+    font-weight: 500;
+    letter-spacing: -0.01em;
+    margin-left: auto;
+  }
+  .web-mini .web-entries {
+    display: flex;
+    flex-direction: column;
+  }
+  .web-mini .web-entry {
+    display: grid;
+    grid-template-columns: 24px 1fr auto;
+    gap: 12px;
+    padding: 11px 4px;
+    border-bottom: 1px solid var(--hairline);
+    align-items: center;
+  }
+  .web-mini .web-entry:last-child { border-bottom: none; }
+  .web-mini .web-icon {
+    width: 24px; height: 24px;
+    border-radius: 7px;
+    background: var(--bg-card);
+    border: 1px solid var(--hairline);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--muted);
+  }
+  .web-mini .web-headline {
+    font-size: 13px;
+    color: var(--ink);
+    font-weight: 500;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .web-mini .web-dot-g {
+    width: 6px; height: 6px; border-radius: 50%; background: var(--green);
+  }
+  .web-mini .web-time {
+    font-size: 11.5px;
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* ---------- FOOTER ---------- */
+  .footer-note {
+    max-width: 680px;
+    margin: 72px auto 0;
+    padding: 24px 28px;
+    background: var(--bg-card);
+    border: 1px solid var(--hairline);
+    border-radius: 16px;
+    text-align: center;
+    font-size: 13.5px;
+    color: var(--muted);
+    line-height: 1.65;
+  }
+  .footer-note strong { color: var(--ink); font-weight: 600; }
+</style>
+</head>
+<body>
+
+<div class="wrap">
+
+  <div class="header">
+    <div class="eyebrow">04 · One brain, five surfaces</div>
+    <h1>Same agent, <em>many faces</em>.</h1>
+    <p>
+      Floom meets Federico wherever he already is. WhatsApp, Slack, his inbox, his terminal,
+      the web app. Same memory, same decisions, but each surface speaks its native language.
+    </p>
+    <a href="index.html">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
+      Back to wireframes
+    </a>
+  </div>
+
+  <div class="grid">
+
+    <!-- 1. WHATSAPP VOICE -->
+    <div class="card cell-1">
+      <div class="card-frame">
+        <div class="wa-mini">
+          <div class="wa-header-mini">
+            <div class="avatar">f<span class="dot"></span></div>
+            <div>
+              <div class="name">Floom</div>
+              <div class="status">online</div>
+            </div>
+          </div>
+          <div class="wa-bubble out voice">
+            <div class="vavatar">F</div>
+            <div class="play">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><polygon points="7 5 19 12 7 19 7 5"/></svg>
+            </div>
+            <div class="wave">
+              <div class="bar" style="height:5px;"></div>
+              <div class="bar" style="height:11px;"></div>
+              <div class="bar" style="height:16px;"></div>
+              <div class="bar" style="height:9px;"></div>
+              <div class="bar" style="height:18px;"></div>
+              <div class="bar" style="height:8px;"></div>
+              <div class="bar" style="height:13px;"></div>
+              <div class="bar" style="height:20px;"></div>
+              <div class="bar" style="height:10px;"></div>
+              <div class="bar" style="height:7px;"></div>
+              <div class="bar" style="height:14px;"></div>
+              <div class="bar" style="height:17px;"></div>
+              <div class="bar" style="height:11px;"></div>
+              <div class="bar" style="height:6px;"></div>
+            </div>
+            <div class="duration">0:07</div>
+          </div>
+          <div class="wa-bubble in transcription">
+            <span class="heard">Heard</span>
+            "check stripe, sketch a pipe if it's real"
+          </div>
+          <div class="wa-bubble in">
+            Checked. Real. €99 from a new Pro signup. Drafting a welcome pipe now.
+          </div>
+        </div>
+      </div>
+      <div class="card-caption">
+        <div class="card-num">1.</div>
+        <div>
+          <div class="role">Voice, primary</div>
+          <h3>WhatsApp</h3>
+          <p>Federico's canonical input is a voice note. The agent transcribes what it heard, acts, and reports back in the same thread.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- 2. SLACK -->
+    <div class="card cell-2">
+      <div class="card-frame">
+        <div class="slack-mini">
+          <div class="slack-header-mini">
+            <span class="hashtag">#</span>
+            <span class="channel">floom-hq</span>
+          </div>
+          <div class="slack-messages">
+            <div class="slack-msg">
+              <div class="avatar floom">f<span class="dot"></span></div>
+              <div class="body">
+                <div class="name-row">
+                  <span class="name">Floom</span>
+                  <span class="bot-tag">App</span>
+                  <span class="time">7:45 AM</span>
+                </div>
+                <div class="text">Morning summary for <strong>Floom HQ</strong>. Three things fixed overnight, one draft ready, one decision waiting on <span class="mention">@federico</span>.</div>
+                <div class="slack-attach">
+                  <div class="title">Stripe webhook unhandled</div>
+                  <div class="sub">Real payment €99. Pipe drafted, tested on fake event. OK to ship?</div>
+                </div>
+              </div>
+            </div>
+            <div class="slack-msg">
+              <div class="avatar vlad">V</div>
+              <div class="body">
+                <div class="name-row">
+                  <span class="name">Vlad</span>
+                  <span class="time">8:12 AM</span>
+                </div>
+                <div class="text"><span class="mention">@Floom</span> ship it, I'll review the code after standup</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="card-caption">
+        <div class="card-num">2.</div>
+        <div>
+          <div class="role">Team surface</div>
+          <h3>Slack</h3>
+          <p>The same brief, posted to the team channel. Teammates can @-mention Floom directly to approve, ask, or delegate.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- 3. EMAIL -->
+    <div class="card cell-3">
+      <div class="card-frame">
+        <div class="email-mini">
+          <div class="email-from">
+            <div class="avatar">f<span class="dot"></span></div>
+            <div class="who">
+              <div class="name">Floom</div>
+              <div class="addr">brief@floom.dev</div>
+            </div>
+            <div class="when">7:45 AM</div>
+          </div>
+          <div class="email-subject">Quiet night. 3 fixes, 1 draft, 1 decision.</div>
+          <div class="email-body">
+            <div class="email-digest-row">
+              <div class="dot-g"></div>
+              <div class="label">Fixed OpenKeyword, refreshed Gmail auth, backed up 3 databases</div>
+              <div class="time">3</div>
+            </div>
+            <div class="email-digest-row">
+              <div class="dot-a"></div>
+              <div class="label">Drafted "AI visibility in 2026" — on staging</div>
+              <div class="time">1</div>
+            </div>
+            <div class="email-digest-row">
+              <div class="dot-a"></div>
+              <div class="label">Stripe webhook unhandled — pipe drafted</div>
+              <div class="time">1</div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="card-caption">
+        <div class="card-num">3.</div>
+        <div>
+          <div class="role">Daily digest</div>
+          <h3>Email</h3>
+          <p>A once-a-day receipt for people who live in their inbox. One glance says "was last night fine, and if not, what needs me".</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- 4. MCP TERMINAL — spans two cols -->
+    <div class="card cell-4">
+      <div class="card-frame">
+        <div class="mcp-mini">
+          <div class="window-chrome">
+            <div class="dot r"></div>
+            <div class="dot y"></div>
+            <div class="dot g"></div>
+            <div class="title">claude — floom mcp — ~/floom-hq</div>
+          </div>
+<span class="prompt">claude&gt;</span> <span class="user">/floom run OpenKeyword topic="AI visibility"</span>
+<span class="dim">→ connecting to floom-hq workspace…</span>
+<span class="dim">→ loaded memory (12 apps, 4 schedules, 143 facts)</span>
+<span class="ok">✓</span> pipe executed in 3.1s
+<span class="ok">✓</span> 45 keywords collected
+<span class="dim">  top rising: "model citing", "generative engine optimization", "llm.txt"</span>
+<span class="ok">✓</span> dispatched to OpenAnalytics
+
+<span class="prompt">claude&gt;</span> <span class="user">/floom status</span>
+<span class="dim">Floom HQ</span>  <span class="ok">● healthy</span>  <span class="dim">14 apps, 0 errors, disk 41%</span>
+<span class="dim">last night</span>  <span class="ok">3 fixed</span>  <span class="warn">1 needs you</span>  <span class="dim">5 scheduled runs clean</span>
+
+<span class="prompt">claude&gt;</span> <span class="user">/floom ask "why did OpenKeyword fail at 08:15?"</span>
+<span class="dim">→ searching activity log…</span>
+<span class="dim">The <span class="user">SERP_API_KEY</span> env var was missing after the April 9 workspace</span>
+<span class="dim">clone. I pulled a valid key from your vault and re-ran. Auto-resolved</span>
+<span class="dim">at 09:15. Fix category: <span class="warn">secret</span>.</span>
+
+<span class="prompt">claude&gt;</span> <span class="cursor"></span>
+        </div>
+      </div>
+      <div class="card-caption">
+        <div class="card-num">4.</div>
+        <div>
+          <div class="role">Technical surface</div>
+          <h3>Claude Code MCP</h3>
+          <p>Floom exposes its brain as MCP tools so Federico can run pipes, check status, and ask why-questions directly from his terminal without leaving Claude Code.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- 5. WEB FEED -->
+    <div class="card cell-5">
+      <div class="card-frame">
+        <div class="web-mini">
+          <div class="web-header-row">
+            <div class="web-ws"><span class="web-dot"></span> Floom HQ</div>
+            <div class="web-title">Today</div>
+          </div>
+          <div class="web-entries">
+            <div class="web-entry">
+              <div class="web-icon">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
+              </div>
+              <div class="web-headline"><span class="web-dot-g"></span>Fixed OpenKeyword</div>
+              <div class="web-time">09:15</div>
+            </div>
+            <div class="web-entry">
+              <div class="web-icon">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18M3 12h18"/><circle cx="12" cy="12" r="9"/></svg>
+              </div>
+              <div class="web-headline">Drafted blog post</div>
+              <div class="web-time">08:30</div>
+            </div>
+            <div class="web-entry">
+              <div class="web-icon">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7 v5 l3 2"/></svg>
+              </div>
+              <div class="web-headline"><span class="web-dot-g"></span>Refreshed Gmail auth</div>
+              <div class="web-time">08:02</div>
+            </div>
+            <div class="web-entry">
+              <div class="web-icon">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
+              </div>
+              <div class="web-headline">Ran health sweep</div>
+              <div class="web-time">07:45</div>
+            </div>
+            <div class="web-entry">
+              <div class="web-icon">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16v16H4z"/><polyline points="4 9 20 9"/></svg>
+              </div>
+              <div class="web-headline"><span class="web-dot-g"></span>Backed up databases</div>
+              <div class="web-time">05:00</div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="card-caption">
+        <div class="card-num">5.</div>
+        <div>
+          <div class="role">Deep review</div>
+          <h3>Web feed</h3>
+          <p>The full activity feed at floom.dev. For when Federico wants to read receipts in chronological detail and dig into any entry.</p>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <div class="footer-note">
+    One brain, one memory, one personality. Every surface is a different face of the same agent —
+    so Federico never has to re-explain his company to Floom, no matter which channel he's in.
+    <strong>WhatsApp voice is where most of the work happens.</strong> Everything else is a projection.
+  </div>
+
+</div>
+
+</body>
+</html>
