@@ -177,13 +177,13 @@ export function Marketplace() {
       </div>
 
       {/* Category tabs */}
-      <div className="mb-4 flex items-center gap-1 border-b border-border">
+      <div className="mb-4 flex items-center gap-1 border-b border-border overflow-x-auto -mx-4 px-4 sm:mx-0 sm:px-0 scrollbar-none">
         {CATEGORY_ORDER.map((cat) => (
           <button
             key={cat}
             type="button"
             onClick={() => setActiveCategory(cat)}
-            className={`px-3 py-2 text-sm font-medium transition-colors relative ${
+            className={`px-3 py-2 text-sm font-medium transition-colors relative shrink-0 whitespace-nowrap ${
               activeCategory === cat
                 ? "text-foreground"
                 : "text-muted-foreground hover:text-foreground"

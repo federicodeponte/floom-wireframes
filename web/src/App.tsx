@@ -12,6 +12,14 @@ import {
   ExternalLink,
   LogOut,
   Bell,
+  Menu,
+  X,
+  LayoutGrid,
+  Network,
+  Store,
+  BarChart3,
+  Activity,
+  MessageSquare,
 } from "lucide-react";
 import { Dashboard } from "./pages/Dashboard";
 import { AppDetail } from "./pages/AppDetail";
@@ -118,12 +126,33 @@ export function App() {
   const [workspaces, setWorkspaces] = useState<Workspace[]>([]);
   const [activeWorkspace, setActiveWorkspace] = useState<Workspace | null>(null);
   const [wsKey, setWsKey] = useState(0); // bump to force child re-render on workspace switch
+  const [mobileNavOpen, setMobileNavOpen] = useState(false);
 
   useEffect(() => {
     const onChange = () => setRoute(parseHash(window.location.hash));
     window.addEventListener("hashchange", onChange);
     return () => window.removeEventListener("hashchange", onChange);
   }, []);
+
+  // Close the mobile drawer automatically on route change.
+  useEffect(() => {
+    setMobileNavOpen(false);
+  }, [route.name, route.id, route.slug]);
+
+  // Close on Escape, lock body scroll while the drawer is open.
+  useEffect(() => {
+    if (!mobileNavOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setMobileNavOpen(false);
+    };
+    window.addEventListener("keydown", onKey);
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      document.body.style.overflow = prevOverflow;
+    };
+  }, [mobileNavOpen]);
 
   const loadWorkspaces = useCallback(() => {
     api.listWorkspaces().then((ws) => {
@@ -213,7 +242,7 @@ export function App() {
     >
       <header className="border-b border-border" style={{ backgroundColor: "#ffffff" }}>
         <div className="max-w-6xl mx-auto px-4 sm:px-6 py-4 flex items-center justify-between gap-2">
-          {/* --- Left: logo + 2 primary nav items (Apps, Marketplace) --- */}
+          {/* --- Left: logo + 3 primary nav items (Apps, Engine, Marketplace) --- */}
           <div className="flex items-center gap-3 sm:gap-6 min-w-0">
             <a
               href="#/"
@@ -234,7 +263,7 @@ export function App() {
                 Floom<span className="text-muted-foreground hidden sm:inline"> Docker</span>
               </span>
             </a>
-            <nav className="flex items-center gap-3 sm:gap-5 text-sm min-w-0">
+            <nav className="hidden sm:flex items-center gap-3 sm:gap-5 text-sm min-w-0">
               <a
                 href="#/"
                 className={
@@ -268,21 +297,37 @@ export function App() {
             </nav>
           </div>
 
-          {/* --- Right: workspace switcher, workspace gear, account avatar --- */}
-          <div className="flex items-center gap-1 sm:gap-2 shrink-0">
+          {/* --- Right: workspace switcher + gear + account (desktop), hamburger (mobile) --- */}
+          <div className="hidden sm:flex items-center gap-1 sm:gap-2 shrink-0">
             {workspaces.length > 1 && activeWorkspace && (
-              <div className="hidden sm:block"><WorkspaceSwitcher
+              <WorkspaceSwitcher
                 workspaces={workspaces}
                 active={activeWorkspace}
                 onSwitch={handleSwitchWorkspace}
                 onCreated={loadWorkspaces}
-              /></div>
+              />
             )}
             <WorkspaceSettingsMenu currentRoute={route.name} />
             <AccountMenu onLogout={handleLogout} currentRoute={route.name} />
           </div>
+          <button
+            type="button"
+            className="sm:hidden inline-flex items-center justify-center size-11 -mr-2 rounded-md text-foreground hover:bg-muted transition-colors"
+            onClick={() => setMobileNavOpen(true)}
+            aria-label="Open navigation menu"
+            aria-expanded={mobileNavOpen}
+          >
+            <Menu className="size-5" />
+          </button>
         </div>
       </header>
+      <MobileNavDrawer
+        open={mobileNavOpen}
+        onClose={() => setMobileNavOpen(false)}
+        currentRoute={route.name}
+        currentUser={currentUser}
+        onLogout={handleLogout}
+      />
       <main className="max-w-6xl mx-auto px-4 sm:px-6 py-6 sm:py-8">
         {route.name === "dashboard" && <Dashboard key={wsKey} />}
         {route.name === "app" && route.id && <AppDetail appId={route.id} />}
@@ -326,6 +371,187 @@ function NotFound() {
       >
         Back to Apps
       </a>
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Mobile nav drawer (slide-in from the right, <sm only)
+// ---------------------------------------------------------------------------
+
+type MobileNavItem = {
+  href: string;
+  label: string;
+  icon: React.ReactNode;
+  match: (route: RouteName) => boolean;
+  adminOnly?: boolean;
+};
+
+const MOBILE_NAV_ITEMS: MobileNavItem[] = [
+  {
+    href: "#/",
+    label: "Apps",
+    icon: <LayoutGrid className="size-5" />,
+    match: (r) => r === "dashboard" || r === "app" || r === "app-docs",
+  },
+  {
+    href: "#/engine",
+    label: "Engine",
+    icon: <Network className="size-5" />,
+    match: (r) => r === "engine",
+  },
+  {
+    href: "#/marketplace",
+    label: "Marketplace",
+    icon: <Store className="size-5" />,
+    match: (r) => r === "marketplace",
+  },
+  {
+    href: "#/documents",
+    label: "Knowledge",
+    icon: <BookOpen className="size-5" />,
+    match: (r) => r === "documents",
+  },
+  {
+    href: "#/monitoring",
+    label: "Monitoring",
+    icon: <Activity className="size-5" />,
+    match: (r) => r === "monitoring",
+  },
+  {
+    href: "#/analytics",
+    label: "Analytics",
+    icon: <BarChart3 className="size-5" />,
+    match: (r) => r === "analytics",
+  },
+  {
+    href: "#/notifications",
+    label: "Notifications",
+    icon: <Bell className="size-5" />,
+    match: (r) => r === "notifications",
+  },
+  {
+    href: "#/feedback",
+    label: "Feedback",
+    icon: <MessageSquare className="size-5" />,
+    match: (r) => r === "feedback",
+  },
+  {
+    href: "#/secrets",
+    label: "Secrets",
+    icon: <KeyRound className="size-5" />,
+    match: (r) => r === "secrets",
+  },
+  {
+    href: "#/branding",
+    label: "Branding",
+    icon: <Palette className="size-5" />,
+    match: (r) => r === "branding",
+  },
+  {
+    href: "#/users",
+    label: "Users",
+    icon: <Users className="size-5" />,
+    match: (r) => r === "users",
+    adminOnly: true,
+  },
+];
+
+function MobileNavDrawer({
+  open,
+  onClose,
+  currentRoute,
+  currentUser,
+  onLogout,
+}: {
+  open: boolean;
+  onClose: () => void;
+  currentRoute: RouteName;
+  currentUser: UserSummary | null;
+  onLogout: () => void;
+}) {
+  const isAdmin = currentUser?.role === "admin";
+  const items = MOBILE_NAV_ITEMS.filter((item) => !item.adminOnly || isAdmin);
+
+  return (
+    <div
+      className={`sm:hidden fixed inset-0 z-[60] ${open ? "pointer-events-auto" : "pointer-events-none"}`}
+      aria-hidden={!open}
+    >
+      {/* Backdrop */}
+      <div
+        className={`absolute inset-0 bg-black/40 transition-opacity duration-200 ${
+          open ? "opacity-100" : "opacity-0"
+        }`}
+        onClick={onClose}
+      />
+      {/* Panel */}
+      <aside
+        role="dialog"
+        aria-modal="true"
+        aria-label="Main navigation"
+        className={`absolute top-0 right-0 h-full w-[82%] max-w-[320px] bg-white shadow-xl flex flex-col transition-transform duration-200 ease-out ${
+          open ? "translate-x-0" : "translate-x-full"
+        }`}
+      >
+        <div className="flex items-center justify-between px-4 h-14 border-b border-border shrink-0">
+          <span className="font-semibold text-base tracking-tight">Menu</span>
+          <button
+            type="button"
+            onClick={onClose}
+            className="inline-flex items-center justify-center size-11 -mr-2 rounded-md text-foreground hover:bg-muted transition-colors"
+            aria-label="Close navigation menu"
+          >
+            <X className="size-5" />
+          </button>
+        </div>
+        <nav className="flex-1 overflow-y-auto overscroll-contain py-2">
+          <ul className="flex flex-col">
+            {items.map((item) => {
+              const active = item.match(currentRoute);
+              return (
+                <li key={item.href}>
+                  <a
+                    href={item.href}
+                    onClick={onClose}
+                    className={`flex items-center gap-3 min-h-[48px] px-5 text-sm transition-colors ${
+                      active
+                        ? "bg-muted font-medium text-foreground"
+                        : "text-foreground hover:bg-muted"
+                    }`}
+                  >
+                    <span className="text-muted-foreground shrink-0">
+                      {item.icon}
+                    </span>
+                    <span className="flex-1">{item.label}</span>
+                  </a>
+                </li>
+              );
+            })}
+          </ul>
+        </nav>
+        <div className="border-t border-border px-5 py-3 shrink-0">
+          {currentUser && (
+            <div className="mb-2 text-xs text-muted-foreground truncate">
+              Signed in as{" "}
+              <span className="text-foreground font-medium">
+                {currentUser.name}
+              </span>
+            </div>
+          )}
+          <button
+            type="button"
+            onClick={() => {
+              onClose();
+              onLogout();
+            }}
+            className="w-full inline-flex items-center gap-2 min-h-[44px] px-3 rounded-md text-sm text-destructive hover:bg-destructive/10 transition-colors"
+          >
+            <LogOut className="size-4" />
+            Sign out
+          </button>
+        </div>
+      </aside>
     </div>
   );
 }

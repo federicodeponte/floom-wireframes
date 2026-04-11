@@ -233,7 +233,7 @@ export function Monitoring() {
       </Card>
 
       {/* Summary cards */}
-      <div className="grid grid-cols-3 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <Card>
           <CardContent className="pt-5 pb-4 px-5">
             <div className="flex items-center gap-2 text-red-600 mb-2">
