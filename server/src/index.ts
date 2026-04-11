@@ -27,6 +27,7 @@ import { usersRouter } from './routes/users.js';
 import { analyticsRouter } from './routes/analytics.js';
 import { notificationsRouter } from './routes/notifications.js';
 import { alertsRouter } from './routes/alerts.js';
+import { engineRouter } from './routes/engine.js';
 import { startMonitor } from './services/monitor.js';
 import {
   getCookieSecret,
@@ -164,6 +165,7 @@ app.route('/api/users', usersRouter);
 app.route('/api/analytics', analyticsRouter);
 app.route('/api/notifications', notificationsRouter);
 app.route('/api/alerts', alertsRouter);
+app.route('/api/engine', engineRouter);
 
 // ----- static web serving -----
 // In dev: ../web/dist ; in prod (dist/index.js): ../../web/dist

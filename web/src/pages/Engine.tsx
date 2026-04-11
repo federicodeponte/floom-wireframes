@@ -1,620 +1,471 @@
-import { useEffect, useState, useMemo } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  ReactFlow,
+  ReactFlowProvider,
+  Background,
+  BackgroundVariant,
+  Controls,
+  MiniMap,
+  Handle,
+  Position,
+  addEdge,
+  applyNodeChanges,
+  applyEdgeChanges,
+  type Node,
+  type Edge,
+  type Connection,
+  type NodeChange,
+  type EdgeChange,
+  type NodeProps,
+  type OnConnect,
+} from "@xyflow/react";
+import "@xyflow/react/dist/style.css";
 import { api } from "@/lib/api";
-import type {
-  AppSummary,
-  FolderSummary,
-  Workflow,
-  WorkflowStep,
-  SecretSummary,
-  DocumentSummary,
-  OAuthConnection,
-} from "@/lib/types";
-import { StatusDot } from "@/components/ui/StatusDot";
-import { Badge } from "@/components/ui/badge";
+import { generateAppIcon } from "@/lib/app-icon";
+import { Circle, Trash2 } from "lucide-react";
 
 // ---------------------------------------------------------------------------
-// Company Engine — a visual map of the entire workspace
+// Engine -- an interactive visual graph of the workspace's apps.
+//
+// Apps are draggable nodes. Drag from one node's handle to another to create
+// a "pipe" (a user-drawn connection that's persisted in the DB). Click a node
+// to open its detail page. Positions and connections survive reloads.
+//
+// Important: connections here are VISUAL metadata, not runtime wiring.
+// Workflows remain the execution engine -- this page is the map the founder
+// keeps in their head, made tangible. Federico was explicit: "don't confuse
+// the pipeline term, this is how the apps fit together, not the workflow
+// runner."
 // ---------------------------------------------------------------------------
 
-type EngineData = {
-  apps: AppSummary[];
-  folders: FolderSummary[];
-  workflows: Workflow[];
-  documents: DocumentSummary[];
-  secrets: SecretSummary[];
-  connections: OAuthConnection[];
+type GraphNodeData = {
+  appId: string;
+  name: string;
+  iconUrl: string | null;
+  status: string;
+  lastRun: { status: string; started_at: string } | null;
 };
 
-function humanCron(cron: string): string {
-  const parts = cron.trim().split(/\s+/);
-  if (parts.length < 5) return cron;
-  const [min, hour, , , dayOfWeek] = parts;
-  const hh = hour === "*" ? null : hour.padStart(2, "0");
-  const mm = min === "*" ? "00" : min.padStart(2, "0");
-  const days = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
-  if (hour === "*" && min.startsWith("*/")) return `every ${min.slice(2)} min`;
-  if (hour === "*") return `every hour at :${mm}`;
-  if (dayOfWeek !== "*" && hh) {
-    const dayName = days[Number(dayOfWeek)] ?? dayOfWeek;
-    return `${dayName} at ${hh}:${mm}`;
-  }
-  if (hh) return `daily at ${hh}:${mm}`;
-  return cron;
+type GraphNode = Node<GraphNodeData, "app">;
+type GraphEdge = Edge;
+
+// ---------- 1. Custom app node component ----------
+// React Flow v12 requires a concrete union type for the data generic, so we
+// keep this intentionally small: just what the node needs to render.
+function AppNode({ data, selected }: NodeProps<GraphNode>) {
+  const dotColor = lastRunColor(data.lastRun?.status, data.status);
+  return (
+    <div
+      className={`group rounded-xl border bg-card text-card-foreground shadow-sm px-3 py-2.5 w-[180px] transition-all cursor-pointer hover:ring-2 hover:ring-foreground/10 ${
+        selected ? "ring-2 ring-foreground/30" : "border-border"
+      }`}
+    >
+      <Handle
+        type="target"
+        position={Position.Left}
+        className="!w-2 !h-2 !bg-muted-foreground/60 !border-0"
+      />
+      <div className="flex items-center gap-2 min-w-0">
+        <img
+          src={generateAppIcon(data.name, data.iconUrl)}
+          alt=""
+          className="size-8 rounded-md shrink-0 pointer-events-none select-none"
+          draggable={false}
+        />
+        <div className="flex-1 min-w-0">
+          <div className="text-[13px] font-medium truncate leading-tight">
+            {data.name}
+          </div>
+          <div className="flex items-center gap-1 mt-0.5">
+            <Circle
+              className="size-2 shrink-0"
+              style={{ fill: dotColor, color: dotColor }}
+            />
+            <span className="text-[10px] text-muted-foreground truncate">
+              {lastRunLabel(data.lastRun)}
+            </span>
+          </div>
+        </div>
+      </div>
+      <Handle
+        type="source"
+        position={Position.Right}
+        className="!w-2 !h-2 !bg-muted-foreground/60 !border-0"
+      />
+    </div>
+  );
 }
 
-function timeAgo(iso: string): string {
-  const diff = Date.now() - new Date(iso).getTime();
-  if (diff < 0) return "just now";
-  const sec = Math.floor(diff / 1000);
-  if (sec < 60) return `${sec}s ago`;
-  const min = Math.floor(sec / 60);
-  if (min < 60) return `${min} min ago`;
+function lastRunColor(runStatus: string | undefined, appStatus: string): string {
+  if (runStatus === "success") return "#22c55e";
+  if (runStatus === "error" || runStatus === "timeout") return "#ef4444";
+  if (runStatus === "running" || runStatus === "pending") return "#eab308";
+  if (appStatus === "failed") return "#ef4444";
+  if (appStatus === "deploying") return "#eab308";
+  return "#94a3b8"; // neutral gray for "never run"
+}
+
+function lastRunLabel(lastRun: GraphNodeData["lastRun"]): string {
+  if (!lastRun) return "never run";
+  const diff = Date.now() - new Date(lastRun.started_at).getTime();
+  const min = Math.floor(diff / 60000);
+  if (min < 1) return `${lastRun.status} just now`;
+  if (min < 60) return `${lastRun.status} ${min}m ago`;
   const hr = Math.floor(min / 60);
-  if (hr < 24) return `${hr}h ago`;
+  if (hr < 24) return `${lastRun.status} ${hr}h ago`;
   const d = Math.floor(hr / 24);
-  return `${d}d ago`;
+  return `${lastRun.status} ${d}d ago`;
 }
 
-function docTypeBadge(name: string): string {
-  const ext = name.split(".").pop()?.toUpperCase() ?? "";
-  if (["MD", "TXT", "CSV", "PDF", "JSON", "YAML", "YML", "DOCX"].includes(ext)) return ext;
-  return "DOC";
+// ---------- 2. Default grid layout for first-time users ----------
+// No dagre because we do not have directionality yet (no edges on first load).
+// A simple responsive grid lays everything out so the canvas doesn't pile
+// all apps at (0,0). Users can drag from here.
+function layoutGrid(appIds: string[]): Map<string, { x: number; y: number }> {
+  const map = new Map<string, { x: number; y: number }>();
+  const cols = Math.max(1, Math.ceil(Math.sqrt(appIds.length)));
+  const dx = 260;
+  const dy = 140;
+  appIds.forEach((id, i) => {
+    const col = i % cols;
+    const row = Math.floor(i / cols);
+    map.set(id, { x: col * dx, y: row * dy });
+  });
+  return map;
 }
 
-export function Engine() {
-  const [data, setData] = useState<EngineData | null>(null);
+// ---------- 3. The page ----------
+const nodeTypes = { app: AppNode };
+
+function EngineInner() {
+  const [nodes, setNodes] = useState<GraphNode[]>([]);
+  const [edges, setEdges] = useState<GraphEdge[]>([]);
+  const [loading, setLoading] = useState(true);
   const [err, setErr] = useState<string | null>(null);
+  const [selectedEdgeId, setSelectedEdgeId] = useState<string | null>(null);
+  const [isNarrow, setIsNarrow] = useState(
+    typeof window !== "undefined" ? window.innerWidth < 640 : false,
+  );
 
+  // Track which positions have already been persisted during this session so
+  // we don't hammer the API with the exact same (x,y) on every tiny drag.
+  const lastPersisted = useRef<Map<string, { x: number; y: number }>>(new Map());
+
+  // ---------- Mobile breakpoint probe ----------
+  useEffect(() => {
+    const onResize = () => setIsNarrow(window.innerWidth < 640);
+    window.addEventListener("resize", onResize);
+    return () => window.removeEventListener("resize", onResize);
+  }, []);
+
+  // Edges fetched from the API are held here until the nodes state has
+  // committed. React Flow v12 fires a spurious `onEdgesChange` with
+  // `type: "remove"` when edges reference nodes that don't exist in its
+  // internal store yet. If we set nodes and edges in the same render, the
+  // edge removes happen before the nodes hydrate, which wipes the edges
+  // state back to []. Splitting into two renders avoids that race.
+  const [pendingEdges, setPendingEdges] = useState<GraphEdge[] | null>(null);
+
+  // ---------- Fetch graph ----------
   useEffect(() => {
     let alive = true;
-    Promise.all([
-      api.listApps(),
-      api.listFolders(),
-      api.listWorkflows(),
-      api.listDocuments(),
-      api.listSecrets(),
-      api.listConnections(),
-    ])
-      .then(([apps, folders, workflows, documents, secrets, connections]) => {
+    api
+      .getEngineGraph()
+      .then((graph) => {
         if (!alive) return;
-        setData({ apps, folders, workflows, documents, secrets, connections });
+
+        // Build position map: DB positions take priority, otherwise grid.
+        const gridMissing = graph.nodes
+          .filter((n) => !n.position)
+          .map((n) => n.id);
+        const grid = layoutGrid(gridMissing);
+
+        const freshPersisted = new Map<string, { x: number; y: number }>();
+        const mappedNodes: GraphNode[] = graph.nodes.map((n) => {
+          const pos = n.position ?? grid.get(n.id) ?? { x: 0, y: 0 };
+          if (n.position) freshPersisted.set(n.id, { x: n.position.x, y: n.position.y });
+          return {
+            id: n.id,
+            type: "app",
+            position: pos,
+            data: {
+              appId: n.id,
+              name: n.name,
+              iconUrl: n.icon_url,
+              status: n.status,
+              lastRun: n.last_run,
+            },
+          };
+        });
+        lastPersisted.current = freshPersisted;
+
+        // Queue up position saves for anything freshly grid-layouted so the
+        // next reload keeps the same arrangement instead of re-randomizing.
+        for (const [appId, pos] of grid.entries()) {
+          api.saveEngineNodePosition(appId, pos.x, pos.y).catch(() => {
+            // Non-fatal: if the save fails we'll grid-layout again next time.
+          });
+          lastPersisted.current.set(appId, pos);
+        }
+
+        const mappedEdges: GraphEdge[] = graph.edges.map((e) => ({
+          id: e.id,
+          source: e.source_app_id,
+          target: e.target_app_id,
+          label: e.label ?? undefined,
+          type: "default",
+          animated: false,
+        }));
+
+        setNodes(mappedNodes);
+        setPendingEdges(mappedEdges);
+        setLoading(false);
       })
       .catch((e: Error) => {
         if (!alive) return;
         setErr(e.message);
+        setLoading(false);
       });
-    return () => { alive = false; };
+    return () => {
+      alive = false;
+    };
   }, []);
+
+  // Commit the pending edges on the render AFTER the nodes have landed. By
+  // the time this effect runs, React Flow has hydrated its internal store
+  // with the node IDs, so the edges no longer look like references to
+  // missing nodes and survive intact.
+  useEffect(() => {
+    if (pendingEdges === null) return;
+    if (nodes.length === 0) return;
+    setEdges(pendingEdges);
+    setPendingEdges(null);
+  }, [pendingEdges, nodes]);
+
+  // ---------- Node drag handling ----------
+  const onNodesChange = useCallback((changes: NodeChange<GraphNode>[]) => {
+    setNodes((curr) => applyNodeChanges(changes, curr));
+
+    // Persist only at the end of a drag (type === "position", dragging === false).
+    for (const change of changes) {
+      if (change.type !== "position") continue;
+      if (change.dragging !== false) continue;
+      if (!change.position) continue;
+      const last = lastPersisted.current.get(change.id);
+      const { x, y } = change.position;
+      if (last && Math.abs(last.x - x) < 0.5 && Math.abs(last.y - y) < 0.5) {
+        continue;
+      }
+      lastPersisted.current.set(change.id, { x, y });
+      api.saveEngineNodePosition(change.id, x, y).catch(() => {
+        // Silent: the UI has the new position in state. Worst case, reload
+        // snaps back. We could add a toast later.
+      });
+    }
+  }, []);
+
+  const onEdgesChange = useCallback((changes: EdgeChange<GraphEdge>[]) => {
+    setEdges((curr) => applyEdgeChanges(changes, curr));
+  }, []);
+
+  // ---------- Edge creation (drag from handle to handle) ----------
+  const onConnect = useCallback<OnConnect>(
+    async (connection: Connection) => {
+      if (!connection.source || !connection.target) return;
+      if (connection.source === connection.target) return;
+
+      // Optimistic: render the edge immediately with a temp id, then swap
+      // for the real one once the server responds.
+      const tempId = `tmp_${connection.source}_${connection.target}_${Date.now()}`;
+      setEdges((curr) =>
+        addEdge(
+          {
+            ...connection,
+            id: tempId,
+            type: "default",
+            animated: false,
+          },
+          curr,
+        ),
+      );
+
+      try {
+        const created = await api.createEngineConnection(
+          connection.source,
+          connection.target,
+        );
+        setEdges((curr) =>
+          curr.map((e) =>
+            e.id === tempId
+              ? {
+                  ...e,
+                  id: created.id,
+                  label: created.label ?? undefined,
+                }
+              : e,
+          ),
+        );
+      } catch {
+        // Rollback the optimistic edge on failure.
+        setEdges((curr) => curr.filter((e) => e.id !== tempId));
+      }
+    },
+    [],
+  );
+
+  // ---------- Node click = open app detail ----------
+  const onNodeClick = useCallback(
+    (_evt: React.MouseEvent, node: GraphNode) => {
+      window.location.hash = `#/apps/${node.data.appId}`;
+    },
+    [],
+  );
+
+  // ---------- Delete selected edge ----------
+  const deleteEdge = useCallback(
+    async (edgeId: string) => {
+      // Tmp ids (optimistic, not yet saved) just disappear from state.
+      if (edgeId.startsWith("tmp_")) {
+        setEdges((curr) => curr.filter((e) => e.id !== edgeId));
+        setSelectedEdgeId(null);
+        return;
+      }
+      const prev = edges;
+      setEdges((curr) => curr.filter((e) => e.id !== edgeId));
+      setSelectedEdgeId(null);
+      try {
+        await api.deleteEngineConnection(edgeId);
+      } catch {
+        // Rollback
+        setEdges(prev);
+      }
+    },
+    [edges],
+  );
+
+  // Listen for Delete/Backspace to drop the selected edge.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.key === "Delete" || e.key === "Backspace") && selectedEdgeId) {
+        const target = e.target as HTMLElement | null;
+        // Ignore when the user is typing in an input.
+        if (target && ["INPUT", "TEXTAREA"].includes(target.tagName)) return;
+        e.preventDefault();
+        void deleteEdge(selectedEdgeId);
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [selectedEdgeId, deleteEdge]);
+
+  const appCount = nodes.length;
+
+  // ---------- Render ----------
+  if (loading) {
+    return (
+      <div className="text-sm text-muted-foreground">Loading engine view...</div>
+    );
+  }
 
   if (err) {
     return (
       <div className="rounded-lg border border-destructive/30 bg-destructive/5 p-4 text-sm text-destructive">
-        Failed to load workspace data: {err}
+        Failed to load engine: {err}
       </div>
     );
   }
 
-  if (!data) {
-    return <div className="text-sm text-muted-foreground">Loading engine view...</div>;
+  if (isNarrow) {
+    return (
+      <div className="space-y-4">
+        <EngineHeader appCount={appCount} />
+        <div className="rounded-xl border border-dashed border-border bg-card/50 p-6 text-center">
+          <p className="text-sm font-medium">View on desktop for the full graph experience</p>
+          <p className="text-xs text-muted-foreground mt-2">
+            The Engine is a draggable visual canvas. It works best on a wider screen.
+          </p>
+        </div>
+      </div>
+    );
+  }
+
+  if (appCount === 0) {
+    return (
+      <div className="space-y-4">
+        <EngineHeader appCount={0} />
+        <div className="rounded-xl border border-dashed border-border bg-card/50 p-6 text-center">
+          <p className="text-sm font-medium">You have no apps yet</p>
+          <p className="text-xs text-muted-foreground mt-2">
+            Create one to see your engine.{" "}
+            <a href="#/marketplace" className="underline underline-offset-2 hover:text-foreground">
+              Go to Marketplace
+            </a>
+          </p>
+        </div>
+      </div>
+    );
   }
 
   return (
-    <div className="space-y-8">
-      <EngineHeader />
-      <KnowledgeLayer documents={data.documents} folders={data.folders} />
-      <AppsGrid apps={data.apps} folders={data.folders} documents={data.documents} />
-      <WorkflowsSection workflows={data.workflows} apps={data.apps} />
-      <InfraBar secrets={data.secrets} connections={data.connections} apps={data.apps} />
+    <div className="space-y-4">
+      <EngineHeader appCount={appCount} />
+      <div
+        className="relative rounded-xl border border-border bg-card overflow-hidden"
+        style={{ height: "calc(100vh - 220px)", minHeight: 480 }}
+      >
+        <ReactFlow
+          nodes={nodes}
+          edges={edges}
+          nodeTypes={nodeTypes}
+          onNodesChange={onNodesChange}
+          onEdgesChange={onEdgesChange}
+          onConnect={onConnect}
+          onNodeClick={onNodeClick}
+          onEdgeClick={(_e, edge) => setSelectedEdgeId(edge.id)}
+          onPaneClick={() => setSelectedEdgeId(null)}
+          fitView
+          fitViewOptions={{ padding: 0.2, maxZoom: 1.2 }}
+          proOptions={{ hideAttribution: true }}
+          minZoom={0.2}
+          maxZoom={2}
+        >
+          <Background variant={BackgroundVariant.Dots} gap={18} size={1} />
+          <MiniMap pannable zoomable />
+          <Controls showInteractive={false} />
+        </ReactFlow>
+        {selectedEdgeId && (
+          <button
+            type="button"
+            className="absolute top-3 right-3 z-10 inline-flex items-center gap-1.5 rounded-md border border-border bg-background px-2.5 py-1.5 text-xs font-medium shadow-sm hover:bg-muted transition-colors"
+            onClick={() => void deleteEdge(selectedEdgeId)}
+          >
+            <Trash2 className="size-3.5" />
+            Delete pipe
+          </button>
+        )}
+      </div>
+      <p className="text-xs text-muted-foreground">
+        Drag apps to arrange them. Drag from the right edge of one app to the left edge of another to create a pipe. Click an app to open it. Select a pipe and press Delete to remove it.
+      </p>
     </div>
   );
 }
 
-// ---------------------------------------------------------------------------
-// 1. Header
-// ---------------------------------------------------------------------------
-
-function EngineHeader() {
+function EngineHeader({ appCount }: { appCount: number }) {
   return (
     <div>
       <h1 className="text-2xl font-semibold tracking-tight">Company Engine</h1>
       <p className="text-sm text-muted-foreground mt-1">
-        How your workspace works together, powered by Floom Docker
+        How your apps fit together. {appCount} app{appCount === 1 ? "" : "s"} in this workspace.
       </p>
     </div>
   );
 }
 
-// ---------------------------------------------------------------------------
-// 2. Knowledge Layer
-// ---------------------------------------------------------------------------
-
-function KnowledgeLayer({
-  documents,
-  folders,
-}: {
-  documents: DocumentSummary[];
-  folders: FolderSummary[];
-}) {
-  const folderMap = useMemo(() => {
-    const m = new Map<string, string>();
-    for (const f of folders) m.set(f.id, f.name);
-    return m;
-  }, [folders]);
-
-  if (documents.length === 0) {
-    return (
-      <section className="rounded-xl border border-dashed border-border bg-card/50 p-5">
-        <div className="flex items-center gap-2 mb-2">
-          <span className="text-sm font-medium">Knowledge</span>
-        </div>
-        <p className="text-sm text-muted-foreground">
-          Upload company context to make your apps smarter.{" "}
-          <a href="#/documents" className="underline underline-offset-2 hover:text-foreground">
-            Go to Knowledge
-          </a>
-        </p>
-      </section>
-    );
-  }
-
+export function Engine() {
   return (
-    <section>
-      <div className="flex items-center gap-2 mb-3">
-        <span className="text-sm font-medium">Knowledge</span>
-        <span className="text-xs text-muted-foreground">{documents.length} docs</span>
-      </div>
-      <div className="flex gap-2 overflow-x-auto pb-2 -mx-1 px-1" style={{ scrollbarWidth: "thin" }}>
-        {documents.map((doc) => (
-          <a
-            key={doc.id}
-            href="#/documents"
-            className="shrink-0 flex items-center gap-2 rounded-lg border border-border bg-card px-3 py-2 hover:ring-1 hover:ring-foreground/20 transition-all text-sm"
-          >
-            <span className="font-medium truncate max-w-[160px]">{doc.name}</span>
-            <Badge variant="outline" className="text-[10px] shrink-0">
-              {docTypeBadge(doc.name)}
-            </Badge>
-            {doc.folder_id ? (
-              <span className="text-[10px] text-muted-foreground shrink-0">
-                {folderMap.get(doc.folder_id) ?? "folder"}
-              </span>
-            ) : (
-              <span className="text-[10px] text-muted-foreground shrink-0">Workspace</span>
-            )}
-          </a>
-        ))}
-        <a
-          href="#/documents"
-          className="shrink-0 flex items-center gap-1 rounded-lg border border-dashed border-border px-3 py-2 text-sm text-muted-foreground hover:text-foreground hover:border-foreground/30 transition-colors"
-        >
-          + Upload
-        </a>
-      </div>
-    </section>
-  );
-}
-
-// ---------------------------------------------------------------------------
-// 3. Apps Grid
-// ---------------------------------------------------------------------------
-
-function AppsGrid({
-  apps,
-  folders,
-  documents,
-}: {
-  apps: AppSummary[];
-  folders: FolderSummary[];
-  documents: DocumentSummary[];
-}) {
-  const folderMap = useMemo(() => {
-    const m = new Map<string, string>();
-    for (const f of folders) m.set(f.id, f.name);
-    return m;
-  }, [folders]);
-
-  // Count docs per folder for knowledge indicator
-  const docCountByFolder = useMemo(() => {
-    const m = new Map<string | null, number>();
-    for (const d of documents) {
-      const key = d.folder_id ?? null;
-      m.set(key, (m.get(key) ?? 0) + 1);
-    }
-    return m;
-  }, [documents]);
-
-  const workspaceDocCount = docCountByFolder.get(null) ?? 0;
-
-  if (apps.length === 0) {
-    return (
-      <section className="rounded-xl border border-dashed border-border bg-card/50 p-5">
-        <div className="flex items-center gap-2 mb-2">
-          <span className="text-sm font-medium">Apps</span>
-        </div>
-        <p className="text-sm text-muted-foreground">
-          Deploy your first app to see it here.{" "}
-          <a href="#/marketplace" className="underline underline-offset-2 hover:text-foreground">
-            Go to Marketplace
-          </a>
-        </p>
-      </section>
-    );
-  }
-
-  // Group by folder
-  const grouped = new Map<string | null, AppSummary[]>();
-  for (const app of apps) {
-    const key = app.folder_id ?? null;
-    if (!grouped.has(key)) grouped.set(key, []);
-    grouped.get(key)!.push(app);
-  }
-
-  const folderSections = folders
-    .filter((f) => grouped.has(f.id))
-    .map((f) => ({ id: f.id, name: f.name, apps: grouped.get(f.id)! }));
-
-  const ungrouped = grouped.get(null) ?? [];
-
-  return (
-    <section>
-      <div className="flex items-center gap-2 mb-4">
-        <span className="text-sm font-medium">Apps</span>
-        <span className="text-xs text-muted-foreground">{apps.length} deployed</span>
-      </div>
-      <div className="space-y-6">
-        {folderSections.map((section) => (
-          <div key={section.id}>
-            <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider mb-3 flex items-center gap-1.5">
-              <svg className="size-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z" />
-              </svg>
-              {section.name}
-            </p>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-              {section.apps.map((app) => (
-                <EngineAppCard
-                  key={app.id}
-                  app={app}
-                  folderName={null}
-                  knowledgeDocs={
-                    (docCountByFolder.get(section.id) ?? 0) + workspaceDocCount
-                  }
-                />
-              ))}
-            </div>
-          </div>
-        ))}
-        {ungrouped.length > 0 && (
-          <div>
-            {folderSections.length > 0 && (
-              <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider mb-3">
-                Ungrouped
-              </p>
-            )}
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-              {ungrouped.map((app) => (
-                <EngineAppCard
-                  key={app.id}
-                  app={app}
-                  folderName={folderMap.get(app.folder_id ?? "") ?? null}
-                  knowledgeDocs={workspaceDocCount}
-                />
-              ))}
-            </div>
-          </div>
-        )}
-      </div>
-    </section>
-  );
-}
-
-function EngineAppCard({
-  app,
-  folderName,
-  knowledgeDocs,
-}: {
-  app: AppSummary;
-  folderName: string | null;
-  knowledgeDocs: number;
-}) {
-  const actions = Object.keys(app.manifest.actions);
-  const hasSchedule = app.schedule && app.schedule_enabled;
-  const hasKnowledge = app.manifest.knowledge_enabled && knowledgeDocs > 0;
-
-  return (
-    <a
-      href={`#/apps/${app.id}`}
-      className="block rounded-xl border border-border bg-card p-4 hover:ring-1 hover:ring-foreground/20 transition-all"
-    >
-      {/* Title row */}
-      <div className="flex items-center gap-2 mb-2">
-        <StatusDot
-          status={
-            app.status === "active"
-              ? "success"
-              : app.status === "failed"
-                ? "error"
-                : "running"
-          }
-          size="sm"
-        />
-        <span className="font-medium text-sm truncate">{app.name}</span>
-      </div>
-
-      {/* Actions */}
-      {actions.length > 0 && (
-        <div className="flex flex-wrap gap-1 mb-2">
-          {actions.map((a) => (
-            <Badge key={a} variant="outline" className="text-[10px]">
-              {a}
-            </Badge>
-          ))}
-        </div>
-      )}
-
-      {/* Meta row */}
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-muted-foreground">
-        {hasSchedule && (
-          <span title={app.schedule!}>
-            <span className="mr-0.5">&#128340;</span>
-            {humanCron(app.schedule!)}
-          </span>
-        )}
-        {hasKnowledge && (
-          <span>
-            <span className="mr-0.5">&#128196;</span>
-            {knowledgeDocs} doc{knowledgeDocs !== 1 ? "s" : ""}
-          </span>
-        )}
-        {folderName && (
-          <span className="truncate max-w-[100px]">
-            <span className="mr-0.5">&#128193;</span>
-            {folderName}
-          </span>
-        )}
-      </div>
-
-      {/* Labels */}
-      {(app.labels ?? []).length > 0 && (
-        <div className="flex flex-wrap gap-1 mt-2">
-          {app.labels.map((label) => (
-            <span
-              key={label}
-              className="inline-flex items-center h-4 px-1.5 rounded-full text-[10px] font-medium bg-secondary text-secondary-foreground"
-            >
-              {label}
-            </span>
-          ))}
-        </div>
-      )}
-
-      {/* Last run */}
-      <p className="text-[11px] text-muted-foreground mt-2">
-        {app.updated_at ? timeAgo(app.updated_at) : "never run"}
-      </p>
-    </a>
-  );
-}
-
-// ---------------------------------------------------------------------------
-// 4. Workflows Section
-// ---------------------------------------------------------------------------
-
-function WorkflowsSection({
-  workflows,
-  apps,
-}: {
-  workflows: Workflow[];
-  apps: AppSummary[];
-}) {
-  const appMap = useMemo(() => {
-    const m = new Map<string, string>();
-    for (const a of apps) m.set(a.id, a.name);
-    return m;
-  }, [apps]);
-
-  if (workflows.length === 0) {
-    return (
-      <section className="rounded-xl border border-dashed border-border bg-card/50 p-5">
-        <div className="flex items-center gap-2 mb-2">
-          <span className="text-sm font-medium">Workflows</span>
-        </div>
-        <p className="text-sm text-muted-foreground">
-          No workflows yet. Create one to chain apps together.{" "}
-          <a href="#/workflows" className="underline underline-offset-2 hover:text-foreground">
-            Create a workflow
-          </a>
-        </p>
-      </section>
-    );
-  }
-
-  return (
-    <section>
-      <div className="flex items-center gap-2 mb-4">
-        <span className="text-sm font-medium">Workflows</span>
-        <span className="text-xs text-muted-foreground">{workflows.length}</span>
-      </div>
-      <div className="space-y-4">
-        {workflows.map((wf) => (
-          <WorkflowDiagram key={wf.id} workflow={wf} appMap={appMap} />
-        ))}
-      </div>
-    </section>
-  );
-}
-
-function stepLabel(step: WorkflowStep, appMap: Map<string, string>): string {
-  switch (step.type) {
-    case "app-call": {
-      const appName = step.app_id ? appMap.get(step.app_id) ?? "App" : step.app_slug_or_hint ?? "App";
-      return step.action ? `${appName} / ${step.action}` : appName;
-    }
-    case "human-approval":
-      return step.name || "Human Approval";
-    case "http":
-      return step.name || `HTTP ${step.method ?? "GET"}`;
-    case "transform":
-      return step.name || "Transform";
-  }
-}
-
-function stepIcon(step: WorkflowStep): string {
-  switch (step.type) {
-    case "human-approval": return "\u{1F464}";
-    case "http": return "\u{1F310}";
-    case "transform": return "\u{2699}";
-    case "app-call": return "\u{25B6}";
-  }
-}
-
-function WorkflowDiagram({
-  workflow,
-  appMap,
-}: {
-  workflow: Workflow;
-  appMap: Map<string, string>;
-}) {
-  return (
-    <a
-      href="#/workflows"
-      className="block rounded-xl border border-border bg-card p-4 hover:ring-1 hover:ring-foreground/20 transition-all"
-    >
-      <p className="text-sm font-medium mb-3">{workflow.name}</p>
-      {workflow.description && (
-        <p className="text-xs text-muted-foreground mb-3">{workflow.description}</p>
-      )}
-
-      {/* Horizontal flow on desktop, vertical on mobile */}
-      <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-0 overflow-x-auto pb-1">
-        {workflow.steps.map((step, i) => (
-          <div key={step.id} className="flex items-center gap-0 shrink-0">
-            {/* Step box */}
-            <div className="flex items-center gap-1.5 rounded-lg border border-border bg-background px-3 py-1.5 text-xs">
-              <span>{stepIcon(step)}</span>
-              <span className="truncate max-w-[180px]">{stepLabel(step, appMap)}</span>
-            </div>
-            {/* Arrow (not after last step) */}
-            {i < workflow.steps.length - 1 && (
-              <>
-                {/* Desktop: horizontal arrow */}
-                <svg
-                  className="hidden sm:block shrink-0"
-                  width="32"
-                  height="16"
-                  viewBox="0 0 32 16"
-                  fill="none"
-                >
-                  <line x1="0" y1="8" x2="24" y2="8" stroke="currentColor" strokeWidth="1.5" className="text-border" />
-                  <polyline points="20,4 26,8 20,12" stroke="currentColor" strokeWidth="1.5" fill="none" className="text-muted-foreground" />
-                </svg>
-                {/* Mobile: vertical arrow */}
-                <svg
-                  className="block sm:hidden self-center mx-auto"
-                  width="16"
-                  height="24"
-                  viewBox="0 0 16 24"
-                  fill="none"
-                >
-                  <line x1="8" y1="0" x2="8" y2="18" stroke="currentColor" strokeWidth="1.5" className="text-border" />
-                  <polyline points="4,14 8,20 12,14" stroke="currentColor" strokeWidth="1.5" fill="none" className="text-muted-foreground" />
-                </svg>
-              </>
-            )}
-          </div>
-        ))}
-      </div>
-      {workflow.steps.length === 0 && (
-        <p className="text-xs text-muted-foreground">No steps defined.</p>
-      )}
-    </a>
-  );
-}
-
-// ---------------------------------------------------------------------------
-// 5. Infrastructure Bar
-// ---------------------------------------------------------------------------
-
-function InfraBar({
-  secrets,
-  connections,
-  apps,
-}: {
-  secrets: SecretSummary[];
-  connections: OAuthConnection[];
-  apps: AppSummary[];
-}) {
-  const hasSecrets = secrets.length > 0;
-  const hasConnections = connections.length > 0;
-
-  return (
-    <section className="rounded-xl border border-border bg-card p-4">
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-sm">
-        {/* Secrets */}
-        <div>
-          <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider mb-1.5">
-            Secrets
-          </p>
-          {hasSecrets ? (
-            <div className="flex flex-wrap gap-1.5">
-              <span className="text-xs text-muted-foreground mr-1">{secrets.length}</span>
-              {secrets.slice(0, 6).map((s) => (
-                <Badge key={s.id} variant="outline" className="text-[10px]">
-                  {s.name}
-                </Badge>
-              ))}
-              {secrets.length > 6 && (
-                <span className="text-[10px] text-muted-foreground">
-                  +{secrets.length - 6} more
-                </span>
-              )}
-            </div>
-          ) : (
-            <p className="text-xs text-muted-foreground">
-              No secrets.{" "}
-              <a href="#/secrets" className="underline underline-offset-2 hover:text-foreground">
-                Add API keys in Settings
-              </a>
-            </p>
-          )}
-        </div>
-
-        {/* Connections */}
-        <div>
-          <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider mb-1.5">
-            Connections
-          </p>
-          {hasConnections ? (
-            <div className="flex flex-wrap gap-1.5">
-              {connections.map((c) => (
-                <Badge key={c.id} variant="outline" className="text-[10px]">
-                  {c.provider_name}
-                  {c.account_label ? ` (${c.account_label})` : ""}
-                </Badge>
-              ))}
-            </div>
-          ) : (
-            <p className="text-xs text-muted-foreground">
-              None configured.{" "}
-              <a href="#/connections" className="underline underline-offset-2 hover:text-foreground">
-                Connect integrations
-              </a>
-            </p>
-          )}
-        </div>
-
-        {/* Stats */}
-        <div>
-          <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider mb-1.5">
-            Stats
-          </p>
-          <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
-            <span>{apps.length} app{apps.length !== 1 ? "s" : ""}</span>
-            <span>{apps.filter((a) => a.status === "active").length} active</span>
-            <span>{apps.filter((a) => a.schedule && a.schedule_enabled).length} scheduled</span>
-          </div>
-        </div>
-      </div>
-    </section>
+    <ReactFlowProvider>
+      <EngineInner />
+    </ReactFlowProvider>
   );
 }

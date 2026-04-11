@@ -777,3 +777,37 @@ db.exec(`
     data TEXT NOT NULL,
     updated_at INTEGER NOT NULL
   );
+`);
+
+// ---------- engine graph: per-user node positions + app connections ----------
+// The Engine page renders a draggable visual graph of the workspace's apps.
+// Positions are per-user + per-workspace (two teammates can arrange the same
+// workspace differently, positions don't bleed across workspaces).
+// Connections are user-drawn "pipes" between apps; purely visual metadata,
+// they do not run anything. Workflows remain the execution engine; this is
+// just the map the user builds in their head made tangible.
+db.exec(`
+  CREATE TABLE IF NOT EXISTS app_node_positions (
+    user_id TEXT NOT NULL,
+    workspace_id TEXT NOT NULL,
+    app_id TEXT NOT NULL,
+    x REAL NOT NULL,
+    y REAL NOT NULL,
+    updated_at TEXT NOT NULL DEFAULT (datetime('now')),
+    PRIMARY KEY (user_id, workspace_id, app_id)
+  );
+
+  CREATE TABLE IF NOT EXISTS app_connections (
+    id TEXT PRIMARY KEY,
+    user_id TEXT NOT NULL,
+    workspace_id TEXT NOT NULL,
+    source_app_id TEXT NOT NULL,
+    target_app_id TEXT NOT NULL,
+    label TEXT,
+    created_at TEXT NOT NULL DEFAULT (datetime('now'))
+  );
+  CREATE INDEX IF NOT EXISTS idx_app_connections_user_ws
+    ON app_connections(user_id, workspace_id);
+  CREATE UNIQUE INDEX IF NOT EXISTS idx_app_connections_unique
+    ON app_connections(user_id, workspace_id, source_app_id, target_app_id);
+`);

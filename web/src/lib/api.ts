@@ -505,6 +505,48 @@ export const api = {
     }),
   testNotification: (id: string) =>
     req<{ ok: boolean; status?: number; error?: string }>(`/notifications/${encodeURIComponent(id)}/test`, { method: "POST" }),
+
+  // Engine graph (visual map of the workspace's apps + user-drawn pipes)
+  getEngineGraph: () =>
+    req<{
+      nodes: Array<{
+        id: string;
+        name: string;
+        icon_url: string | null;
+        status: string;
+        position: { x: number; y: number } | null;
+        last_run: { status: string; started_at: string } | null;
+      }>;
+      edges: Array<{
+        id: string;
+        source_app_id: string;
+        target_app_id: string;
+        label: string | null;
+        created_at: string;
+      }>;
+    }>("/engine/graph"),
+  saveEngineNodePosition: (appId: string, x: number, y: number) =>
+    req<{ ok: true }>("/engine/node-position", {
+      method: "POST",
+      body: JSON.stringify({ app_id: appId, x, y }),
+    }),
+  createEngineConnection: (sourceAppId: string, targetAppId: string, label?: string) =>
+    req<{
+      id: string;
+      source_app_id: string;
+      target_app_id: string;
+      label: string | null;
+      created_at: string;
+    }>("/engine/connection", {
+      method: "POST",
+      body: JSON.stringify({
+        source_app_id: sourceAppId,
+        target_app_id: targetAppId,
+        label: label ?? null,
+      }),
+    }),
+  deleteEngineConnection: (id: string) =>
+    req<{ ok: true }>(`/engine/connection/${encodeURIComponent(id)}`, { method: "DELETE" }),
 };
 
 // Public API methods (no credentials needed)
