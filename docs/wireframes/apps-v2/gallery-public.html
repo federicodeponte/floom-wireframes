@@ -411,6 +411,158 @@
   .cat-small-desc { font-size: 13px; color: var(--muted); line-height: 1.45; flex: 1; }
   .cat-small-creator { margin-top: 14px; padding-top: 12px; border-top: 1px dashed var(--line); font-size: 11px; color: var(--muted); display: flex; align-items: center; gap: 8px; }
 
+  /* ============ VIEW TOGGLE ============ */
+  .view-toggle-row {
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    margin-bottom: 16px;
+  }
+  .view-toggle {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    font-size: 13px;
+  }
+  .view-link {
+    color: var(--muted);
+    text-decoration: none;
+    padding: 3px 8px;
+    font-weight: 500;
+  }
+  .view-link.active {
+    color: var(--ink);
+    font-weight: 600;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    text-decoration-thickness: 1.5px;
+  }
+  .view-link:hover { color: var(--ink); }
+  .view-sep { color: var(--muted-2); font-size: 11px; user-select: none; }
+  .view-kbd { font-family: 'JetBrains Mono', monospace; font-size: 10px; color: var(--muted-2); padding: 1px 5px; background: var(--bg-soft); border: 1px solid var(--line); border-radius: 4px; margin-left: 8px; }
+
+  /* ============ POWER LIST ============ */
+  .power-toolbar {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin-bottom: 18px;
+    padding-bottom: 14px;
+    border-bottom: 1px solid var(--line);
+  }
+  .power-search {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    height: 36px;
+    padding: 0 14px;
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    font-size: 13px;
+    color: var(--ink);
+    max-width: 340px;
+  }
+  .power-search input {
+    border: none;
+    outline: none;
+    background: transparent;
+    font-size: 13px;
+    color: var(--ink);
+    font-family: inherit;
+    flex: 1;
+    min-width: 0;
+  }
+  .power-search input::placeholder { color: var(--muted-2); }
+  .power-sort {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    height: 36px;
+    padding: 0 12px;
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    font-size: 13px;
+    color: var(--muted);
+    cursor: pointer;
+    font-family: inherit;
+  }
+  .power-cmdk {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--muted-2);
+    margin-left: auto;
+  }
+  .power-list {
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    overflow: hidden;
+    background: var(--card);
+  }
+  .power-row {
+    display: grid;
+    grid-template-columns: 32px 1fr 120px 80px 130px 80px;
+    gap: 18px;
+    align-items: center;
+    padding: 13px 22px;
+    border-bottom: 1px solid var(--line);
+    cursor: pointer;
+    transition: background 120ms;
+    text-decoration: none;
+    color: inherit;
+  }
+  .power-row:last-child { border-bottom: none; }
+  .power-row:hover { background: var(--bg-soft); }
+  .power-row-icon { width: 28px; height: 28px; flex-shrink: 0; }
+  .power-row-name { font-size: 14px; font-weight: 600; letter-spacing: -0.01em; color: var(--ink); }
+  .power-row-tag { font-size: 12px; color: var(--muted); margin-top: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .power-row-creator {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .power-row-avatar {
+    width: 18px; height: 18px; border-radius: 50%;
+    background: linear-gradient(135deg, #0e0e0c, #3d2bff);
+    flex-shrink: 0;
+  }
+  .power-row-upvotes {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--ink);
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .power-row-runs {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--muted-2);
+    font-variant-numeric: tabular-nums;
+  }
+  .power-row-action { display: flex; justify-content: flex-end; }
+  .power-run {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 14px;
+    background: var(--accent);
+    color: #fff;
+    border-radius: 6px;
+    font-size: 12px;
+    font-weight: 600;
+    border: none;
+    cursor: pointer;
+    text-decoration: none;
+    font-family: inherit;
+  }
+  .power-run:hover { background: #2e1eee; }
+
 </style>
 </head>
 <body>
@@ -557,16 +709,27 @@
   </div>
 
   <!-- ============ FILTERS ============ -->
-  <div class="filter-chips">
-    <a class="chip active" href="#">All</a>
-    <a class="chip" href="#">Productivity</a>
-    <a class="chip" href="#">Marketing &amp; SEO</a>
-    <a class="chip" href="#">AI writing</a>
-    <a class="chip" href="#">Data &amp; research</a>
-    <a class="chip" href="#">Design</a>
-    <a class="chip" href="#">Developer tools</a>
-    <a class="chip" href="#">Finance</a>
+  <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px; margin-bottom:0;">
+    <div class="filter-chips" style="margin-bottom:0; flex:1;">
+      <a class="chip active" href="#">All</a>
+      <a class="chip" href="#">Productivity</a>
+      <a class="chip" href="#">Marketing &amp; SEO</a>
+      <a class="chip" href="#">AI writing</a>
+      <a class="chip" href="#">Data &amp; research</a>
+      <a class="chip" href="#">Design</a>
+      <a class="chip" href="#">Developer tools</a>
+      <a class="chip" href="#">Finance</a>
+    </div>
+    <div class="view-toggle" style="flex-shrink:0;">
+      <a class="view-link active" data-view="inspo" href="#inspo">Inspo</a>
+      <span class="view-sep">&middot;</span>
+      <a class="view-link" data-view="power" href="#power">Power</a>
+      <span class="view-kbd">G</span>
+    </div>
   </div>
+  <div style="margin-bottom:32px;"></div>
+
+<div class="view-inspo">
 
   <!-- ============ NEW THIS WEEK STRIP ============ -->
   <div class="section">
@@ -830,6 +993,221 @@
     </div>
   </div>
 
-</div>
+</div><!-- end .view-inspo -->
+
+<!-- POWER MODE -->
+<div class="view-power" style="display:none;">
+  <div class="power-toolbar">
+    <div class="power-search">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
+      <input type="text" placeholder="search apps&hellip;" id="power-search-input" autocomplete="off"/>
+    </div>
+    <select class="power-sort" id="power-sort-select">
+      <option value="upvotes">Upvotes</option>
+      <option value="runs" selected>Runs</option>
+      <option value="name">Name</option>
+    </select>
+    <span class="power-cmdk">&#8984;K to jump</span>
+  </div>
+  <div class="power-list" id="power-list">
+    <!-- OpenPaper -->
+    <a class="power-row" href="app-public.html" data-name="OpenPaper" data-runs="1200" data-upvotes="892">
+      <svg class="power-row-icon" viewBox="0 0 32 32" fill="none"><rect width="32" height="32" rx="7" fill="#0e0e0c"/><rect x="8" y="8" width="10" height="14" rx="2" fill="#fafaf8"/><rect x="14" y="10" width="10" height="14" rx="2" fill="#3d2bff" opacity="0.7"/></svg>
+      <div>
+        <div class="power-row-name">OpenPaper</div>
+        <div class="power-row-tag">Write a master's thesis in one prompt (40 pages, 0 hallucinated sources)</div>
+      </div>
+      <div class="power-row-creator"><div class="power-row-avatar"></div>Federico</div>
+      <div class="power-row-upvotes"><svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2 3 13h6v9h6v-9h6L12 2z"/></svg>892</div>
+      <div class="power-row-runs">1.2k runs</div>
+      <div class="power-row-action"><a class="power-run" href="app-public.html">Run</a></div>
+    </a>
+    <!-- FlyFast -->
+    <a class="power-row" href="app-public.html" data-name="FlyFast" data-runs="3400" data-upvotes="641">
+      <svg class="power-row-icon" viewBox="0 0 32 32" fill="none"><rect width="32" height="32" rx="7" fill="#0e0e0c"/><path d="M16 8 L24 20 L8 20 Z" fill="#3d2bff"/><path d="M12 20 L14 26 L18 26 L20 20" fill="#3d2bff" opacity="0.5"/></svg>
+      <div>
+        <div class="power-row-name">FlyFast</div>
+        <div class="power-row-tag">Search flights like you'd text a friend (100 combinations per search)</div>
+      </div>
+      <div class="power-row-creator"><div class="power-row-avatar"></div>Federico</div>
+      <div class="power-row-upvotes"><svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2 3 13h6v9h6v-9h6L12 2z"/></svg>641</div>
+      <div class="power-row-runs">3.4k runs</div>
+      <div class="power-row-action"><a class="power-run" href="app-public.html">Run</a></div>
+    </a>
+    <!-- OpenSlides -->
+    <a class="power-row" href="app-public.html" data-name="OpenSlides" data-runs="2100" data-upvotes="508">
+      <svg class="power-row-icon" viewBox="0 0 32 32" fill="none"><rect width="32" height="32" rx="7" fill="#c2410c"/><rect x="6" y="9" width="20" height="14" rx="2" fill="none" stroke="#fafaf8" stroke-width="1.5"/><rect x="9" y="12" width="10" height="2" rx="1" fill="#fafaf8"/><rect x="9" y="16" width="7" height="2" rx="1" fill="#fafaf8" opacity="0.6"/></svg>
+      <div>
+        <div class="power-row-name">OpenSlides</div>
+        <div class="power-row-tag">Full slide deck from a prompt — better than PPT in one week</div>
+      </div>
+      <div class="power-row-creator"><div class="power-row-avatar"></div>Federico</div>
+      <div class="power-row-upvotes"><svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2 3 13h6v9h6v-9h6L12 2z"/></svg>508</div>
+      <div class="power-row-runs">2.1k runs</div>
+      <div class="power-row-action"><a class="power-run" href="app-public.html">Run</a></div>
+    </a>
+    <!-- PR Digest -->
+    <a class="power-row" href="app-public.html" data-name="PR Digest" data-runs="8200" data-upvotes="847">
+      <svg class="power-row-icon" viewBox="0 0 24 24" fill="#0e0e0c"><path d="M12 .3a12 12 0 0 0-3.8 23.38c.6.12.83-.26.83-.58v-2.01c-3.34.73-4.04-1.6-4.04-1.6-.54-1.38-1.32-1.75-1.32-1.75-1.08-.74.08-.73.08-.73 1.2.09 1.83 1.24 1.83 1.24 1.07 1.83 2.81 1.3 3.49 1 .11-.78.42-1.3.76-1.6-2.66-.3-5.47-1.33-5.47-5.93 0-1.31.47-2.38 1.24-3.22-.14-.3-.54-1.52.1-3.17 0 0 1-.32 3.3 1.23a11.5 11.5 0 0 1 6 0c2.28-1.55 3.29-1.23 3.29-1.23.64 1.65.24 2.87.12 3.17.77.84 1.24 1.91 1.24 3.22 0 4.61-2.81 5.63-5.48 5.92.43.37.81 1.1.81 2.22v3.29c0 .32.21.7.83.58A12 12 0 0 0 12 .3"/></svg>
+      <div>
+        <div class="power-row-name">PR Digest</div>
+        <div class="power-row-tag">Summarises every PR merged this week into one human-readable note</div>
+      </div>
+      <div class="power-row-creator"><div class="power-row-avatar" style="background:linear-gradient(135deg,#0e0e0c,#5E6AD2);"></div>engineering.floom</div>
+      <div class="power-row-upvotes"><svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2 3 13h6v9h6v-9h6L12 2z"/></svg>847</div>
+      <div class="power-row-runs">8.2k runs</div>
+      <div class="power-row-action"><a class="power-run" href="app-public.html">Run</a></div>
+    </a>
+    <!-- Base Birthday Bot -->
+    <a class="power-row" href="app-public.html" data-name="Base Birthday Bot" data-runs="420" data-upvotes="142">
+      <svg class="power-row-icon" viewBox="0 0 32 32"><path d="M16 3 3 9l13 6 13-6-13-6z" fill="#FCB400"/><path d="M16 17 3 11v11l13 6V17z" fill="#18BFFF"/><path d="M29 11 16 17v11l13-6V11z" fill="#F82B60"/></svg>
+      <div>
+        <div class="power-row-name">Base Birthday Bot</div>
+        <div class="power-row-tag">Reads an Airtable roster and sends a DM on birthdays</div>
+      </div>
+      <div class="power-row-creator"><div class="power-row-avatar" style="background:linear-gradient(135deg,#FCB400,#F82B60);"></div>alex_jain</div>
+      <div class="power-row-upvotes"><svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2 3 13h6v9h6v-9h6L12 2z"/></svg>142</div>
+      <div class="power-row-runs">420 runs</div>
+      <div class="power-row-action"><a class="power-run" href="app-public.html">Run</a></div>
+    </a>
+    <!-- Hook Stats -->
+    <a class="power-row" href="app-public.html" data-name="Hook Stats" data-runs="960" data-upvotes="392">
+      <svg class="power-row-icon" viewBox="0 0 32 32"><rect width="32" height="32" rx="7" fill="#FF0000"/><path d="M13 11v10l9-5z" fill="#fff"/></svg>
+      <div>
+        <div class="power-row-name">Hook Stats</div>
+        <div class="power-row-tag">Scores video hook strength in the first 3 seconds, suggests rewrites</div>
+      </div>
+      <div class="power-row-creator"><div class="power-row-avatar" style="background:linear-gradient(135deg,#FF0000,#0e0e0c);"></div>vidly.co</div>
+      <div class="power-row-upvotes"><svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2 3 13h6v9h6v-9h6L12 2z"/></svg>392</div>
+      <div class="power-row-runs">960 runs</div>
+      <div class="power-row-action"><a class="power-run" href="app-public.html">Run</a></div>
+    </a>
+    <!-- SEO Score -->
+    <a class="power-row" href="app-public.html" data-name="SEO Score" data-runs="1800" data-upvotes="482">
+      <svg class="power-row-icon" viewBox="0 0 32 32" fill="none"><circle cx="16" cy="16" r="13" stroke="#e8e4d8" stroke-width="3"/><path d="M16 3 A13 13 0 0 1 27.25 22.5" stroke="#1fbf4e" stroke-width="3" stroke-linecap="round"/><text x="16" y="20" text-anchor="middle" font-family="Inter" font-weight="700" font-size="10" fill="#0e0e0c">82</text></svg>
+      <div>
+        <div class="power-row-name">SEO Score</div>
+        <div class="power-row-tag">Single-number score for any URL, plus a prioritised fix list</div>
+      </div>
+      <div class="power-row-creator"><div class="power-row-avatar" style="background:linear-gradient(135deg,#1fbf4e,#0e0e0c);"></div>mira.dev</div>
+      <div class="power-row-upvotes"><svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2 3 13h6v9h6v-9h6L12 2z"/></svg>482</div>
+      <div class="power-row-runs">1.8k runs</div>
+      <div class="power-row-action"><a class="power-run" href="app-public.html">Run</a></div>
+    </a>
+    <!-- Backlink Spy -->
+    <a class="power-row" href="app-public.html" data-name="Backlink Spy" data-runs="680" data-upvotes="267">
+      <svg class="power-row-icon" viewBox="0 0 32 32"><rect width="32" height="32" rx="7" fill="#fafaf8" stroke="#e8e4d8"/><path d="M23 16c0-.7-.1-1.3-.2-1.9H16v3.6h3.9c-.2.9-.7 1.6-1.5 2.1v1.8h2.4c1.4-1.3 2.2-3.3 2.2-5.6z" fill="#4285F4"/><path d="M16 24c2 0 3.8-.7 5-1.8l-2.4-1.9c-.7.4-1.5.7-2.6.7-2 0-3.7-1.3-4.3-3.2H9.2v2c1.2 2.5 3.8 4.2 6.8 4.2z" fill="#34A853"/><path d="M11.7 17.8c-.2-.5-.3-1-.3-1.8s.1-1.2.3-1.8v-2H9.2c-.6 1.2-1 2.4-1 3.8s.4 2.6 1 3.8l2.5-2z" fill="#FBBC05"/><path d="M16 11.1c1.1 0 2.1.4 2.9 1.1l2.2-2.2C19.8 8.8 18 8 16 8c-3 0-5.6 1.7-6.8 4.2l2.5 2c.6-1.9 2.3-3.1 4.3-3.1z" fill="#EA4335"/></svg>
+      <div>
+        <div class="power-row-name">Backlink Spy</div>
+        <div class="power-row-tag">Lists every domain linking to a competitor you should pitch</div>
+      </div>
+      <div class="power-row-creator"><div class="power-row-avatar" style="background:linear-gradient(135deg,#4285F4,#34A853);"></div>growth.sarah</div>
+      <div class="power-row-upvotes"><svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2 3 13h6v9h6v-9h6L12 2z"/></svg>267</div>
+      <div class="power-row-runs">680 runs</div>
+      <div class="power-row-action"><a class="power-run" href="app-public.html">Run</a></div>
+    </a>
+    <!-- Blast Radius -->
+    <a class="power-row" href="app-public.html" data-name="Blast Radius" data-runs="540" data-upvotes="234">
+      <svg class="power-row-icon" viewBox="0 0 32 32" fill="none"><circle cx="16" cy="16" r="4" fill="#c2410c"/><circle cx="16" cy="16" r="9" stroke="#c2410c" stroke-width="1.5" opacity="0.5"/><circle cx="16" cy="16" r="14" stroke="#c2410c" stroke-width="1" opacity="0.25"/></svg>
+      <div>
+        <div class="power-row-name">Blast Radius</div>
+        <div class="power-row-tag">Lists every file a change touches and which tests will break</div>
+      </div>
+      <div class="power-row-creator"><div class="power-row-avatar"></div>Federico</div>
+      <div class="power-row-upvotes"><svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2 3 13h6v9h6v-9h6L12 2z"/></svg>234</div>
+      <div class="power-row-runs">540 runs</div>
+      <div class="power-row-action"><a class="power-run" href="app-public.html">Run</a></div>
+    </a>
+    <!-- Trend Radar -->
+    <a class="power-row" href="app-public.html" data-name="Trend Radar" data-runs="410" data-upvotes="198">
+      <svg class="power-row-icon" viewBox="0 0 32 32" fill="none"><rect x="4" y="4" width="24" height="24" rx="6" fill="#0e0e0c"/><path d="M10 20 L14 12 L18 18 L22 10" stroke="#3d2bff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <div>
+        <div class="power-row-name">Trend Radar</div>
+        <div class="power-row-tag">Spots rising search terms in your niche before they peak</div>
+      </div>
+      <div class="power-row-creator"><div class="power-row-avatar" style="background:linear-gradient(135deg,#3d2bff,#0e0e0c);"></div>mark.analytics</div>
+      <div class="power-row-upvotes"><svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2 3 13h6v9h6v-9h6L12 2z"/></svg>198</div>
+      <div class="power-row-runs">410 runs</div>
+      <div class="power-row-action"><a class="power-run" href="app-public.html">Run</a></div>
+    </a>
+    <!-- Deploy Diff -->
+    <a class="power-row" href="app-public.html" data-name="Deploy Diff" data-runs="390" data-upvotes="176">
+      <svg class="power-row-icon" viewBox="0 0 32 32"><rect width="32" height="32" rx="7" fill="#0e0e0c"/><path d="M16 9 25 24 7 24z" fill="#fafaf8"/></svg>
+      <div>
+        <div class="power-row-name">Deploy Diff</div>
+        <div class="power-row-tag">Compares bundle size between two Vercel deployments, calls out regressions</div>
+      </div>
+      <div class="power-row-creator"><div class="power-row-avatar" style="background:linear-gradient(135deg,#0e0e0c,#fafaf8);"></div>webperf.sam</div>
+      <div class="power-row-upvotes"><svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2 3 13h6v9h6v-9h6L12 2z"/></svg>176</div>
+      <div class="power-row-runs">390 runs</div>
+      <div class="power-row-action"><a class="power-run" href="app-public.html">Run</a></div>
+    </a>
+    <!-- Broken Link Hunter -->
+    <a class="power-row" href="app-public.html" data-name="Broken Link Hunter" data-runs="280" data-upvotes="154">
+      <svg class="power-row-icon" viewBox="0 0 32 32" fill="none"><circle cx="16" cy="16" r="12" fill="#c2410c"/><path d="M11 11 L21 21 M21 11 L11 21" stroke="#fafaf8" stroke-width="2.5" stroke-linecap="round"/></svg>
+      <div>
+        <div class="power-row-name">Broken Link Hunter</div>
+        <div class="power-row-tag">Finds 404s on any site and writes replacement URL suggestions</div>
+      </div>
+      <div class="power-row-creator"><div class="power-row-avatar" style="background:linear-gradient(135deg,#c2410c,#0e0e0c);"></div>quiet.ops</div>
+      <div class="power-row-upvotes"><svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2 3 13h6v9h6v-9h6L12 2z"/></svg>154</div>
+      <div class="power-row-runs">280 runs</div>
+      <div class="power-row-action"><a class="power-run" href="app-public.html">Run</a></div>
+    </a>
+  </div>
+</div><!-- end .view-power -->
+
+</div><!-- end .page -->
+<script>
+(function(){
+  function applyView(view) {
+    document.querySelectorAll('.view-link').forEach(function(v){
+      v.classList.toggle('active', v.dataset.view === view);
+    });
+    var inspo = document.querySelector('.view-inspo');
+    var power = document.querySelector('.view-power');
+    if (inspo) inspo.style.display = view === 'inspo' ? '' : 'none';
+    if (power) power.style.display = view === 'power' ? '' : 'none';
+  }
+
+  document.querySelectorAll('.view-link').forEach(function(l){
+    l.addEventListener('click', function(e){
+      e.preventDefault();
+      var v = l.dataset.view;
+      applyView(v);
+      history.replaceState(null, '', '?view=' + v);
+    });
+  });
+
+  // Keyboard: G to toggle
+  document.addEventListener('keydown', function(e){
+    if (e.key === 'g' && !e.target.matches('input, textarea, select')) {
+      var cur = document.querySelector('.view-link.active');
+      var next = cur && cur.dataset.view === 'inspo' ? 'power' : 'inspo';
+      applyView(next);
+      history.replaceState(null, '', '?view=' + next);
+    }
+  });
+
+  // Power search
+  var searchInput = document.getElementById('power-search-input');
+  if (searchInput) {
+    searchInput.addEventListener('input', function(){
+      var q = searchInput.value.toLowerCase();
+      document.querySelectorAll('#power-list .power-row').forEach(function(row){
+        var name = (row.getAttribute('data-name') || '').toLowerCase();
+        var tag = (row.querySelector('.power-row-tag') || {}).textContent || '';
+        row.style.display = (!q || name.indexOf(q) >= 0 || tag.toLowerCase().indexOf(q) >= 0) ? '' : 'none';
+      });
+    });
+  }
+
+  // Init
+  var params = new URLSearchParams(location.search);
+  var initView = params.get('view') || (location.hash === '#power' ? 'power' : 'inspo');
+  if (['inspo','power'].indexOf(initView) < 0) initView = 'inspo';
+  applyView(initView);
+})();
+</script>
 </body>
 </html>

@@ -482,6 +482,153 @@
   .draft-runs { font-family: 'JetBrains Mono', monospace; font-size: 11px; color: var(--muted); text-align: right; }
   .draft-more { color: var(--muted-2); font-size: 16px; text-align: center; }
 
+  /* ============ VIEW TOGGLE ============ */
+  .view-toggle-bar {
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 32px;
+  }
+  .view-toggle {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    font-size: 13px;
+  }
+  .view-link {
+    color: var(--muted);
+    text-decoration: none;
+    padding: 3px 8px;
+    font-weight: 500;
+  }
+  .view-link.active {
+    color: var(--ink);
+    font-weight: 600;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    text-decoration-thickness: 1.5px;
+  }
+  .view-link:hover { color: var(--ink); }
+  .view-sep { color: var(--muted-2); font-size: 11px; user-select: none; }
+  .view-kbd { font-family: 'JetBrains Mono', monospace; font-size: 10px; color: var(--muted-2); padding: 1px 5px; background: var(--bg-soft); border: 1px solid var(--line); border-radius: 4px; }
+
+  /* ============ POWER LIST ============ */
+  .power-toolbar {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin-bottom: 18px;
+    padding-bottom: 14px;
+    border-bottom: 1px solid var(--line);
+  }
+  .power-search {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    height: 36px;
+    padding: 0 14px;
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    font-size: 13px;
+    color: var(--ink);
+    max-width: 340px;
+  }
+  .power-search input {
+    border: none;
+    outline: none;
+    background: transparent;
+    font-size: 13px;
+    color: var(--ink);
+    font-family: inherit;
+    flex: 1;
+    min-width: 0;
+  }
+  .power-search input::placeholder { color: var(--muted-2); }
+  .power-sort {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    height: 36px;
+    padding: 0 12px;
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    font-size: 13px;
+    color: var(--muted);
+    cursor: pointer;
+    font-family: inherit;
+  }
+  .power-cmdk {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--muted-2);
+    margin-left: auto;
+  }
+  .power-list {
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    overflow: hidden;
+    background: var(--card);
+  }
+  .power-row {
+    display: grid;
+    grid-template-columns: 32px 1fr 120px 110px 130px 80px;
+    gap: 18px;
+    align-items: center;
+    padding: 13px 22px;
+    border-bottom: 1px solid var(--line);
+    cursor: pointer;
+    transition: background 120ms;
+  }
+  .power-row:last-child { border-bottom: none; }
+  .power-row:hover { background: var(--bg-soft); }
+  .power-row-icon { width: 28px; height: 28px; flex-shrink: 0; }
+  .power-row-text {}
+  .power-row-name { font-size: 14px; font-weight: 600; letter-spacing: -0.01em; color: var(--ink); }
+  .power-row-tag { font-size: 12px; color: var(--muted); margin-top: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .power-row-creator {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .power-row-avatar {
+    width: 18px; height: 18px; border-radius: 50%;
+    background: linear-gradient(135deg, #0e0e0c, #3d2bff);
+    flex-shrink: 0;
+  }
+  .power-row-state {}
+  .power-row-last {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--muted-2);
+    font-variant-numeric: tabular-nums;
+  }
+  .power-row-action {
+    display: flex;
+    justify-content: flex-end;
+  }
+  .power-run {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 14px;
+    background: var(--accent);
+    color: #fff;
+    border-radius: 6px;
+    font-size: 12px;
+    font-weight: 600;
+    border: none;
+    cursor: pointer;
+    text-decoration: none;
+    font-family: inherit;
+  }
+  .power-run:hover { background: #2e1eee; }
+
   /* ============ ANNOTATIONS ============ */
   .annot {
     position: relative;
@@ -538,12 +685,23 @@
 
 <div class="page">
 
-  <!-- Sub-tabs: filter whole dashboard to Draft / Preview / Live -->
-  <div class="subtabs">
-    <a class="subtab" data-state="draft" href="#draft">Draft</a>
-    <a class="subtab" data-state="preview" href="#preview">Preview</a>
-    <a class="subtab active" data-state="live" href="#live">Live</a>
+  <!-- Sub-tabs + view toggle row -->
+  <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:40px;">
+    <div class="subtabs" style="margin:0;">
+      <a class="subtab" data-state="draft" href="#draft">Draft</a>
+      <a class="subtab" data-state="preview" href="#preview">Preview</a>
+      <a class="subtab active" data-state="live" href="#live">Live</a>
+    </div>
+    <div class="view-toggle">
+      <a class="view-link active" data-view="inspo" href="#inspo">Inspo</a>
+      <span class="view-sep">&middot;</span>
+      <a class="view-link" data-view="power" href="#power">Power</a>
+      <span class="view-kbd" style="margin-left:8px;">G</span>
+    </div>
   </div>
+
+<!-- INSPO MODE -->
+<div class="view-inspo">
 
   <!-- HEADER -->
   <h1>Tuesday, good morning.</h1>
@@ -735,7 +893,7 @@
   </div>
 
   <!-- ============ MIXED GRID ============ -->
-  <div class="section" data-states="draft,preview,live">
+  <div class="section" data-states="draft,preview,live" id="section-all-apps">
     <div class="section-head">
       <div>
         <h2>All apps</h2>
@@ -744,8 +902,8 @@
     </div>
 
     <div class="mixed">
-      <!-- BIG card -->
-      <div class="card-big mixed-hero">
+      <!-- BIG card: LIVE -->
+      <div class="card-big mixed-hero" data-state="live">
         <div class="card-big-top">
           <!-- Stripe SVG -->
           <svg class="card-big-glyph" viewBox="0 0 32 32">
@@ -790,8 +948,8 @@
         </div>
       </div>
 
-      <!-- MED 1 -->
-      <div class="card-med">
+      <!-- MED 1: PREVIEW -->
+      <div class="card-med" data-state="preview">
         <!-- Notion SVG -->
         <svg class="card-med-glyph" viewBox="0 0 32 32">
           <rect width="32" height="32" rx="7" fill="#ffffff" stroke="#e8e4d8"/>
@@ -813,8 +971,8 @@
         </div>
       </div>
 
-      <!-- MED 2 -->
-      <div class="card-med">
+      <!-- MED 2: PREVIEW -->
+      <div class="card-med" data-state="preview">
         <!-- bespoke SEO score ring -->
         <svg class="card-med-glyph" viewBox="0 0 32 32" fill="none">
           <circle cx="16" cy="16" r="13" stroke="#e8e4d8" stroke-width="3"/>
@@ -842,8 +1000,8 @@
         </div>
       </div>
 
-      <!-- MED 3 -->
-      <div class="card-med">
+      <!-- MED 3: DRAFT -->
+      <div class="card-med" data-state="draft">
         <!-- YouTube SVG -->
         <svg class="card-med-glyph" viewBox="0 0 32 32">
           <rect width="32" height="32" rx="7" fill="#FF0000"/>
@@ -865,8 +1023,8 @@
         </div>
       </div>
 
-      <!-- MED 4 -->
-      <div class="card-med">
+      <!-- MED 4: DRAFT -->
+      <div class="card-med" data-state="draft">
         <!-- Figma SVG -->
         <svg class="card-med-glyph" viewBox="0 0 32 32">
           <path d="M16 16a4 4 0 1 1 4-4v4h-4z" fill="#F24E1E"/>
@@ -972,7 +1130,183 @@
     </div>
   </div>
 
-</div>
+</div><!-- end .view-inspo -->
+
+<!-- POWER MODE -->
+<div class="view-power" style="display:none;">
+  <div class="power-toolbar">
+    <div class="power-search">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
+      <input type="text" placeholder="search apps&hellip;" id="power-search-input" autocomplete="off"/>
+    </div>
+    <select class="power-sort" id="power-sort-select">
+      <option value="name">Name</option>
+      <option value="last" selected>Last run</option>
+      <option value="state">State</option>
+    </select>
+    <span class="power-cmdk">&#8984;K to jump</span>
+  </div>
+  <div class="power-list" id="power-list">
+    <!-- Row: OpenKeyword — LIVE -->
+    <div class="power-row" data-state="live" data-name="OpenKeyword" data-last="3">
+      <svg class="power-row-icon" viewBox="0 0 64 64" fill="none"><rect x="2" y="2" width="60" height="60" rx="14" fill="#0e0e0c"/><circle cx="22" cy="32" r="7" fill="#3d2bff"/><circle cx="42" cy="32" r="7" fill="none" stroke="#fafaf8" stroke-width="2"/><path d="M29 32 L35 32" stroke="#fafaf8" stroke-width="2"/></svg>
+      <div class="power-row-text">
+        <div class="power-row-name">OpenKeyword</div>
+        <div class="power-row-tag">Finds 20 keywords a page ranks for and clusters by intent</div>
+      </div>
+      <div class="power-row-creator"><div class="power-row-avatar"></div>Federico</div>
+      <div class="power-row-state"><span class="draft-status-pill pill-live" style="width:fit-content;"><span style="width:5px;height:5px;border-radius:50%;background:currentColor;display:inline-block;"></span>Live</span></div>
+      <div class="power-row-last">3m ago</div>
+      <div class="power-row-action"><button class="power-run">Run</button></div>
+    </div>
+    <!-- Row: Invoice Summary — LIVE -->
+    <div class="power-row" data-state="live" data-name="Invoice Summary" data-last="2880">
+      <svg class="power-row-icon" viewBox="0 0 32 32"><rect width="32" height="32" rx="7" fill="#635BFF"/><path d="M14.3 13.1c0-.9.7-1.2 1.8-1.2 1.6 0 3.7.5 5.3 1.4v-5c-1.7-.7-3.5-1-5.3-1-4.3 0-7.2 2.2-7.2 6 0 5.8 8 4.9 8 7.4 0 1-.9 1.4-2.1 1.4-1.8 0-4.1-.7-5.9-1.7v5c2 .9 4 1.2 5.9 1.2 4.4 0 7.5-2.2 7.5-6-.1-6.3-8-5.3-8-7.5z" fill="#fff"/></svg>
+      <div class="power-row-text">
+        <div class="power-row-name">Invoice Summary</div>
+        <div class="power-row-tag">Reads a Stripe invoice PDF, extracts line items and tax</div>
+      </div>
+      <div class="power-row-creator"><div class="power-row-avatar"></div>Federico</div>
+      <div class="power-row-state"><span class="draft-status-pill pill-live" style="width:fit-content;"><span style="width:5px;height:5px;border-radius:50%;background:currentColor;display:inline-block;"></span>Live</span></div>
+      <div class="power-row-last">2d ago</div>
+      <div class="power-row-action"><button class="power-run">Run</button></div>
+    </div>
+    <!-- Row: PR Digest — LIVE -->
+    <div class="power-row" data-state="live" data-name="PR Digest" data-last="12">
+      <svg class="power-row-icon" viewBox="0 0 24 24" fill="#0e0e0c"><path d="M12 .3a12 12 0 0 0-3.8 23.38c.6.12.83-.26.83-.58v-2.01c-3.34.73-4.04-1.6-4.04-1.6-.54-1.38-1.32-1.75-1.32-1.75-1.08-.74.08-.73.08-.73 1.2.09 1.83 1.24 1.83 1.24 1.07 1.83 2.81 1.3 3.49 1 .11-.78.42-1.3.76-1.6-2.66-.3-5.47-1.33-5.47-5.93 0-1.31.47-2.38 1.24-3.22-.14-.3-.54-1.52.1-3.17 0 0 1-.32 3.3 1.23a11.5 11.5 0 0 1 6 0c2.28-1.55 3.29-1.23 3.29-1.23.64 1.65.24 2.87.12 3.17.77.84 1.24 1.91 1.24 3.22 0 4.61-2.81 5.63-5.48 5.92.43.37.81 1.1.81 2.22v3.29c0 .32.21.7.83.58A12 12 0 0 0 12 .3"/></svg>
+      <div class="power-row-text">
+        <div class="power-row-name">PR Digest</div>
+        <div class="power-row-tag">Summarises every PR merged this week into a human note</div>
+      </div>
+      <div class="power-row-creator"><div class="power-row-avatar"></div>Federico</div>
+      <div class="power-row-state"><span class="draft-status-pill pill-live" style="width:fit-content;"><span style="width:5px;height:5px;border-radius:50%;background:currentColor;display:inline-block;"></span>Live</span></div>
+      <div class="power-row-last">12m ago</div>
+      <div class="power-row-action"><button class="power-run">Run</button></div>
+    </div>
+    <!-- Row: Standup Writer — LIVE -->
+    <div class="power-row" data-state="live" data-name="Standup Writer" data-last="48">
+      <svg class="power-row-icon" viewBox="0 0 24 24" fill="#5E6AD2"><path d="M1.2 15.8a.6.6 0 0 1 .5.5 10.8 10.8 0 0 0 8 8 .6.6 0 0 1 .5.5v.1c0 .4-.3.7-.7.6A12 12 0 0 1 .7 15.6c-.1-.4.2-.7.6-.7Zm.4-5.7a.6.6 0 0 1 .5.4 15 15 0 0 0 11.4 11.4.6.6 0 0 1 .4.5 .6.6 0 0 1-.7.7A16 16 0 0 1 .9 10.7a.6.6 0 0 1 .7-.7Zm1.9-4.9a.6.6 0 0 1 .4.3 17.2 17.2 0 0 0 14.5 14.5.6.6 0 0 1 .3.4 .6.6 0 0 1-.8.7A18.3 18.3 0 0 1 3 6a.6.6 0 0 1 .7-.7ZM8.2 2A12 12 0 0 1 22 15.8a.6.6 0 0 1-.6.6L8.2 2.7a.6.6 0 0 1 0-.6Z"/></svg>
+      <div class="power-row-text">
+        <div class="power-row-name">Standup Writer</div>
+        <div class="power-row-tag">Turns today's Linear activity into a 3-line update</div>
+      </div>
+      <div class="power-row-creator"><div class="power-row-avatar"></div>Federico</div>
+      <div class="power-row-state"><span class="draft-status-pill pill-live" style="width:fit-content;"><span style="width:5px;height:5px;border-radius:50%;background:currentColor;display:inline-block;"></span>Live</span></div>
+      <div class="power-row-last">48m ago</div>
+      <div class="power-row-action"><button class="power-run">Run</button></div>
+    </div>
+    <!-- Row: Meeting Notes — PREVIEW -->
+    <div class="power-row" data-state="preview" data-name="Meeting Notes" data-last="240">
+      <svg class="power-row-icon" viewBox="0 0 32 32"><rect width="32" height="32" rx="7" fill="#ffffff" stroke="#e8e4d8"/><path d="M7 8.8l2.4-.2h14l.6.3 1.5 1-.2 15.7c0 .9-.6 1.4-1.8 1.5l-14 .8c-.8 0-1.3-.2-1.7-.9L7 22.3V8.8zm1.2.5l.5.7h.2l13.6-.8c.3 0 .1-.4-.1-.4l-13.1-.9-1.1.6v.8zm10 13.6v-11l-8.5.5v11.5l8.5-1zm3.6-11.8L20.2 12v11.2l1.6-.2V11.1z" fill="#0e0e0c"/></svg>
+      <div class="power-row-text">
+        <div class="power-row-name">Meeting Notes</div>
+        <div class="power-row-tag">Turns a Notion page of raw notes into action items</div>
+      </div>
+      <div class="power-row-creator"><div class="power-row-avatar"></div>Federico</div>
+      <div class="power-row-state"><span class="draft-status-pill" style="width:fit-content;background:#e8e4ff;color:#3d2bff;border:1px solid rgba(61,43,255,.2);"><span style="width:5px;height:5px;border-radius:50%;background:currentColor;display:inline-block;"></span>Preview</span></div>
+      <div class="power-row-last">4h ago</div>
+      <div class="power-row-action"><button class="power-run">Run</button></div>
+    </div>
+    <!-- Row: SEO Audit — PREVIEW -->
+    <div class="power-row" data-state="preview" data-name="SEO Audit" data-last="1440">
+      <svg class="power-row-icon" viewBox="0 0 32 32" fill="none"><circle cx="16" cy="16" r="13" stroke="#e8e4d8" stroke-width="3"/><path d="M16 3 A13 13 0 0 1 27.25 22.5" stroke="#1fbf4e" stroke-width="3" stroke-linecap="round"/><text x="16" y="20" text-anchor="middle" font-family="Inter" font-weight="700" font-size="10" fill="#0e0e0c">82</text></svg>
+      <div class="power-row-text">
+        <div class="power-row-name">SEO Audit</div>
+        <div class="power-row-tag">A single-number score for any URL, plus a fix list</div>
+      </div>
+      <div class="power-row-creator"><div class="power-row-avatar"></div>Federico</div>
+      <div class="power-row-state"><span class="draft-status-pill" style="width:fit-content;background:#e8e4ff;color:#3d2bff;border:1px solid rgba(61,43,255,.2);"><span style="width:5px;height:5px;border-radius:50%;background:currentColor;display:inline-block;"></span>Preview</span></div>
+      <div class="power-row-last">1d ago</div>
+      <div class="power-row-action"><button class="power-run">Run</button></div>
+    </div>
+    <!-- Row: Thumbnail A/B — DRAFT -->
+    <div class="power-row" data-state="draft" data-name="Thumbnail A/B" data-last="4320">
+      <svg class="power-row-icon" viewBox="0 0 32 32"><rect width="32" height="32" rx="7" fill="#FF0000"/><path d="M13 11v10l9-5-9-5z" fill="#fff"/></svg>
+      <div class="power-row-text">
+        <div class="power-row-name">Thumbnail A/B</div>
+        <div class="power-row-tag">Generates 4 thumbnail options from a single title</div>
+      </div>
+      <div class="power-row-creator"><div class="power-row-avatar"></div>Federico</div>
+      <div class="power-row-state"><span class="draft-status-pill pill-draft" style="width:fit-content;"><span style="width:5px;height:5px;border-radius:50%;background:currentColor;display:inline-block;"></span>Draft</span></div>
+      <div class="power-row-last">3d ago</div>
+      <div class="power-row-action"><button class="power-run">Run</button></div>
+    </div>
+    <!-- Row: Copy Extractor — DRAFT -->
+    <div class="power-row" data-state="draft" data-name="Copy Extractor" data-last="8640">
+      <svg class="power-row-icon" viewBox="0 0 32 32"><path d="M16 16a4 4 0 1 1 4-4v4h-4z" fill="#F24E1E"/><path d="M12 8h4v8h-4a4 4 0 0 1 0-8z" fill="#FF7262"/><path d="M12 16h4v8h-4a4 4 0 0 1 0-8z" fill="#A259FF"/><path d="M16 16h4v4a4 4 0 1 1-4-4z" fill="#1ABCFE"/><path d="M16 8h4v8h-4V8z" fill="#0ACF83"/></svg>
+      <div class="power-row-text">
+        <div class="power-row-name">Copy Extractor</div>
+        <div class="power-row-tag">Pulls every string from a Figma frame into a translation sheet</div>
+      </div>
+      <div class="power-row-creator"><div class="power-row-avatar"></div>Federico</div>
+      <div class="power-row-state"><span class="draft-status-pill pill-draft" style="width:fit-content;"><span style="width:5px;height:5px;border-radius:50%;background:currentColor;display:inline-block;"></span>Draft</span></div>
+      <div class="power-row-last">6d ago</div>
+      <div class="power-row-action"><button class="power-run">Run</button></div>
+    </div>
+    <!-- Row: Slack daily rollup — NEEDS SECRETS -->
+    <div class="power-row" data-state="draft" data-name="Slack Daily Rollup" data-last="99999">
+      <svg class="power-row-icon" viewBox="0 0 32 32"><path d="M8 20a2 2 0 1 1-2-2h2v2z" fill="#E01E5A"/><path d="M9 20a2 2 0 0 1 4 0v5a2 2 0 0 1-4 0v-5z" fill="#E01E5A"/><path d="M12 8a2 2 0 1 1 2 2h-2V8z" fill="#36C5F0"/><path d="M12 9a2 2 0 0 1 0 4H7a2 2 0 0 1 0-4h5z" fill="#36C5F0"/><path d="M24 12a2 2 0 1 1 2 2h-2v-2z" fill="#2EB67D"/><path d="M23 12a2 2 0 0 1-4 0V7a2 2 0 0 1 4 0v5z" fill="#2EB67D"/><path d="M20 24a2 2 0 1 1-2-2h2v2z" fill="#ECB22E"/><path d="M20 23a2 2 0 0 1 0-4h5a2 2 0 0 1 0 4h-5z" fill="#ECB22E"/></svg>
+      <div class="power-row-text">
+        <div class="power-row-name">Slack Daily Rollup</div>
+        <div class="power-row-tag">Scrapes #eng channel and writes a 3-bullet end-of-day note</div>
+      </div>
+      <div class="power-row-creator"><div class="power-row-avatar"></div>Federico</div>
+      <div class="power-row-state"><span class="draft-status-pill pill-secrets" style="width:fit-content;"><span style="width:5px;height:5px;border-radius:50%;background:currentColor;display:inline-block;"></span>Needs secrets</span></div>
+      <div class="power-row-last">never</div>
+      <div class="power-row-action"><button class="power-run">Run</button></div>
+    </div>
+    <!-- Row: Revenue Tracker — DRAFT -->
+    <div class="power-row" data-state="draft" data-name="Revenue Tracker" data-last="2880">
+      <svg class="power-row-icon" viewBox="0 0 32 32"><path d="M19 3H9a2 2 0 0 0-2 2v22a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V9l-6-6z" fill="#0F9D58"/><path d="M19 3v6h6l-6-6z" fill="#87CEAC"/></svg>
+      <div class="power-row-text">
+        <div class="power-row-name">Revenue Tracker</div>
+        <div class="power-row-tag">Pulls yesterday's Stripe totals into the accounting sheet</div>
+      </div>
+      <div class="power-row-creator"><div class="power-row-avatar"></div>Federico</div>
+      <div class="power-row-state"><span class="draft-status-pill pill-draft" style="width:fit-content;"><span style="width:5px;height:5px;border-radius:50%;background:currentColor;display:inline-block;"></span>Draft</span></div>
+      <div class="power-row-last">2d ago</div>
+      <div class="power-row-action"><button class="power-run">Run</button></div>
+    </div>
+    <!-- Row: Launch Radar — DRAFT -->
+    <div class="power-row" data-state="draft" data-name="Launch Radar" data-last="7200">
+      <svg class="power-row-icon" viewBox="0 0 32 32" fill="none"><rect x="4" y="4" width="24" height="24" rx="6" fill="#0e0e0c"/><path d="M10 22 L16 10 L22 22" stroke="#fafaf8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M12 18 L20 18" stroke="#3d2bff" stroke-width="2" stroke-linecap="round"/></svg>
+      <div class="power-row-text">
+        <div class="power-row-name">Launch Radar</div>
+        <div class="power-row-tag">Watches ProductHunt for competitor launches in your category</div>
+      </div>
+      <div class="power-row-creator"><div class="power-row-avatar"></div>Federico</div>
+      <div class="power-row-state"><span class="draft-status-pill pill-draft" style="width:fit-content;"><span style="width:5px;height:5px;border-radius:50%;background:currentColor;display:inline-block;"></span>Draft</span></div>
+      <div class="power-row-last">5d ago</div>
+      <div class="power-row-action"><button class="power-run">Run</button></div>
+    </div>
+    <!-- Row: Hook Stats — LIVE -->
+    <div class="power-row" data-state="live" data-name="Hook Stats" data-last="300">
+      <svg class="power-row-icon" viewBox="0 0 32 32" fill="none"><rect x="4" y="16" width="5" height="12" fill="#0e0e0c"/><rect x="11" y="10" width="5" height="18" fill="#0e0e0c"/><rect x="18" y="6" width="5" height="22" fill="#3d2bff"/><rect x="25" y="12" width="3" height="16" fill="#0e0e0c"/></svg>
+      <div class="power-row-text">
+        <div class="power-row-name">Hook Stats</div>
+        <div class="power-row-tag">Scores video hook strength in the first 3 seconds</div>
+      </div>
+      <div class="power-row-creator"><div class="power-row-avatar"></div>Federico</div>
+      <div class="power-row-state"><span class="draft-status-pill pill-live" style="width:fit-content;"><span style="width:5px;height:5px;border-radius:50%;background:currentColor;display:inline-block;"></span>Live</span></div>
+      <div class="power-row-last">5h ago</div>
+      <div class="power-row-action"><button class="power-run">Run</button></div>
+    </div>
+    <!-- Row: Blast Radius — NEEDS SECRETS -->
+    <div class="power-row" data-state="live" data-name="Blast Radius" data-last="120">
+      <svg class="power-row-icon" viewBox="0 0 32 32" fill="none"><circle cx="16" cy="16" r="4" fill="#c2410c"/><circle cx="16" cy="16" r="9" stroke="#c2410c" stroke-width="1.5" opacity="0.5"/><circle cx="16" cy="16" r="14" stroke="#c2410c" stroke-width="1" opacity="0.25"/></svg>
+      <div class="power-row-text">
+        <div class="power-row-name">Blast Radius</div>
+        <div class="power-row-tag">Lists every file a change touches and which tests break</div>
+      </div>
+      <div class="power-row-creator"><div class="power-row-avatar"></div>Federico</div>
+      <div class="power-row-state"><span class="draft-status-pill pill-secrets" style="width:fit-content;"><span style="width:5px;height:5px;border-radius:50%;background:currentColor;display:inline-block;"></span>Needs secrets</span></div>
+      <div class="power-row-last">2h ago</div>
+      <div class="power-row-action"><button class="power-run">Run</button></div>
+    </div>
+  </div>
+</div><!-- end .view-power -->
+
+</div><!-- end .page -->
 <script>
 (function(){
   var subtitles = {
@@ -980,29 +1314,105 @@
     preview: 'Ready for review. Share a preview link without going public.',
     draft:   'Unfinished. Pick up where you left off.'
   };
+
+  var currentState = 'live';
+
   function applyState(state) {
+    currentState = state;
     document.querySelectorAll('.subtab').forEach(function(t){
       t.classList.toggle('active', t.dataset.state === state);
     });
     var sub = document.querySelector('.h1-sub');
     if (sub && subtitles[state]) sub.textContent = subtitles[state];
-    // Section filtering: each .section has data-states (comma list); show if current state matches
+
+    // Section-level filtering (sections that are live-only or draft-only):
     document.querySelectorAll('.section').forEach(function(s){
-      var list = (s.getAttribute('data-states') || 'draft,preview,live').split(',');
-      s.style.display = list.indexOf(state) >= 0 ? '' : 'none';
+      if (s.id === 'section-all-apps') {
+        // Card-level filtering: show/hide individual cards by data-state
+        var anyVisible = false;
+        s.querySelectorAll('[data-state]').forEach(function(card){
+          var show = card.getAttribute('data-state') === state;
+          card.style.display = show ? '' : 'none';
+          if (show) anyVisible = true;
+        });
+        s.style.display = anyVisible ? '' : 'none';
+      } else {
+        var list = (s.getAttribute('data-states') || 'draft,preview,live').split(',');
+        s.style.display = list.indexOf(state) >= 0 ? '' : 'none';
+      }
+    });
+
+    // Power list row filtering
+    document.querySelectorAll('#power-list .power-row').forEach(function(row){
+      row.style.display = row.getAttribute('data-state') === state ? '' : 'none';
     });
   }
+
   document.querySelectorAll('.subtab').forEach(function(t){
     t.addEventListener('click', function(e){
       e.preventDefault();
       var st = t.dataset.state;
-      history.replaceState(null, '', '#' + st);
       applyState(st);
+      // Preserve view in URL
+      var view = document.querySelector('.view-link.active');
+      var viewVal = view ? view.dataset.view : 'inspo';
+      history.replaceState(null, '', '?state=' + st + '&view=' + viewVal);
     });
   });
-  var init = (location.hash || '#live').replace('#','');
-  if (['draft','preview','live'].indexOf(init) < 0) init = 'live';
-  applyState(init);
+
+  // View toggle
+  function applyView(view) {
+    document.querySelectorAll('.view-link').forEach(function(v){
+      v.classList.toggle('active', v.dataset.view === view);
+    });
+    var inspo = document.querySelector('.view-inspo');
+    var power = document.querySelector('.view-power');
+    if (inspo) inspo.style.display = view === 'inspo' ? '' : 'none';
+    if (power) power.style.display = view === 'power' ? '' : 'none';
+  }
+
+  document.querySelectorAll('.view-link').forEach(function(l){
+    l.addEventListener('click', function(e){
+      e.preventDefault();
+      var v = l.dataset.view;
+      applyView(v);
+      history.replaceState(null, '', '?state=' + currentState + '&view=' + v);
+    });
+  });
+
+  // Keyboard: G to toggle view
+  document.addEventListener('keydown', function(e){
+    if (e.key === 'g' && !e.target.matches('input, textarea, select')) {
+      var cur = document.querySelector('.view-link.active');
+      var next = cur && cur.dataset.view === 'inspo' ? 'power' : 'inspo';
+      applyView(next);
+      history.replaceState(null, '', '?state=' + currentState + '&view=' + next);
+    }
+  });
+
+  // Power search filter
+  var searchInput = document.getElementById('power-search-input');
+  if (searchInput) {
+    searchInput.addEventListener('input', function(){
+      var q = searchInput.value.toLowerCase();
+      document.querySelectorAll('#power-list .power-row').forEach(function(row){
+        if (row.getAttribute('data-state') !== currentState) { row.style.display = 'none'; return; }
+        var name = (row.getAttribute('data-name') || '').toLowerCase();
+        var tag = (row.querySelector('.power-row-tag') || {}).textContent || '';
+        row.style.display = (name.indexOf(q) >= 0 || tag.toLowerCase().indexOf(q) >= 0) ? '' : 'none';
+      });
+    });
+  }
+
+  // Init from query params
+  var params = new URLSearchParams(location.search);
+  var initState = params.get('state') || (location.hash.replace('#','')) || 'live';
+  if (['draft','preview','live'].indexOf(initState) < 0) initState = 'live';
+  var initView = params.get('view') || 'inspo';
+  if (['inspo','power'].indexOf(initView) < 0) initView = 'inspo';
+
+  applyState(initState);
+  applyView(initView);
 })();
 </script>
 </body>
