@@ -523,6 +523,61 @@ Point different AI agents at different workspaces to keep their tool surfaces sc
 
 See [docs/self-hosting.md](docs/self-hosting.md) for the full guide: nginx + TLS, environment variables, DNS setup, backup and restore, and the Caddy alternative.
 
+## Operations
+
+### Never use `docker image prune -a` on a floom-docker host
+
+Every user app is stored as a `floom-app-<id>:v<n>` image. Those images only have a running container for the seconds that a single run takes, so between runs Docker considers them "unused" and `docker image prune -a` will wipe them all in one shot. On 2026-04-10 this wiped 32 user app images in production; detection took ~18 hours because the shallow health check still returned 200 (dispatch succeeds before the container-create failure).
+
+**Safe alternatives:**
+
+- `docker image prune` (no `-a`) removes only dangling layers, never tagged images.
+- `scripts/safe-docker-cleanup.sh` wraps the common cleanup modes and refuses `-a` / `system prune` / `builder prune` while floom-app-* images exist:
+  ```bash
+  ./scripts/safe-docker-cleanup.sh dangling    # dangling images only
+  ./scripts/safe-docker-cleanup.sh all-safe    # dangling + stopped containers + networks
+  ./scripts/safe-docker-cleanup.sh status      # show counts
+  ```
+
+### Auto-heal on boot
+
+The server runs `healMissingAppImages()` asynchronously on every start (see `server/src/services/image-heal.ts` and the `setImmediate` block in `server/src/index.ts`). It:
+
+1. Queries every active app with a non-null `docker_image`.
+2. Checks each image with dockerode `image.inspect()`; missing ones surface as 404.
+3. Rebuilds from the on-disk `code_path` (always persisted under `/data/apps/<id>/v<n>/`); falls back to re-importing from `source_url` via the GitHub import service.
+4. Rate-limits to 3 concurrent builds so we don't thrash the daemon and disk.
+5. Logs every heal attempt; emits a `{ checked, missing, healed, failed, skipped }` summary.
+
+### Deep health check
+
+`GET /api/health/deep` actually dispatches a run on a canary app and waits up to 30 seconds. It returns 200 only if dispatch succeeds AND the container exits 0 AND emits at least 20 bytes of output. Cached for 5 minutes. The result is also surfaced on the shallow `/api/health` response so existing monitoring picks it up for free.
+
+Pick a specific canary app via `HEALTH_CANARY_APP_ID=<app_id>` in `.env`, otherwise the server auto-picks the simplest active app with no required file inputs or secrets.
+
+If the canary finds its own image missing, it heals it before running, so the first deep health check after an image wipe is self-fixing for the canary.
+
+The Monitoring page (`/monitoring` in the SPA) renders the canary result as a pass/fail light with a "Run now" button wired to `POST /api/monitoring/canary/run`.
+
+### Recovering from an accidental image wipe
+
+If every (or any) app image gets deleted and you need a hot fix without restarting the server:
+
+```bash
+cd /opt/floom-docker
+AUTH_PASSWORD=... npm --prefix server run rebuild:apps -- \
+  --base http://localhost:3150 \
+  --password "$AUTH_PASSWORD"
+```
+
+This hits `POST /api/monitoring/heal-images` and runs `healMissingAppImages()` inside the already-running server process. Then verify:
+
+```bash
+curl -sSL "http://localhost:3150/api/health/deep?force=1" | jq   # deep health
+AUTH_PASSWORD=... npm --prefix server run audit:runs -- \         # actually run every app
+  --base http://localhost:3150
+```
+
 ## Development
 
 ```bash
