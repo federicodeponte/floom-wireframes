@@ -100,26 +100,6 @@
   /* ============ LAYOUT ============ */
   .page { max-width: 1360px; margin: 0 auto; padding: 48px 40px 120px; }
 
-  /* Sub-tabs: Draft / Preview / Live */
-  .subtabs {
-    display: flex;
-    gap: 22px;
-    margin: 0 0 40px;
-  }
-  .subtab {
-    font-size: 13px;
-    font-weight: 500;
-    color: var(--muted);
-    padding: 0 0 10px;
-    text-decoration: none;
-    position: relative;
-  }
-  .subtab.active { color: var(--ink); font-weight: 600; }
-  .subtab.active::after {
-    content: ""; position: absolute; left: 0; right: 0; bottom: 0;
-    height: 1.5px; background: var(--ink);
-  }
-
   .label {
     font-size: 11px; text-transform: uppercase; letter-spacing: 0.12em;
     font-weight: 600; color: var(--muted); margin-bottom: 14px;
@@ -632,7 +612,7 @@
   /* ============ CONTROL ROW (scope + mode, sticky) ============ */
   .control-row-sticky {
     position: sticky;
-    top: 57px;
+    top: 78px;
     z-index: 40;
     background: rgba(250,250,248,.95);
     backdrop-filter: saturate(180%) blur(14px);
@@ -726,6 +706,28 @@
     color: #a69527;
     letter-spacing: 0.1em;
   }
+
+  /* ============ RESPONSIVE ============ */
+  @media (max-width: 900px) {
+    .nav-inner { padding: 14px 20px; }
+    .page { padding-left: 20px; padding-right: 20px; }
+    .control-row { padding-left: 20px; padding-right: 20px; }
+    .hero-private h1 { font-size: 32px; }
+    .app-grid { grid-template-columns: repeat(2, 1fr); }
+    .app-grid-wide { grid-template-columns: 1fr; }
+  }
+
+  @media (max-width: 600px) {
+    .nav-inner { padding: 12px 16px; }
+    .control-row-sticky { top: 69px; }
+    .page { padding-left: 16px; padding-right: 16px; }
+    .control-row { padding-left: 16px; padding-right: 16px; }
+    .hero-private h1 { font-size: 26px; }
+    .app-grid { grid-template-columns: 1fr; }
+    .recently-run-strip { grid-template-columns: 1fr; }
+    .draft-row { flex-direction: column; align-items: flex-start; gap: 8px; }
+  }
+
 </style>
 </head>
 <body>
