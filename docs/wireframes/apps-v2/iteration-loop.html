@@ -1,0 +1,520 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Iteration loop  /  Floom apps v2</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #fafaf8;
+    --bg-soft: #f2f0ea;
+    --card: #ffffff;
+    --ink: #0e0e0c;
+    --ink-2: #27241f;
+    --muted: #6a665c;
+    --muted-2: #9a948a;
+    --line: #e8e4d8;
+    --accent: #3d2bff;
+    --accent-tint: #ece8ff;
+    --green: #1fbf4e;
+    --green-tint: #e6f7eb;
+    --amber: #c2410c;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    font-family: 'Inter', system-ui, sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+    -webkit-font-smoothing: antialiased;
+    font-feature-settings: 'cv11', 'ss01', 'ss03';
+    line-height: 1.5;
+  }
+  .mono { font-family: 'JetBrains Mono', monospace; }
+
+  .wrap {
+    max-width: 1440px;
+    margin: 0 auto;
+    padding: 72px 40px 120px;
+  }
+
+  .brand { display: flex; align-items: center; gap: 10px; margin-bottom: 48px; }
+  .brand-mark {
+    width: 28px; height: 28px; border-radius: 7px;
+    background: var(--ink); color: var(--bg);
+    display: grid; place-items: center;
+    font-weight: 700; font-size: 13px; position: relative;
+  }
+  .brand-mark::after { content:""; position:absolute; right:3px; bottom:3px; width:4px; height:4px; border-radius:50%; background:var(--accent); }
+  .brand-tag {
+    font-size: 11px; color: var(--muted);
+    padding: 3px 9px; border: 1px solid var(--line);
+    border-radius: 999px; background: var(--card);
+  }
+
+  h1 {
+    font-size: 56px; font-weight: 700; letter-spacing: -0.035em;
+    line-height: 1.0; margin: 0 0 16px;
+  }
+  .lede {
+    font-size: 18px; color: var(--muted); max-width: 680px;
+    margin: 0 0 64px;
+  }
+
+  /* ============ STORYBOARD ============ */
+  .storyboard {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 24px;
+    margin-bottom: 64px;
+  }
+  .frame {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    padding: 20px 20px 24px;
+    display: flex;
+    flex-direction: column;
+    min-height: 520px;
+  }
+  .frame-head {
+    display: flex; align-items: baseline; justify-content: space-between;
+    margin-bottom: 14px;
+    padding-bottom: 12px;
+    border-bottom: 1px dashed var(--line);
+  }
+  .frame-num {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    color: var(--muted-2);
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+  }
+  .frame-title {
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    margin: 0 0 4px;
+  }
+  .frame-sub {
+    font-size: 11px;
+    color: var(--muted);
+    line-height: 1.4;
+    margin: 0 0 14px;
+  }
+
+  /* Mini output shell inside the frame */
+  .mini-output {
+    background: var(--bg-soft);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 14px 16px;
+    font-size: 11px;
+    line-height: 1.55;
+    color: var(--ink-2);
+    margin-bottom: 12px;
+    flex: 1;
+  }
+  .mini-output h4 {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--ink);
+    margin: 0 0 8px;
+    letter-spacing: -0.01em;
+  }
+  .mini-output p { margin: 0 0 8px; }
+  .mini-output p:last-child { margin-bottom: 0; }
+  .mini-output strong { color: var(--ink); font-weight: 600; }
+
+  /* Refine bar mini */
+  .mini-refine {
+    margin-top: auto;
+    padding-top: 10px;
+    border-top: 1px dashed var(--line);
+  }
+  .mini-refine-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 9px;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--muted);
+    margin-bottom: 8px;
+  }
+  .mini-chip {
+    display: inline-block;
+    padding: 4px 9px;
+    background: var(--bg);
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    font-size: 10px;
+    color: var(--ink-2);
+    margin: 0 3px 3px 0;
+  }
+  .mini-chip.hot {
+    background: var(--accent-tint);
+    border-color: var(--accent);
+    color: var(--accent);
+    font-weight: 600;
+  }
+  .mini-input {
+    margin-top: 6px;
+    padding: 7px 10px;
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 7px;
+    font-size: 10px;
+    color: var(--muted-2);
+  }
+  .mini-input.typing {
+    color: var(--ink);
+    border-color: var(--ink);
+  }
+  .mini-input .caret {
+    display: inline-block;
+    width: 5px; height: 11px;
+    background: var(--accent);
+    vertical-align: middle;
+    margin-left: 2px;
+    animation: blink 1s steps(2) infinite;
+  }
+  @keyframes blink { to { opacity: 0; } }
+
+  /* Loading shimmer */
+  .shimmer {
+    background: linear-gradient(90deg, #f4f2ea, #fafaf7, #f4f2ea);
+    background-size: 200% 100%;
+    animation: shimmer 1.4s linear infinite;
+    border-radius: 5px;
+    height: 9px;
+    margin-bottom: 6px;
+  }
+  .shimmer.w80 { width: 80%; }
+  .shimmer.w60 { width: 60%; }
+  .shimmer.w90 { width: 90%; }
+  .shimmer.w50 { width: 50%; }
+  @keyframes shimmer { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
+
+  /* DIFF highlighting */
+  .diff-added {
+    background: var(--green-tint);
+    border-bottom: 1px solid var(--green);
+    padding: 0 2px;
+    color: var(--ink);
+  }
+  .diff-removed {
+    background: #f4f2ea;
+    color: var(--muted-2);
+    text-decoration: line-through;
+    text-decoration-color: var(--muted-2);
+    text-decoration-thickness: 1px;
+    padding: 0 2px;
+  }
+
+  /* Version stack */
+  .version-stack {
+    position: absolute;
+    right: 16px;
+    top: 60px;
+    width: 90px;
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 9px;
+    padding: 10px;
+    box-shadow: 0 10px 30px -10px rgba(14,14,12,.15);
+  }
+  .version-stack-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 8px;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--muted);
+    margin-bottom: 6px;
+  }
+  .version-item {
+    padding: 5px 7px;
+    border-radius: 5px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    color: var(--ink-2);
+    margin-bottom: 3px;
+    display: flex; justify-content: space-between;
+  }
+  .version-item.active {
+    background: var(--ink);
+    color: var(--bg);
+    font-weight: 600;
+  }
+  .version-item .ts { font-size: 8px; color: var(--muted-2); }
+  .version-item.active .ts { color: rgba(255,255,255,.6); }
+
+  /* Annotation */
+  .annot {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 24px;
+    margin-top: 24px;
+  }
+  .annot-item {
+    padding: 14px 16px;
+    background: #fffce6;
+    border: 1px solid #ede3a8;
+    border-radius: 10px;
+    font-size: 11px;
+    color: #6e6322;
+    line-height: 1.5;
+  }
+  .annot-num {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 9px;
+    color: #a69527;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    margin-bottom: 6px;
+  }
+
+  /* Final summary */
+  .summary {
+    margin-top: 88px;
+    padding: 56px 64px;
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 24px;
+  }
+  .summary h2 {
+    font-size: 34px;
+    font-weight: 700;
+    letter-spacing: -0.025em;
+    line-height: 1.1;
+    margin: 0 0 16px;
+  }
+  .summary p {
+    font-size: 16px;
+    color: var(--muted);
+    line-height: 1.65;
+    max-width: 680px;
+  }
+  .summary-points {
+    margin-top: 32px;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 24px;
+  }
+  .summary-point {
+    padding: 22px 24px;
+    background: var(--bg-soft);
+    border-radius: 14px;
+    font-size: 13px;
+    color: var(--ink-2);
+    line-height: 1.55;
+  }
+  .summary-point strong { display: block; color: var(--ink); font-size: 14px; font-weight: 600; margin-bottom: 4px; }
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <div class="brand">
+    <div class="brand-mark">f</div>
+    <div style="font-weight: 600; font-size: 14px;">Floom</div>
+    <div class="brand-tag">apps / iteration-loop</div>
+  </div>
+
+  <h1>Refine without re-running.</h1>
+  <p class="lede">
+    Run an app, see the output, want it different. Inline refinement turns
+    "re-run from scratch" into a conversation. Five frames of how the loop
+    feels. Figma version history meets ChatGPT regenerate, no modal.
+  </p>
+
+  <!-- ============ 5 FRAMES ============ -->
+  <div class="storyboard">
+
+    <!-- FRAME 1: OUTPUT APPEARS -->
+    <div class="frame">
+      <div class="frame-head">
+        <div class="frame-num">frame 01</div>
+        <div class="mono" style="font-size: 10px; color: var(--muted-2);">00:00</div>
+      </div>
+      <div class="frame-title">Output arrives.</div>
+      <div class="frame-sub">The run finishes. The output is present, the refine bar is not yet.</div>
+
+      <div class="mini-output">
+        <h4>Top clusters for stripe.com/pricing</h4>
+        <p>Three intent groups dominate the traffic profile. <strong>Payment-processing</strong> (2.1k) is the head term.</p>
+        <p>The more interesting volume sits in <strong>billing-api</strong> (1.7k) and <strong>invoice-tool</strong> (890).</p>
+        <p>Recommendation: spin out a dedicated /billing-api landing page. Estimated lift: 400 clicks/mo.</p>
+      </div>
+    </div>
+
+    <!-- FRAME 2: REFINE BAR APPEARS -->
+    <div class="frame">
+      <div class="frame-head">
+        <div class="frame-num">frame 02</div>
+        <div class="mono" style="font-size: 10px; color: var(--muted-2);">00:02</div>
+      </div>
+      <div class="frame-title">Refine bar slides in.</div>
+      <div class="frame-sub">Quick actions + free text. Output sits unchanged above.</div>
+
+      <div class="mini-output">
+        <h4>Top clusters for stripe.com/pricing</h4>
+        <p>Three intent groups dominate. <strong>Payment-processing</strong> (2.1k) is the head term.</p>
+        <p>More volume in <strong>billing-api</strong> (1.7k) and <strong>invoice-tool</strong> (890).</p>
+      </div>
+
+      <div class="mini-refine">
+        <div class="mini-refine-label">Refine</div>
+        <div>
+          <span class="mini-chip">More concise</span>
+          <span class="mini-chip">Add citations</span>
+          <span class="mini-chip">Different tone</span>
+          <span class="mini-chip">Compare to competitor</span>
+        </div>
+        <div class="mini-input">Or tell the app what to change...</div>
+      </div>
+    </div>
+
+    <!-- FRAME 3: USER TYPES + LOADING -->
+    <div class="frame">
+      <div class="frame-head">
+        <div class="frame-num">frame 03</div>
+        <div class="mono" style="font-size: 10px; color: var(--muted-2);">00:07</div>
+      </div>
+      <div class="frame-title">User types, output shimmers.</div>
+      <div class="frame-sub">Free-text input active. Output starts loading in place.</div>
+
+      <div class="mini-output">
+        <h4>Top clusters for stripe.com/pricing</h4>
+        <div class="shimmer w90"></div>
+        <div class="shimmer w80"></div>
+        <div class="shimmer w60"></div>
+        <div class="shimmer w90"></div>
+        <div class="shimmer w50"></div>
+        <div class="shimmer w80"></div>
+      </div>
+
+      <div class="mini-refine">
+        <div class="mini-refine-label">Refine</div>
+        <div>
+          <span class="mini-chip">More concise</span>
+          <span class="mini-chip hot">Punchier / shorter</span>
+        </div>
+        <div class="mini-input typing">make it punchier and shorter<span class="caret"></span></div>
+      </div>
+    </div>
+
+    <!-- FRAME 4: NEW OUTPUT WITH DIFF -->
+    <div class="frame" style="position: relative;">
+      <div class="frame-head">
+        <div class="frame-num">frame 04</div>
+        <div class="mono" style="font-size: 10px; color: var(--muted-2);">00:11</div>
+      </div>
+      <div class="frame-title">New output fades in with diff.</div>
+      <div class="frame-sub">Added text in green underline, removed text struck through warm grey.</div>
+
+      <div class="mini-output">
+        <h4>Top clusters / stripe.com/pricing</h4>
+        <p>
+          <span class="diff-removed">Three intent groups dominate the traffic profile.</span>
+          <span class="diff-added">The real story is in two clusters.</span>
+          <strong>Billing-api</strong> (1.7k) and <strong>invoice-tool</strong> (890) have
+          <span class="diff-removed">higher buyer intent than raw search volume suggests</span>
+          <span class="diff-added">zero ranking and real intent.</span>
+        </p>
+        <p><span class="diff-added">Fix: spin out /billing-api. Expected lift: 400 clicks/mo.</span></p>
+      </div>
+    </div>
+
+    <!-- FRAME 5: VERSION STACK -->
+    <div class="frame" style="position: relative;">
+      <div class="frame-head">
+        <div class="frame-num">frame 05</div>
+        <div class="mono" style="font-size: 10px; color: var(--muted-2);">00:13</div>
+      </div>
+      <div class="frame-title">Versions stack on the right.</div>
+      <div class="frame-sub">Click any version to restore. Fork or share a specific version.</div>
+
+      <div class="mini-output" style="padding-right: 100px;">
+        <h4>Top clusters / stripe.com/pricing</h4>
+        <p>The real story is in two clusters. <strong>Billing-api</strong> (1.7k) and <strong>invoice-tool</strong> (890) have zero ranking and real intent.</p>
+        <p>Fix: spin out /billing-api. Expected lift: <strong>400 clicks/mo</strong>.</p>
+      </div>
+
+      <div class="version-stack">
+        <div class="version-stack-label">Versions</div>
+        <div class="version-item active">v3 <span class="ts">now</span></div>
+        <div class="version-item">v2 <span class="ts">11s</span></div>
+        <div class="version-item">v1 <span class="ts">14s</span></div>
+      </div>
+
+      <div class="mini-refine">
+        <div style="display: flex; gap: 4px;">
+          <span class="mini-chip" style="font-size: 9px;">Fork</span>
+          <span class="mini-chip" style="font-size: 9px;">Share this version</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ FRAME NOTES ============ -->
+  <div class="annot">
+    <div class="annot-item">
+      <div class="annot-num">note 01</div>
+      Output lands clean / no refine bar yet. Gives the user a beat to read
+      before the UI offers edits.
+    </div>
+    <div class="annot-item">
+      <div class="annot-num">note 02</div>
+      Refine bar slides up from below with smart quick actions the model
+      inferred from the content itself.
+    </div>
+    <div class="annot-item">
+      <div class="annot-num">note 03</div>
+      Shimmer in place of the output, not a spinner in a modal. Loading is
+      always contextual, always where the result will be.
+    </div>
+    <div class="annot-item">
+      <div class="annot-num">note 04</div>
+      Diff fades in over the old output, then settles. No jump, no modal
+      "accept changes" button / just the new version replacing the old.
+    </div>
+    <div class="annot-item">
+      <div class="annot-num">note 05</div>
+      Version stack is the only new chrome / small, tucked right, Figma-like.
+      Click any version to restore. Share a specific version. Fork into a new app.
+    </div>
+  </div>
+
+  <!-- ============ SUMMARY ============ -->
+  <div class="summary">
+    <h2>The whole loop in 13 seconds. No modals.</h2>
+    <p>
+      Everything happens in the same pane. No "edit" state, no "refine" modal,
+      no separate history page. The user never leaves the output. Every
+      version is a named thing they can restore, fork, or share on its own.
+    </p>
+
+    <div class="summary-points">
+      <div class="summary-point">
+        <strong>Figma version history</strong>
+        Every edit creates a version. Restore any version. Share a specific
+        version. Fork into a new app.
+      </div>
+      <div class="summary-point">
+        <strong>ChatGPT regenerate</strong>
+        Inline refinement with quick actions and free-text. The model infers
+        what you probably want next from the content.
+      </div>
+      <div class="summary-point">
+        <strong>Claude diff view</strong>
+        Added content in soft green, removed content struck through. You see
+        exactly what changed without reading both versions end to end.
+      </div>
+    </div>
+  </div>
+
+</div>
+</body>
+</html>

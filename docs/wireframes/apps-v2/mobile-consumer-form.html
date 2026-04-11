@@ -1,0 +1,496 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mobile consumer form  /  Floom apps v2</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #fafaf8;
+    --bg-soft: #f2f0ea;
+    --card: #ffffff;
+    --ink: #0e0e0c;
+    --ink-2: #27241f;
+    --muted: #6a665c;
+    --muted-2: #9a948a;
+    --line: #e8e4d8;
+    --accent: #3d2bff;
+    --accent-tint: #ece8ff;
+    --green: #1fbf4e;
+    --amber: #c2410c;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0;
+    font-family: 'Inter', system-ui, sans-serif;
+    background: #ece8db;
+    color: var(--ink);
+    -webkit-font-smoothing: antialiased;
+    font-feature-settings: 'cv11', 'ss01', 'ss03';
+    line-height: 1.45;
+  }
+  .mono { font-family: 'JetBrains Mono', monospace; }
+
+  .canvas {
+    max-width: 1400px;
+    margin: 0 auto;
+    padding: 64px 40px 120px;
+  }
+  .brand { display: flex; align-items: center; gap: 10px; margin-bottom: 32px; }
+  .brand-mark {
+    width: 28px; height: 28px; border-radius: 7px;
+    background: var(--ink); color: var(--bg);
+    display: grid; place-items: center;
+    font-weight: 700; font-size: 13px; position: relative;
+  }
+  .brand-mark::after { content:""; position:absolute; right:3px; bottom:3px; width:4px; height:4px; border-radius:50%; background:var(--accent); }
+  .brand-tag {
+    font-size: 11px; color: var(--muted);
+    padding: 3px 9px; border: 1px solid var(--line);
+    border-radius: 999px; background: var(--card);
+  }
+  h1 {
+    font-size: 56px; font-weight: 700; letter-spacing: -0.035em;
+    line-height: 1.0; margin: 0 0 18px;
+  }
+  .lede {
+    font-size: 17px; color: var(--muted); max-width: 640px;
+    margin: 0 0 56px;
+  }
+
+  .phones {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 40px;
+  }
+
+  /* Single phone */
+  .phone-wrap {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+  .phone-label {
+    margin-bottom: 20px;
+    text-align: center;
+  }
+  .phone-label-num {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--muted-2);
+    margin-bottom: 4px;
+  }
+  .phone-label-name {
+    font-size: 18px;
+    font-weight: 700;
+    letter-spacing: -0.015em;
+    margin: 0 0 6px;
+  }
+  .phone-label-desc {
+    font-size: 13px;
+    color: var(--muted);
+    line-height: 1.5;
+    max-width: 320px;
+  }
+
+  .phone {
+    width: 375px;
+    background: #0e0e0c;
+    border-radius: 50px;
+    padding: 12px;
+    box-shadow: 0 50px 100px -30px rgba(14,14,12,.45);
+  }
+  .phone-inner {
+    background: var(--bg);
+    border-radius: 40px;
+    overflow: hidden;
+    position: relative;
+    height: 760px;
+    display: flex;
+    flex-direction: column;
+  }
+  .phone-status {
+    padding: 16px 30px 6px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    font-weight: 600;
+  }
+  .phone-notch {
+    position: absolute;
+    top: 10px; left: 50%;
+    transform: translateX(-50%);
+    width: 110px; height: 32px;
+    background: #0e0e0c;
+    border-radius: 22px;
+    z-index: 5;
+  }
+  .phone-body {
+    flex: 1;
+    padding: 32px 24px 0;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* Progress dots */
+  .progress {
+    display: flex; gap: 6px;
+    margin-bottom: 24px;
+  }
+  .progress-dot {
+    width: 24px; height: 3px;
+    border-radius: 2px;
+    background: var(--line);
+  }
+  .progress-dot.active { background: var(--ink); }
+  .progress-dot.done { background: var(--green); }
+
+  .step-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--muted);
+    margin-bottom: 10px;
+  }
+  .step-q {
+    font-size: 32px;
+    font-weight: 700;
+    letter-spacing: -0.025em;
+    line-height: 1.05;
+    margin: 0 0 10px;
+  }
+  .step-help {
+    font-size: 13px;
+    color: var(--muted);
+    margin: 0 0 28px;
+    line-height: 1.5;
+  }
+
+  /* URL field */
+  .mfield {
+    display: flex;
+    align-items: center;
+    background: var(--card);
+    border: 2px solid var(--line);
+    border-radius: 14px;
+    padding: 0;
+    overflow: hidden;
+    margin-bottom: 16px;
+  }
+  .mfield.focus {
+    border-color: var(--ink);
+    box-shadow: 0 0 0 4px rgba(14,14,12,.06);
+  }
+  .mfield .prefix {
+    padding: 18px 2px 18px 20px;
+    font-size: 16px;
+    color: var(--muted-2);
+  }
+  .mfield input {
+    flex: 1;
+    padding: 18px 20px 18px 0;
+    border: none;
+    background: transparent;
+    font-family: 'Inter', sans-serif;
+    font-size: 16px;
+    font-weight: 500;
+    color: var(--ink);
+    outline: none;
+  }
+  .mfield input::placeholder { color: var(--muted-2); font-weight: 400; }
+
+  /* Confirm */
+  .mconfirm {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--green);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 26px;
+  }
+  .mconfirm::before {
+    content: "";
+    width: 12px; height: 12px;
+    background: currentColor;
+    mask: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='3'><path d='M20 6L9 17l-5-5'/></svg>") no-repeat center;
+    -webkit-mask: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='3'><path d='M20 6L9 17l-5-5'/></svg>") no-repeat center;
+  }
+
+  /* Paste hint */
+  .paste-hint {
+    padding: 14px 18px;
+    background: var(--accent-tint);
+    border: 1px solid rgba(61,43,255,.25);
+    border-radius: 12px;
+    font-size: 12px;
+    color: var(--accent);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 20px;
+    font-weight: 500;
+  }
+  .paste-hint svg { width: 14px; height: 14px; flex-shrink: 0; }
+  .paste-hint strong { font-weight: 700; }
+
+  /* CTA */
+  .cta {
+    margin-top: auto;
+    padding: 20px 0;
+  }
+  .cta-btn {
+    width: 100%;
+    padding: 18px;
+    background: var(--ink);
+    color: var(--bg);
+    border: none;
+    border-radius: 14px;
+    font-family: 'Inter', sans-serif;
+    font-size: 16px;
+    font-weight: 700;
+    letter-spacing: -0.005em;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    min-height: 60px;
+  }
+  .cta-btn.disabled {
+    background: var(--line);
+    color: var(--muted-2);
+  }
+  .cta-hint {
+    text-align: center;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--muted);
+    margin-top: 12px;
+  }
+
+  /* Keyboard hint */
+  .kbd-bar {
+    position: absolute;
+    bottom: 0; left: 0; right: 0;
+    height: 260px;
+    background: linear-gradient(180deg, #d5d1c2 0%, #cfcabb 100%);
+    border-top: 1px solid #b8b3a0;
+    padding: 12px 6px;
+  }
+  .kbd-row {
+    display: flex;
+    gap: 5px;
+    justify-content: center;
+    margin-bottom: 7px;
+  }
+  .kbd-key {
+    flex: 1;
+    height: 38px;
+    background: #fff;
+    border-radius: 5px;
+    box-shadow: 0 1px 0 rgba(0,0,0,.15);
+    display: grid;
+    place-items: center;
+    font-size: 14px;
+    font-weight: 400;
+    color: #0e0e0c;
+  }
+  .kbd-key.wide { flex: 2; }
+  .kbd-key.accent {
+    background: var(--ink);
+    color: var(--bg);
+    font-weight: 600;
+    font-size: 12px;
+  }
+
+</style>
+</head>
+<body>
+
+<div class="canvas">
+  <div class="brand">
+    <div class="brand-mark">f</div>
+    <div style="font-weight: 600; font-size: 14px;">Floom</div>
+    <div class="brand-tag">apps / mobile-consumer-form</div>
+  </div>
+
+  <h1>One input per screen.</h1>
+  <p class="lede">
+    On mobile, a form is a conversation. Three phones, three steps, three
+    states of the same consumer-ready pattern from <code style="font-family:monospace;padding:1px 6px;background:var(--card);border-radius:4px;">consumer-form.html</code>,
+    adapted for thumb-first, keyboard-aware, big tap targets. No form ever
+    covers its own submit with the keyboard.
+  </p>
+
+  <div class="phones">
+
+    <!-- ============ PHONE 1: empty, focused ============ -->
+    <div class="phone-wrap">
+      <div class="phone-label">
+        <div class="phone-label-num">state 01 / empty</div>
+        <div class="phone-label-name">Focused, clipboard detects URL</div>
+        <div class="phone-label-desc">User tapped the field, system clipboard contains a URL, paste hint surfaces before they type.</div>
+      </div>
+
+      <div class="phone">
+        <div class="phone-inner">
+          <div class="phone-notch"></div>
+          <div class="phone-status">
+            <span>9:41</span>
+            <span style="display: flex; gap: 6px;">
+              <svg width="14" height="10" viewBox="0 0 14 10" fill="currentColor"><rect x="0" y="7" width="2" height="3"/><rect x="4" y="5" width="2" height="5"/><rect x="8" y="3" width="2" height="7"/><rect x="12" y="0" width="2" height="10"/></svg>
+              <svg width="22" height="10" viewBox="0 0 22 10" fill="none" stroke="currentColor" stroke-width="1"><rect x="0.5" y="0.5" width="18" height="9" rx="2"/><rect x="2" y="2" width="14" height="6" fill="currentColor"/><rect x="19" y="3" width="2" height="4" fill="currentColor"/></svg>
+            </span>
+          </div>
+          <div class="phone-body">
+            <div class="progress">
+              <div class="progress-dot active"></div>
+              <div class="progress-dot"></div>
+              <div class="progress-dot"></div>
+            </div>
+            <div class="step-label">Step 1 of 3</div>
+            <div class="step-q">Which site should I look at?</div>
+            <p class="step-help">Paste any URL or type a domain. No protocol needed.</p>
+
+            <div class="mfield focus">
+              <div class="prefix">https://</div>
+              <input type="text" placeholder="your-website.com" />
+            </div>
+
+            <div class="paste-hint">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+              <span>Tap to paste <strong>stripe.com/pricing</strong> from clipboard</span>
+            </div>
+
+            <div class="cta">
+              <button class="cta-btn disabled">Continue</button>
+              <div class="cta-hint">return key submits</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============ PHONE 2: typing with keyboard ============ -->
+    <div class="phone-wrap">
+      <div class="phone-label">
+        <div class="phone-label-num">state 02 / typing</div>
+        <div class="phone-label-name">Keyboard up, field above it</div>
+        <div class="phone-label-desc">Auto-scroll ensures the field sits above the keyboard. Primary CTA visible, never covered.</div>
+      </div>
+
+      <div class="phone">
+        <div class="phone-inner">
+          <div class="phone-notch"></div>
+          <div class="phone-status">
+            <span>9:41</span>
+            <span style="display: flex; gap: 6px;">
+              <svg width="14" height="10" viewBox="0 0 14 10" fill="currentColor"><rect x="0" y="7" width="2" height="3"/><rect x="4" y="5" width="2" height="5"/><rect x="8" y="3" width="2" height="7"/><rect x="12" y="0" width="2" height="10"/></svg>
+              <svg width="22" height="10" viewBox="0 0 22 10" fill="none" stroke="currentColor" stroke-width="1"><rect x="0.5" y="0.5" width="18" height="9" rx="2"/><rect x="2" y="2" width="14" height="6" fill="currentColor"/><rect x="19" y="3" width="2" height="4" fill="currentColor"/></svg>
+            </span>
+          </div>
+          <div class="phone-body" style="padding-bottom: 0;">
+            <div class="progress">
+              <div class="progress-dot active"></div>
+              <div class="progress-dot"></div>
+              <div class="progress-dot"></div>
+            </div>
+            <div class="step-label">Step 1 of 3</div>
+            <div class="step-q">Which site should I look at?</div>
+
+            <div class="mfield focus" style="margin-top: 14px;">
+              <div class="prefix">https://</div>
+              <input type="text" value="stripe.com/pric" />
+            </div>
+            <div class="mconfirm">Using https://stripe.com/pric...</div>
+
+            <button class="cta-btn" style="margin-top: 8px;">Continue &nbsp;&rarr;</button>
+          </div>
+
+          <!-- Fake keyboard -->
+          <div class="kbd-bar">
+            <div class="kbd-row"><div class="kbd-key">q</div><div class="kbd-key">w</div><div class="kbd-key">e</div><div class="kbd-key">r</div><div class="kbd-key">t</div><div class="kbd-key">y</div><div class="kbd-key">u</div><div class="kbd-key">i</div><div class="kbd-key">o</div><div class="kbd-key">p</div></div>
+            <div class="kbd-row" style="padding: 0 14px;"><div class="kbd-key">a</div><div class="kbd-key">s</div><div class="kbd-key">d</div><div class="kbd-key">f</div><div class="kbd-key">g</div><div class="kbd-key">h</div><div class="kbd-key">j</div><div class="kbd-key">k</div><div class="kbd-key">l</div></div>
+            <div class="kbd-row"><div class="kbd-key" style="flex: 1.3;">&uparrow;</div><div class="kbd-key">z</div><div class="kbd-key">x</div><div class="kbd-key">c</div><div class="kbd-key">v</div><div class="kbd-key">b</div><div class="kbd-key">n</div><div class="kbd-key">m</div><div class="kbd-key" style="flex: 1.3;">&larr;</div></div>
+            <div class="kbd-row"><div class="kbd-key">123</div><div class="kbd-key">.com</div><div class="kbd-key wide" style="flex: 4;">space</div><div class="kbd-key accent">go</div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============ PHONE 3: pasted, ready ============ -->
+    <div class="phone-wrap">
+      <div class="phone-label">
+        <div class="phone-label-num">state 03 / ready</div>
+        <div class="phone-label-name">URL pasted, about to submit</div>
+        <div class="phone-label-desc">Full URL pasted with protocol. Field silently strips the duplicate. Next step auto-advances on submit.</div>
+      </div>
+
+      <div class="phone">
+        <div class="phone-inner">
+          <div class="phone-notch"></div>
+          <div class="phone-status">
+            <span>9:41</span>
+            <span style="display: flex; gap: 6px;">
+              <svg width="14" height="10" viewBox="0 0 14 10" fill="currentColor"><rect x="0" y="7" width="2" height="3"/><rect x="4" y="5" width="2" height="5"/><rect x="8" y="3" width="2" height="7"/><rect x="12" y="0" width="2" height="10"/></svg>
+              <svg width="22" height="10" viewBox="0 0 22 10" fill="none" stroke="currentColor" stroke-width="1"><rect x="0.5" y="0.5" width="18" height="9" rx="2"/><rect x="2" y="2" width="14" height="6" fill="currentColor"/><rect x="19" y="3" width="2" height="4" fill="currentColor"/></svg>
+            </span>
+          </div>
+          <div class="phone-body">
+            <div class="progress">
+              <div class="progress-dot done"></div>
+              <div class="progress-dot active"></div>
+              <div class="progress-dot"></div>
+            </div>
+            <div class="step-label">Step 2 of 3</div>
+            <div class="step-q">How deep should I go?</div>
+            <p class="step-help">Tap one. We picked the most common as default.</p>
+
+            <div style="display: flex; flex-direction: column; gap: 10px;">
+              <label style="padding: 18px 20px; background: var(--ink); color: var(--bg); border-radius: 12px; display: flex; align-items: center; gap: 14px; cursor: pointer;">
+                <div style="width: 20px; height: 20px; border-radius: 50%; border: 2px solid var(--bg); display: grid; place-items: center;">
+                  <div style="width: 10px; height: 10px; border-radius: 50%; background: var(--bg);"></div>
+                </div>
+                <div>
+                  <div style="font-size: 15px; font-weight: 600;">Top 20 keywords</div>
+                  <div style="font-size: 11px; opacity: .7;">most common / ~3 seconds</div>
+                </div>
+              </label>
+              <label style="padding: 18px 20px; background: var(--card); border: 1.5px solid var(--line); color: var(--ink); border-radius: 12px; display: flex; align-items: center; gap: 14px; cursor: pointer;">
+                <div style="width: 20px; height: 20px; border-radius: 50%; border: 2px solid var(--muted-2);"></div>
+                <div>
+                  <div style="font-size: 15px; font-weight: 600;">Top 50 keywords</div>
+                  <div style="font-size: 11px; color: var(--muted);">deeper / ~8 seconds</div>
+                </div>
+              </label>
+              <label style="padding: 18px 20px; background: var(--card); border: 1.5px solid var(--line); color: var(--ink); border-radius: 12px; display: flex; align-items: center; gap: 14px; cursor: pointer;">
+                <div style="width: 20px; height: 20px; border-radius: 50%; border: 2px solid var(--muted-2);"></div>
+                <div>
+                  <div style="font-size: 15px; font-weight: 600;">Full analysis</div>
+                  <div style="font-size: 11px; color: var(--muted);">100+ keywords / ~20 seconds</div>
+                </div>
+              </label>
+            </div>
+
+            <div class="cta">
+              <button class="cta-btn">Run analysis</button>
+              <div class="cta-hint">using https://stripe.com/pricing</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+</body>
+</html>

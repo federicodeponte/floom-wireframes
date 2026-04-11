@@ -1,0 +1,547 @@
+<!DOCTYPE html>
+<!--
+  Floom apps v2 wireframes  /  design exploration, not shipping code.
+
+  Saved to /opt/floom-apps/docs/wireframes/apps-v2/ on branch apps-launch.
+
+  This wave fixes two things Federico called out on the CURRENT LIVE gallery
+  at https://docker.floom.dev:
+
+    1. "better but not sexy yet"
+       The live gallery is a uniform grid of rectangular cards with gradient
+       headers and 2-letter initials in colored circles (OP, BR, SR, HS).
+       That is the text-in-circles anti-pattern CLAUDE.md explicitly forbids,
+       and it makes every card look the same. No hierarchy, no preview,
+       no editorial voice.
+
+    2. "why do I have to type https:// on url field"
+       Required URL inputs with placeholder `https://example.com` and a red
+       asterisk that reject bare domains. The opposite of consumer-ready.
+
+  These wireframes propose the fix for both, across the whole apps surface.
+  They are HTML, no frameworks, no Tailwind CDN, open directly.
+-->
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Floom apps v2  /  Wireframes</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg:         #fafaf8;
+    --bg-soft:    #f2f0ea;
+    --card:       #ffffff;
+    --ink:        #0e0e0c;
+    --ink-2:      #27241f;
+    --muted:      #6a665c;
+    --muted-2:    #9a948a;
+    --line:       #e8e4d8;
+    --line-2:     #d8d2c2;
+    --accent:     #3d2bff;   /* electric indigo, used once per screen */
+    --accent-tint:#ece8ff;
+    --green:      #1fbf4e;
+    --amber:      #c2410c;
+    --amber-tint: #fbe4ce;
+    --red:        #c22f1c;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+    -webkit-font-smoothing: antialiased;
+    font-feature-settings: 'cv11', 'ss01', 'ss03';
+    line-height: 1.5;
+  }
+  .mono { font-family: 'JetBrains Mono', ui-monospace, monospace; }
+  .tnum { font-variant-numeric: tabular-nums; }
+
+  .wrap { max-width: 920px; margin: 0 auto; padding: 88px 40px 120px; }
+
+  .brand { display:flex; align-items:center; gap:12px; margin-bottom: 64px; }
+  .brand-mark {
+    width: 36px; height: 36px; border-radius: 10px;
+    background: var(--ink); color: var(--bg);
+    display: grid; place-items: center;
+    font-weight: 700; font-size: 17px; letter-spacing: -0.02em;
+    position: relative;
+  }
+  .brand-mark::after {
+    content:""; position:absolute; right:5px; bottom:5px;
+    width:6px; height:6px; border-radius:50%; background:var(--accent);
+  }
+  .brand-name { font-weight: 600; font-size: 15px; letter-spacing: -0.01em; }
+  .brand-tag {
+    font-size: 11px; color: var(--muted); margin-left: 6px;
+    padding: 3px 9px; border:1px solid var(--line); border-radius: 999px;
+    background: var(--card);
+  }
+
+  h1 {
+    font-family: 'Inter', sans-serif;
+    font-weight: 700;
+    font-size: 64px;
+    line-height: 1.0;
+    letter-spacing: -0.035em;
+    margin: 0 0 24px;
+  }
+  h1 .accent { color: var(--accent); font-weight: 500; font-style: italic; }
+  .lede {
+    font-size: 19px;
+    color: var(--ink-2);
+    line-height: 1.55;
+    max-width: 640px;
+    margin: 0 0 72px;
+  }
+
+  .label {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    font-weight: 600;
+    color: var(--muted);
+    margin-bottom: 18px;
+  }
+  h2 {
+    font-family: 'Inter', sans-serif;
+    font-size: 34px;
+    font-weight: 600;
+    letter-spacing: -0.025em;
+    line-height: 1.1;
+    margin: 0 0 32px;
+  }
+
+  /* Why this wave */
+  .why {
+    margin: 0 0 88px;
+    padding: 36px 40px;
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 20px;
+    box-shadow: 0 1px 0 rgba(14,14,12,.02), 0 12px 40px -20px rgba(14,14,12,.08);
+  }
+  .why p { font-size: 17px; color: var(--ink-2); margin: 0 0 18px; line-height: 1.6; }
+  .why p:last-child { margin-bottom: 0; }
+  .why strong { font-weight: 600; color: var(--ink); }
+  .why .pull {
+    display: inline-block;
+    padding: 3px 10px;
+    background: var(--bg-soft);
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13px;
+    color: var(--ink);
+  }
+
+  /* Design notes */
+  .notes { margin: 0 0 88px; }
+  .notes-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 24px;
+  }
+  .note {
+    padding: 28px 30px;
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 16px;
+  }
+  .note-title {
+    font-weight: 600;
+    font-size: 15px;
+    margin-bottom: 14px;
+    letter-spacing: -0.01em;
+  }
+  .note-body { font-size: 14px; color: var(--muted); line-height: 1.6; }
+  .note-body code {
+    font-family: 'JetBrains Mono', monospace;
+    background: var(--bg-soft);
+    padding: 1px 6px;
+    border-radius: 4px;
+    font-size: 12px;
+    color: var(--ink-2);
+  }
+
+  /* Color swatches */
+  .swatches { display: flex; gap: 10px; margin-top: 14px; flex-wrap: wrap; }
+  .sw {
+    display: flex; align-items: center; gap: 8px;
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .sw-dot {
+    width: 22px; height: 22px; border-radius: 6px;
+    border: 1px solid var(--line);
+  }
+  .sw .mono { font-size: 11px; color: var(--ink-2); }
+
+  /* Type sample */
+  .type-sample .big {
+    font-size: 44px;
+    font-weight: 700;
+    letter-spacing: -0.03em;
+    line-height: 1.0;
+    margin-bottom: 6px;
+  }
+  .type-sample .small {
+    font-size: 13px;
+    color: var(--muted);
+    font-family: 'JetBrains Mono', monospace;
+  }
+
+  /* References */
+  .refs {
+    display: flex;
+    gap: 14px;
+    flex-wrap: wrap;
+    margin-top: 16px;
+  }
+  .ref-chip {
+    padding: 8px 14px;
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--ink-2);
+  }
+
+  /* Rejected block */
+  .rejected {
+    padding: 22px 28px;
+    background: #fff7f5;
+    border: 1px solid #f4d7ce;
+    border-radius: 14px;
+    margin-top: 28px;
+  }
+  .rejected .label { color: var(--amber); margin-bottom: 10px; }
+  .rejected p { margin: 0; font-size: 14px; color: var(--ink-2); line-height: 1.6; }
+  .rejected code {
+    font-family: 'JetBrains Mono', monospace;
+    background: var(--amber-tint);
+    padding: 1px 5px;
+    border-radius: 3px;
+    font-size: 12px;
+  }
+
+  /* File index */
+  .files { margin: 0 0 48px; }
+  .file {
+    display: grid;
+    grid-template-columns: 40px 1fr auto;
+    gap: 20px;
+    align-items: center;
+    padding: 22px 0;
+    border-bottom: 1px solid var(--line);
+    text-decoration: none;
+    color: inherit;
+    transition: padding 200ms ease;
+  }
+  .file:hover { padding-left: 8px; }
+  .file-num {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    color: var(--muted-2);
+  }
+  .file-name {
+    font-weight: 600;
+    font-size: 17px;
+    letter-spacing: -0.01em;
+    margin-bottom: 4px;
+  }
+  .file-name .mono {
+    font-size: 13px;
+    color: var(--muted);
+    font-weight: 400;
+    margin-left: 10px;
+  }
+  .file-desc { font-size: 14px; color: var(--muted); line-height: 1.5; }
+  .file-arrow {
+    font-size: 14px;
+    color: var(--muted-2);
+    font-family: 'JetBrains Mono', monospace;
+  }
+
+  /* Footer */
+  .footer {
+    margin-top: 96px;
+    padding-top: 32px;
+    border-top: 1px solid var(--line);
+    font-size: 13px;
+    color: var(--muted);
+  }
+  .footer .mono { font-size: 12px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="brand">
+    <div class="brand-mark">f</div>
+    <div class="brand-name">Floom</div>
+    <div class="brand-tag">apps / v2 wireframes</div>
+  </div>
+
+  <h1>Apps people <span class="accent">actually want to share.</span></h1>
+  <p class="lede">
+    The first wave didn't land. The gallery looked like a shadcn dashboard,
+    cards had 2-letter initials in colored circles, and URL inputs rejected
+    bare domains. This wave is the fix, across the full product.
+  </p>
+
+  <!-- Why this wave -->
+  <div class="why">
+    <div class="label">Why this wave</div>
+    <p>
+      Federico reviewed the current live gallery and said
+      <strong>"better but not sexy yet"</strong>, then pointed at a URL input
+      and asked <strong>"why do I have to type <span class="pull">https://</span>
+      on url field / shall be super consumer ready / the whole apps app"</strong>.
+    </p>
+    <p>
+      Two problems. <strong>The gallery is boring:</strong> uniform grid,
+      gradient headers, text-in-circles for icons, no preview content, no
+      editorial rhythm. <strong>The forms are hostile:</strong> required URL
+      fields with red asterisks, protocol-fussy validation, placeholders that
+      teach users the format instead of just working.
+    </p>
+    <p>
+      Fixing the pixels is the easy part. The harder ask: make the whole
+      apps surface feel like a product a normal person would share with a
+      friend. Raycast, Linear, Vercel, Arc, Product Hunt, Replit cover pages.
+      That is the bar.
+    </p>
+  </div>
+
+  <!-- Design notes -->
+  <div class="notes">
+    <div class="label">Design notes</div>
+    <h2>What changed, and why.</h2>
+
+    <div class="notes-grid">
+
+      <div class="note">
+        <div class="note-title">Palette</div>
+        <div class="note-body">
+          Warm off-white body (<code>#fafaf8</code>) so cards float instead
+          of sitting on crypto-dashboard white. One electric indigo accent
+          (<code>#3d2bff</code>) used sparingly / primary CTAs, the f-mark
+          dot, never decorative. Green is reserved (<code>#1fbf4e</code>)
+          for live-state indication only. Amber (<code>#c2410c</code>) for
+          "needs secrets" states. Red only for genuinely broken.
+        </div>
+        <div class="swatches">
+          <div class="sw"><div class="sw-dot" style="background:#fafaf8"></div><span class="mono">#fafaf8</span></div>
+          <div class="sw"><div class="sw-dot" style="background:#0e0e0c"></div><span class="mono">#0e0e0c</span></div>
+          <div class="sw"><div class="sw-dot" style="background:#3d2bff"></div><span class="mono">#3d2bff</span></div>
+          <div class="sw"><div class="sw-dot" style="background:#1fbf4e"></div><span class="mono">#1fbf4e</span></div>
+          <div class="sw"><div class="sw-dot" style="background:#c2410c"></div><span class="mono">#c2410c</span></div>
+        </div>
+      </div>
+
+      <div class="note">
+        <div class="note-title">Type</div>
+        <div class="note-body">
+          Inter for everything. Display weights (700, 64 to 40px) for
+          section headers with tight <code>-0.03em</code> tracking. Body at
+          16 or 17px. JetBrains Mono only for data, timestamps, URLs /
+          never for UI chrome. No 14px muted-grey paragraphs.
+        </div>
+        <div class="type-sample" style="margin-top:18px;">
+          <div class="big">Your apps.</div>
+          <div class="small">Inter 700 / 44px / -0.03em</div>
+        </div>
+      </div>
+
+      <div class="note">
+        <div class="note-title">Grid and rhythm</div>
+        <div class="note-body">
+          No <code>grid-template-columns: repeat(3, 1fr)</code> for galleries.
+          Mixed sizes / hero cards 2x wide, medium cards, list rows for
+          drafts, horizontal-scroll strips for "recently run". Each page has
+          a clear editorial hierarchy / one thing is the biggest, everything
+          else defers to it.
+        </div>
+      </div>
+
+      <div class="note">
+        <div class="note-title">Icons and cards</div>
+        <div class="note-body">
+          Real brand SVGs for apps that wrap known tools (Notion, GitHub,
+          Linear, Stripe, Figma). Bespoke geometric glyphs for custom apps
+          / never 2-letter initials in colored circles. Every card shows
+          preview content (a chart, a title, a score ring, a sparkline)
+          / the card IS a preview of the app's output.
+        </div>
+      </div>
+
+      <div class="note">
+        <div class="note-title">Live signals</div>
+        <div class="note-body">
+          A pulsing green dot for running apps. "Last run 3m ago" in warm
+          grey. "137 runs this week" as an inline sparkline. Status pills
+          borrowed from pipes / <code>LIVE</code>, <code>DRAFT</code>,
+          <code>NEEDS SECRETS</code>, <code>FAILED</code>. Same vocabulary
+          across the whole product.
+        </div>
+      </div>
+
+      <div class="note">
+        <div class="note-title">Forms</div>
+        <div class="note-body">
+          Ghost <code>https://</code> prefix on URL inputs / user types
+          <code>example.com</code>, the prefix appears in muted grey. No
+          red asterisks. No protocol-typing. Paste detection on focus.
+          Validation is forgiving / fix silently and confirm, don't block.
+          One consumer-ready form pattern, used everywhere.
+        </div>
+      </div>
+
+    </div>
+
+    <div class="label" style="margin-top: 48px;">Reference products drawn from</div>
+    <div class="refs">
+      <div class="ref-chip">Raycast Store / editorial gallery with illustrations</div>
+      <div class="ref-chip">Arc Browser boosts / varied sizes, hand-picked feel</div>
+      <div class="ref-chip">Linear / restrained, premium, green as data</div>
+      <div class="ref-chip">Vercel templates / preview-first, minimal chrome</div>
+      <div class="ref-chip">Figma Community / creator-centric, remix-ready</div>
+      <div class="ref-chip">Product Hunt / emotional hero, upvote social proof</div>
+      <div class="ref-chip">Stripe docs / forgiving forms, inline validation</div>
+      <div class="ref-chip">Replit cover pages / run-this-now primary action</div>
+    </div>
+
+    <div class="rejected">
+      <div class="label">Rejected from the earlier v4 gallery wireframe</div>
+      <p>
+        <code>docs/wireframes-v4-gallery.html</code> uses Tailwind CDN,
+        <code>grid-cols-3</code>, 2px gray borders on every card, and
+        <code>[O]</code> / <code>[F]</code> bracket placeholders for icons.
+        It reads like a shadcn demo. The rhythm is uniform and the card
+        content is structural not semantic / "badge, name, description,
+        button" on every card. Same problem Federico flagged on the live
+        product. Not used. Kept as a reference for what not to ship.
+      </p>
+    </div>
+
+  </div>
+
+  <!-- Files -->
+  <div class="files">
+    <div class="label">The wireframes</div>
+    <h2>12 files, hand-written CSS, no frameworks.</h2>
+
+    <a class="file" href="gallery-private.html">
+      <div class="file-num">01</div>
+      <div>
+        <div class="file-name">gallery-private.html <span class="mono">/ My Apps, desktop</span></div>
+        <div class="file-desc">Private dashboard, replaces the current rectangular grid. Featured hero row, horizontally-scrolling recent runs, mixed-size editorial grid below. Every card shows preview content.</div>
+      </div>
+      <div class="file-arrow">&rarr;</div>
+    </a>
+
+    <a class="file" href="gallery-public.html">
+      <div class="file-num">02</div>
+      <div>
+        <div class="file-name">gallery-public.html <span class="mono">/ Marketplace, desktop</span></div>
+        <div class="file-desc">Public community feed. Rotating featured hero, "new this week" strip, categorised sections. Creator chips, upvote counts, run counts. Product Hunt x Figma Community energy.</div>
+      </div>
+      <div class="file-arrow">&rarr;</div>
+    </a>
+
+    <a class="file" href="app-private.html">
+      <div class="file-num">03</div>
+      <div>
+        <div class="file-name">app-private.html <span class="mono">/ Owner cockpit, desktop</span></div>
+        <div class="file-desc">Your view when you own an app. Run and preview merged into one pane with streaming output. Inline refinement bar. Agent panel docked right. Settings below the fold, one column, calm.</div>
+      </div>
+      <div class="file-arrow">&rarr;</div>
+    </a>
+
+    <a class="file" href="app-public.html">
+      <div class="file-num">04</div>
+      <div>
+        <div class="file-name">app-public.html <span class="mono">/ Shared page, desktop</span></div>
+        <div class="file-desc">What strangers see from a shared link. Product Hunt / Replit cover energy. Giant Run CTA, sample outputs, inline run, remix prompt, creator's other apps. Zero dashboard chrome.</div>
+      </div>
+      <div class="file-arrow">&rarr;</div>
+    </a>
+
+    <a class="file" href="preview-output.html">
+      <div class="file-num">05</div>
+      <div>
+        <div class="file-name">preview-output.html <span class="mono">/ Standard component, 4 variants</span></div>
+        <div class="file-desc">One output component, four surfaces: long text, structured data, media, multi-file. Same action bar (Copy, Download, Share, Refine). Same metadata strip. Same pin-this-run star.</div>
+      </div>
+      <div class="file-arrow">&rarr;</div>
+    </a>
+
+    <a class="file" href="iteration-loop.html">
+      <div class="file-num">06</div>
+      <div>
+        <div class="file-name">iteration-loop.html <span class="mono">/ Inline refine UX</span></div>
+        <div class="file-desc">Five-frame storyboard. Output appears, refine bar pops, user types, output regenerates with diff highlights, version stack appears on the right. Figma version history x ChatGPT regenerate.</div>
+      </div>
+      <div class="file-arrow">&rarr;</div>
+    </a>
+
+    <a class="file" href="sharing.html">
+      <div class="file-num">07</div>
+      <div>
+        <div class="file-name">sharing.html <span class="mono">/ Share modal</span></div>
+        <div class="file-desc">Auto-generated OG card preview, copyable short URL, human-voiced pre-filled share text for Twitter / LinkedIn / WhatsApp / Email, collapsible embed, invite-to-remix, click tracking preview.</div>
+      </div>
+      <div class="file-arrow">&rarr;</div>
+    </a>
+
+    <a class="file" href="consumer-form.html">
+      <div class="file-num">08</div>
+      <div>
+        <div class="file-name">consumer-form.html <span class="mono">/ Form pattern reference</span></div>
+        <div class="file-desc">The fix for the https:// pain point. Ghost protocol prefix, paste-detection, inline auto-correction confirmation, no red asterisks, side-by-side comparison with the broken old pattern.</div>
+      </div>
+      <div class="file-arrow">&rarr;</div>
+    </a>
+
+    <a class="file" href="mobile-gallery.html">
+      <div class="file-num">09</div>
+      <div>
+        <div class="file-name">mobile-gallery.html <span class="mono">/ Private gallery, iPhone 14</span></div>
+        <div class="file-desc">One-handed private gallery. Big hero card, recent horizontal scroll, vertical feed of varied cards. FAB for new app. Bottom sheet for filters. Thumb-friendly everything.</div>
+      </div>
+      <div class="file-arrow">&rarr;</div>
+    </a>
+
+    <a class="file" href="mobile-app-public.html">
+      <div class="file-num">10</div>
+      <div>
+        <div class="file-name">mobile-app-public.html <span class="mono">/ Shared page, iPhone 14</span></div>
+        <div class="file-desc">"Opened from a shared link" mobile. Full-viewport hero, 60px Run CTA, sample outputs below, inline run, persistent share pill bottom right.</div>
+      </div>
+      <div class="file-arrow">&rarr;</div>
+    </a>
+
+    <a class="file" href="mobile-consumer-form.html">
+      <div class="file-num">11</div>
+      <div>
+        <div class="file-name">mobile-consumer-form.html <span class="mono">/ Form pattern, iPhone 14</span></div>
+        <div class="file-desc">One input per screen. Big tap targets. Auto-advance on paste. Ghost prefix for URL. No keyboard-covering-the-submit moments. Conversation not form.</div>
+      </div>
+      <div class="file-arrow">&rarr;</div>
+    </a>
+
+  </div>
+
+  <div class="footer">
+    <div>Floom apps / v2 wireframes / exploration, not ship code.</div>
+    <div class="mono" style="margin-top:6px;">branch <strong>apps-launch</strong> / /opt/floom-apps/docs/wireframes/apps-v2/</div>
+  </div>
+
+</div>
+</body>
+</html>

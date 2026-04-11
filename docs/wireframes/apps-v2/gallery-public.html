@@ -1,0 +1,694 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Marketplace  /  Floom apps v2</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #fafaf8;
+    --bg-soft: #f2f0ea;
+    --card: #ffffff;
+    --ink: #0e0e0c;
+    --ink-2: #27241f;
+    --muted: #6a665c;
+    --muted-2: #9a948a;
+    --line: #e8e4d8;
+    --accent: #3d2bff;
+    --accent-tint: #ece8ff;
+    --green: #1fbf4e;
+    --amber: #c2410c;
+    --amber-tint: #fbe4ce;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    font-family: 'Inter', system-ui, sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+    -webkit-font-smoothing: antialiased;
+    font-feature-settings: 'cv11', 'ss01', 'ss03';
+    line-height: 1.5;
+  }
+  .mono { font-family: 'JetBrains Mono', monospace; }
+  .tnum { font-variant-numeric: tabular-nums; }
+
+  /* NAV */
+  .nav {
+    position: sticky; top: 0; z-index: 50;
+    background: rgba(250,250,248,.85);
+    backdrop-filter: saturate(180%) blur(14px);
+    -webkit-backdrop-filter: saturate(180%) blur(14px);
+    border-bottom: 1px solid var(--line);
+  }
+  .nav-inner {
+    max-width: 1360px; margin: 0 auto;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 18px 40px;
+  }
+  .nav-left { display: flex; align-items: center; gap: 40px; }
+  .brand { display: flex; align-items: center; gap: 10px; }
+  .brand-mark {
+    width: 30px; height: 30px; border-radius: 8px;
+    background: var(--ink); color: var(--bg);
+    display: grid; place-items: center;
+    font-weight: 700; font-size: 14px;
+    position: relative;
+  }
+  .brand-mark::after { content:""; position:absolute; right:4px; bottom:4px; width:5px; height:5px; border-radius:50%; background:var(--accent); }
+  .brand-name { font-weight: 600; font-size: 14px; }
+  .nav-links { display: flex; gap: 28px; font-size: 14px; }
+  .nav-link { color: var(--muted); font-weight: 500; }
+  .nav-link.active { color: var(--ink); position: relative; }
+  .nav-link.active::after { content: ""; position: absolute; left: 0; right: 0; bottom: -19px; height: 2px; background: var(--ink); }
+  .kbd { font-family: 'JetBrains Mono', monospace; font-size: 11px; padding: 2px 7px; border-radius: 5px; background: var(--bg-soft); border: 1px solid var(--line); color: var(--muted); }
+  .search-pill {
+    display: flex; align-items: center; gap: 10px;
+    padding: 8px 14px; background: var(--card);
+    border: 1px solid var(--line); border-radius: 999px;
+    font-size: 13px; color: var(--muted);
+    min-width: 260px;
+  }
+  .nav-right { display: flex; align-items: center; gap: 14px; }
+  .btn {
+    display: inline-flex; align-items: center; gap: 8px;
+    padding: 14px 22px; border-radius: 10px;
+    font-weight: 600; font-size: 14px;
+    border: none; cursor: pointer; text-decoration: none;
+  }
+  .btn-primary { background: var(--ink); color: var(--bg); }
+  .btn-ghost { background: transparent; color: var(--ink); border: 1px solid var(--line); }
+  .avatar { width: 32px; height: 32px; border-radius: 50%; background: linear-gradient(135deg,#0e0e0c,#3d2bff); color: white; display: grid; place-items: center; font-size: 12px; font-weight: 600; }
+
+  .page { max-width: 1360px; margin: 0 auto; padding: 48px 40px 120px; }
+
+  .label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.12em; font-weight: 600; color: var(--muted); margin-bottom: 14px; }
+  .section { margin-bottom: 96px; }
+  .section-head { display: flex; align-items: flex-end; justify-content: space-between; margin-bottom: 32px; }
+  h2 { font-size: 32px; font-weight: 600; letter-spacing: -0.025em; margin: 0; line-height: 1.1; }
+
+  /* ===================== TOP HERO ROTATING FEATURED ===================== */
+  .hero {
+    position: relative;
+    margin-bottom: 72px;
+  }
+  .hero-header {
+    display: flex; align-items: flex-end; justify-content: space-between;
+    margin-bottom: 24px;
+  }
+  .hero-header h1 {
+    font-size: 68px; font-weight: 700; letter-spacing: -0.035em;
+    line-height: 1.0; margin: 0;
+    max-width: 840px;
+  }
+  .hero-header h1 em {
+    font-weight: 500; color: var(--accent); font-style: italic;
+  }
+  .hero-header-right {
+    font-size: 13px; color: var(--muted); text-align: right;
+  }
+  .hero-header-right .tnum { font-size: 22px; font-weight: 700; color: var(--ink); display: block; letter-spacing: -0.02em; }
+
+  .hero-card {
+    margin-top: 40px;
+    display: grid;
+    grid-template-columns: 1.1fr 1fr;
+    gap: 0;
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 28px;
+    overflow: hidden;
+    min-height: 460px;
+    box-shadow: 0 1px 0 rgba(14,14,12,.02), 0 30px 80px -40px rgba(14,14,12,.2);
+  }
+  .hero-cover {
+    background: radial-gradient(ellipse at top left, #1a1730 0%, #0e0e0c 55%);
+    padding: 56px;
+    position: relative;
+    overflow: hidden;
+    color: #fafaf8;
+  }
+  .hero-cover::before {
+    content:""; position: absolute; inset: 0;
+    background-image:
+      radial-gradient(circle at 30% 40%, rgba(61,43,255,.35) 0%, transparent 40%),
+      radial-gradient(circle at 70% 60%, rgba(194,65,12,.25) 0%, transparent 35%);
+    pointer-events: none;
+  }
+  .hero-badge {
+    position: relative; z-index: 1;
+    display: inline-flex; align-items: center; gap: 8px;
+    padding: 6px 12px;
+    background: rgba(255,255,255,.08);
+    border: 1px solid rgba(255,255,255,.15);
+    border-radius: 999px;
+    font-size: 11px;
+    font-family: 'JetBrains Mono', monospace;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    margin-bottom: 32px;
+    color: rgba(255,255,255,.85);
+  }
+  .hero-badge .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--green); box-shadow: 0 0 0 4px rgba(31,191,78,.18); }
+  .hero-cover h1 {
+    position: relative; z-index: 1;
+    font-size: 72px; font-weight: 800; letter-spacing: -0.04em;
+    line-height: 0.95; margin: 0 0 18px;
+  }
+  .hero-tagline {
+    position: relative; z-index: 1;
+    font-size: 18px; color: rgba(255,255,255,.75); line-height: 1.5;
+    margin: 0 0 36px; max-width: 420px;
+  }
+  .hero-creator {
+    position: relative; z-index: 1;
+    display: flex; align-items: center; gap: 12px;
+    margin-bottom: 36px;
+  }
+  .creator-avatar {
+    width: 40px; height: 40px; border-radius: 50%;
+    background: linear-gradient(135deg, #c2410c, #3d2bff);
+    display: grid; place-items: center;
+    font-size: 14px; font-weight: 600;
+  }
+  .creator-name { font-size: 14px; font-weight: 600; }
+  .creator-meta { font-size: 12px; color: rgba(255,255,255,.55); }
+  .hero-actions {
+    position: relative; z-index: 1;
+    display: flex; gap: 12px; align-items: center;
+  }
+  .btn-inverse {
+    background: var(--bg); color: var(--ink);
+    padding: 16px 26px; font-size: 15px;
+    box-shadow: 0 12px 32px -8px rgba(0,0,0,.5);
+  }
+  .btn-inverse-ghost {
+    background: transparent; color: #fafaf8;
+    border: 1px solid rgba(255,255,255,.25);
+    padding: 16px 22px; font-size: 14px;
+  }
+  .btn-inverse-ghost:hover { background: rgba(255,255,255,.06); }
+
+  .hero-preview {
+    padding: 56px;
+    display: flex; flex-direction: column; justify-content: center;
+    position: relative;
+  }
+  .hero-preview-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px; color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    margin-bottom: 20px;
+  }
+  .hero-preview-output {
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 28px;
+    font-size: 15px;
+    line-height: 1.65;
+    color: var(--ink-2);
+    background: var(--bg);
+  }
+  .hero-preview-output h4 { font-size: 18px; font-weight: 700; margin: 0 0 12px; color: var(--ink); letter-spacing: -0.01em; }
+  .hero-preview-output p { margin: 0 0 12px; }
+  .hero-preview-stats {
+    margin-top: 22px;
+    display: flex; gap: 24px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px; color: var(--muted);
+  }
+
+  /* ===================== NEW THIS WEEK STRIP ===================== */
+  .new-strip {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 18px;
+  }
+  .new-card {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    padding: 22px;
+    display: flex; flex-direction: column;
+    min-height: 220px;
+    position: relative;
+    transition: transform 200ms ease, box-shadow 200ms ease;
+  }
+  .new-card:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 20px 40px -20px rgba(14,14,12,.15);
+  }
+  .new-card-top {
+    display: flex; justify-content: space-between; align-items: flex-start;
+    margin-bottom: 14px;
+  }
+  .new-glyph { width: 38px; height: 38px; }
+  .new-upvote {
+    display: flex; align-items: center; gap: 6px;
+    padding: 4px 10px;
+    background: var(--bg-soft);
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--ink);
+    font-weight: 600;
+  }
+  .new-upvote svg { width: 10px; height: 10px; }
+  .new-name { font-size: 16px; font-weight: 600; letter-spacing: -0.015em; margin: 0 0 4px; }
+  .new-desc { font-size: 13px; color: var(--muted); line-height: 1.45; margin: 0 0 auto 0; padding-bottom: 18px; }
+  .new-creator {
+    display: flex; align-items: center; gap: 8px;
+    padding-top: 14px;
+    border-top: 1px dashed var(--line);
+    font-size: 11px;
+    color: var(--muted);
+  }
+  .new-creator-avatar {
+    width: 20px; height: 20px; border-radius: 50%;
+    background: linear-gradient(135deg, #0e0e0c, #3d2bff);
+  }
+  .new-creator-name { font-weight: 600; color: var(--ink-2); }
+  .new-creator-runs { margin-left: auto; font-family: 'JetBrains Mono', monospace; }
+
+  /* ===================== CATEGORY SECTIONS ===================== */
+  .filter-chips {
+    display: flex; gap: 8px; flex-wrap: wrap;
+    margin-bottom: 32px;
+  }
+  .chip {
+    padding: 9px 16px;
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    font-size: 13px; font-weight: 500;
+    color: var(--muted);
+    cursor: pointer;
+  }
+  .chip.active {
+    background: var(--ink);
+    color: var(--bg);
+    border-color: var(--ink);
+  }
+
+  .cat-grid {
+    display: grid;
+    grid-template-columns: 2fr 1fr 1fr;
+    gap: 18px;
+    margin-bottom: 24px;
+  }
+  .cat-wide {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    padding: 30px 34px;
+    display: flex;
+    gap: 32px;
+    align-items: center;
+  }
+  .cat-wide-glyph { width: 64px; height: 64px; flex-shrink: 0; }
+  .cat-wide-name { font-size: 22px; font-weight: 700; letter-spacing: -0.02em; margin: 0 0 6px; }
+  .cat-wide-desc { font-size: 14px; color: var(--muted); line-height: 1.5; margin: 0 0 16px; }
+  .cat-wide-foot { display: flex; gap: 16px; font-size: 12px; color: var(--muted); align-items: center; }
+  .cat-wide-upvotes { display: flex; align-items: center; gap: 6px; font-family: 'JetBrains Mono', monospace; font-weight: 600; color: var(--ink); }
+  .cat-wide-creator { display: flex; align-items: center; gap: 6px; }
+  .cat-wide-creator .new-creator-avatar { width: 18px; height: 18px; }
+
+  .cat-small {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    padding: 22px 24px;
+    display: flex; flex-direction: column;
+    min-height: 180px;
+  }
+  .cat-small-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+  .cat-small-glyph { width: 32px; height: 32px; }
+  .cat-small-up { font-family: 'JetBrains Mono', monospace; font-size: 11px; color: var(--ink); font-weight: 600; display: flex; align-items: center; gap: 4px; }
+  .cat-small-name { font-size: 16px; font-weight: 600; letter-spacing: -0.015em; margin: 0 0 4px; }
+  .cat-small-desc { font-size: 13px; color: var(--muted); line-height: 1.45; flex: 1; }
+  .cat-small-creator { margin-top: 14px; padding-top: 12px; border-top: 1px dashed var(--line); font-size: 11px; color: var(--muted); display: flex; align-items: center; gap: 8px; }
+
+</style>
+</head>
+<body>
+
+<div class="nav">
+  <div class="nav-inner">
+    <div class="nav-left">
+      <div class="brand">
+        <div class="brand-mark">f</div>
+        <div class="brand-name">Floom</div>
+      </div>
+      <div class="nav-links">
+        <div class="nav-link">Apps</div>
+        <div class="nav-link">Engine</div>
+        <div class="nav-link active">Marketplace</div>
+      </div>
+    </div>
+    <div class="nav-right">
+      <div class="search-pill">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
+        Search 1,284 apps
+        <span class="kbd" style="margin-left:auto;">&#8984; K</span>
+      </div>
+      <div class="avatar">FD</div>
+    </div>
+  </div>
+</div>
+
+<div class="page">
+
+  <!-- ============ HERO ============ -->
+  <div class="hero">
+    <div class="hero-header">
+      <h1>Apps built by <em>real people</em><br/>doing real work.</h1>
+      <div class="hero-header-right">
+        <span class="tnum">1,284</span>
+        apps live
+        <div style="margin-top: 12px;">
+          <span class="tnum" style="font-size: 16px; color: var(--ink-2); font-weight: 600;">+47</span>
+          <span style="font-size: 12px;"> this week</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="hero-card">
+      <div class="hero-cover">
+        <div class="hero-badge"><span class="dot"></span>Featured this week</div>
+        <h1>OpenKeyword</h1>
+        <p class="hero-tagline">
+          Paste any URL. Get the 20 keywords that page actually ranks for,
+          clustered by intent, with a one-page research note.
+        </p>
+        <div class="hero-creator">
+          <div class="creator-avatar">FD</div>
+          <div>
+            <div class="creator-name">Federico De Ponte</div>
+            <div class="creator-meta">Built March 28 / 247 runs this week / 12 remixes</div>
+          </div>
+        </div>
+        <div class="hero-actions">
+          <button class="btn btn-inverse">Run now &nbsp;&rarr;</button>
+          <button class="btn btn-inverse-ghost">Remix</button>
+        </div>
+      </div>
+      <div class="hero-preview">
+        <div class="hero-preview-label">sample output</div>
+        <div class="hero-preview-output">
+          <h4>Top clusters for stripe.com/pricing</h4>
+          <p>Three intent groups dominate. <strong>Payment-processing</strong> (2.1k mo) is the head term, but the more interesting volume sits in <strong>billing-api</strong> (1.7k) and <strong>invoice-tool</strong> (890), where the current page doesn't rank in the top 10.</p>
+          <p>Recommendation: spin out a dedicated /billing-api landing page and add deep links from the pricing page. Estimated lift: 400 clicks/mo.</p>
+        </div>
+        <div class="hero-preview-stats">
+          <span>gpt-5 &bull; 3.1s &bull; $0.004</span>
+          <span style="color: var(--ink-2); font-weight: 600;">&uparrow; 284 upvotes</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ FILTERS ============ -->
+  <div class="filter-chips">
+    <div class="chip active">All</div>
+    <div class="chip">Productivity</div>
+    <div class="chip">Marketing &amp; SEO</div>
+    <div class="chip">AI writing</div>
+    <div class="chip">Data &amp; research</div>
+    <div class="chip">Design</div>
+    <div class="chip">Developer tools</div>
+    <div class="chip">Finance</div>
+  </div>
+
+  <!-- ============ NEW THIS WEEK STRIP ============ -->
+  <div class="section">
+    <div class="section-head">
+      <div>
+        <div class="label">New this week</div>
+        <h2>47 apps just shipped.</h2>
+      </div>
+      <div style="font-size: 13px; color: var(--muted);">See all new &nbsp;<span class="mono" style="color: var(--ink);">&rarr;</span></div>
+    </div>
+
+    <div class="new-strip">
+      <!-- Card 1 -->
+      <div class="new-card">
+        <div class="new-card-top">
+          <!-- Airtable SVG -->
+          <svg class="new-glyph" viewBox="0 0 32 32">
+            <path d="M16 3 3 9l13 6 13-6-13-6z" fill="#FCB400"/>
+            <path d="M16 17 3 11v11l13 6V17z" fill="#18BFFF"/>
+            <path d="M29 11 16 17v11l13-6V11z" fill="#F82B60"/>
+          </svg>
+          <div class="new-upvote">
+            <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2 3 13h6v9h6v-9h6L12 2z"/></svg>
+            142
+          </div>
+        </div>
+        <div class="new-name">Base Birthday Bot</div>
+        <p class="new-desc">Reads an Airtable team roster and sends a DM on birthdays</p>
+        <div class="new-creator">
+          <div class="new-creator-avatar"></div>
+          <div class="new-creator-name">alex_jain</div>
+          <div class="new-creator-runs tnum">89 runs</div>
+        </div>
+      </div>
+
+      <!-- Card 2 -->
+      <div class="new-card">
+        <div class="new-card-top">
+          <svg class="new-glyph" viewBox="0 0 32 32" fill="none">
+            <rect x="4" y="4" width="24" height="24" rx="6" fill="#0e0e0c"/>
+            <path d="M10 16 L14 20 L22 12" stroke="#1fbf4e" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          <div class="new-upvote">
+            <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2 3 13h6v9h6v-9h6L12 2z"/></svg>
+            218
+          </div>
+        </div>
+        <div class="new-name">A11y Audit</div>
+        <p class="new-desc">Scores any URL against WCAG AA and writes a fix list in plain English</p>
+        <div class="new-creator">
+          <div class="new-creator-avatar"></div>
+          <div class="new-creator-name">mira.dev</div>
+          <div class="new-creator-runs tnum">304 runs</div>
+        </div>
+      </div>
+
+      <!-- Card 3 -->
+      <div class="new-card">
+        <div class="new-card-top">
+          <!-- Shopify -->
+          <svg class="new-glyph" viewBox="0 0 32 32">
+            <path d="M22 6.4c0-.1-.1-.2-.2-.2l-1.7-.1-1.2-1.2c-.1-.1-.3-.1-.4-.1l-.7.2c-.4-1.3-1.2-2.5-2.7-2.5h-.1c-.4-.5-1-.8-1.5-.8-4 0-5.9 5-6.5 7.5L4 10.2c-.9.3-.9.3-1 1.1L1.3 25.4 17 28V5.9l-.3.1c-.7.2-1.5.5-2.3.7 0-1-.1-1.9-.5-2.5.7.1 1.2.3 1.2.3 1.1.3 2.4.9 3 2-.7.2-1.4.4-2.2.6zm-5.5-.2c-.7.2-1.5.4-2.2.7 0-.6-.1-1.3-.3-2-.4-.9-.8-1.2-1.3-1.4 1.3.2 2.8 1 3.8 2.7zm-2.4 1-1.8.6c-.4-.2-.8-.4-1.4-.4-.6 0-1.1.1-1.6.4-.6.3-1.1.8-1.4 1.5-.3.5-.5 1-.5 1.5 0 1.1.6 1.7 1.5 1.8.1 0 .3 0 .4-.1.9-.2 1.7-.9 1.9-1.9.2-.8.1-1.4-.2-1.8-.2-.3-.5-.4-.8-.4-.1 0-.1 0-.2 0-.2 0-.4.1-.6.2.1-.5.3-1 .6-1.5.3-.4.7-.7 1.1-.8 1 0 1.4.5 1.6.9l.1.1c.5 0 1 0 1.4-.1z" fill="#95BF47"/>
+            <path d="m21.8 6.2-1.7-.1c-.1 0-.1-.1-.2-.1l-1-1.1c0 0-.1 0-.2 0L17 28l8-1.8-3-19.7c-.1-.2-.1-.3-.2-.3z" fill="#5E8E3E"/>
+          </svg>
+          <div class="new-upvote">
+            <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2 3 13h6v9h6v-9h6L12 2z"/></svg>
+            96
+          </div>
+        </div>
+        <div class="new-name">Refund Analyzer</div>
+        <p class="new-desc">Groups last week's Shopify refunds by reason, surfaces patterns</p>
+        <div class="new-creator">
+          <div class="new-creator-avatar"></div>
+          <div class="new-creator-name">ben.makes</div>
+          <div class="new-creator-runs tnum">47 runs</div>
+        </div>
+      </div>
+
+      <!-- Card 4 -->
+      <div class="new-card">
+        <div class="new-card-top">
+          <svg class="new-glyph" viewBox="0 0 32 32" fill="none">
+            <circle cx="16" cy="16" r="12" fill="#c2410c"/>
+            <path d="M10 16 L22 16 M16 10 L16 22" stroke="#fafaf8" stroke-width="2.5" stroke-linecap="round"/>
+          </svg>
+          <div class="new-upvote">
+            <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2 3 13h6v9h6v-9h6L12 2z"/></svg>
+            312
+          </div>
+        </div>
+        <div class="new-name">Red Team</div>
+        <p class="new-desc">Takes your pitch deck and writes the 10 hardest VC questions</p>
+        <div class="new-creator">
+          <div class="new-creator-avatar"></div>
+          <div class="new-creator-name">sara.founders</div>
+          <div class="new-creator-runs tnum">512 runs</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ CATEGORY: Marketing & SEO ============ -->
+  <div class="section">
+    <div class="section-head">
+      <div>
+        <div class="label">Category / Marketing &amp; SEO</div>
+        <h2>Find what your competitors rank for.</h2>
+      </div>
+      <div style="font-size: 13px; color: var(--muted);">68 apps &nbsp;<span class="mono" style="color: var(--ink);">&rarr;</span></div>
+    </div>
+
+    <div class="cat-grid">
+      <div class="cat-wide">
+        <!-- bespoke glyph OpenKeyword -->
+        <svg class="cat-wide-glyph" viewBox="0 0 64 64" fill="none">
+          <rect x="2" y="2" width="60" height="60" rx="14" fill="#0e0e0c"/>
+          <circle cx="22" cy="32" r="7" fill="#3d2bff"/>
+          <circle cx="42" cy="32" r="7" fill="none" stroke="#fafaf8" stroke-width="2"/>
+          <path d="M29 32 L35 32" stroke="#fafaf8" stroke-width="2"/>
+        </svg>
+        <div>
+          <div class="cat-wide-name">OpenKeyword</div>
+          <p class="cat-wide-desc">Finds the 20 keywords a page actually ranks for, clusters them by intent, writes a briefing.</p>
+          <div class="cat-wide-foot">
+            <div class="cat-wide-upvotes">
+              <svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2 3 13h6v9h6v-9h6L12 2z"/></svg>
+              1,284
+            </div>
+            <div class="cat-wide-creator"><div class="new-creator-avatar"></div> Federico</div>
+            <div class="tnum" style="font-family: 'JetBrains Mono', monospace;">12.3k runs</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="cat-small">
+        <div class="cat-small-top">
+          <svg class="cat-small-glyph" viewBox="0 0 32 32" fill="none">
+            <circle cx="16" cy="16" r="13" stroke="#e8e4d8" stroke-width="3"/>
+            <path d="M16 3 A13 13 0 0 1 27.25 22.5" stroke="#1fbf4e" stroke-width="3" stroke-linecap="round"/>
+            <text x="16" y="20" text-anchor="middle" font-family="Inter" font-weight="700" font-size="10" fill="#0e0e0c">82</text>
+          </svg>
+          <div class="cat-small-up"><svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2 3 13h6v9h6v-9h6L12 2z"/></svg>482</div>
+        </div>
+        <div class="cat-small-name">SEO Score</div>
+        <div class="cat-small-desc">Single-number score for any URL, plus a prioritised fix list</div>
+        <div class="cat-small-creator"><div class="new-creator-avatar" style="width:18px;height:18px;"></div> mira.dev</div>
+      </div>
+
+      <div class="cat-small">
+        <div class="cat-small-top">
+          <!-- Google SVG simplified -->
+          <svg class="cat-small-glyph" viewBox="0 0 32 32">
+            <rect width="32" height="32" rx="7" fill="#fafaf8" stroke="#e8e4d8"/>
+            <path d="M23 16c0-.7-.1-1.3-.2-1.9H16v3.6h3.9c-.2.9-.7 1.6-1.5 2.1v1.8h2.4c1.4-1.3 2.2-3.3 2.2-5.6z" fill="#4285F4"/>
+            <path d="M16 24c2 0 3.8-.7 5-1.8l-2.4-1.9c-.7.4-1.5.7-2.6.7-2 0-3.7-1.3-4.3-3.2H9.2v2c1.2 2.5 3.8 4.2 6.8 4.2z" fill="#34A853"/>
+            <path d="M11.7 17.8c-.2-.5-.3-1-.3-1.8s.1-1.2.3-1.8v-2H9.2c-.6 1.2-1 2.4-1 3.8s.4 2.6 1 3.8l2.5-2z" fill="#FBBC05"/>
+            <path d="M16 11.1c1.1 0 2.1.4 2.9 1.1l2.2-2.2C19.8 8.8 18 8 16 8c-3 0-5.6 1.7-6.8 4.2l2.5 2c.6-1.9 2.3-3.1 4.3-3.1z" fill="#EA4335"/>
+          </svg>
+          <div class="cat-small-up"><svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2 3 13h6v9h6v-9h6L12 2z"/></svg>267</div>
+        </div>
+        <div class="cat-small-name">Backlink Spy</div>
+        <div class="cat-small-desc">Lists every domain linking to a competitor you should pitch too</div>
+        <div class="cat-small-creator"><div class="new-creator-avatar" style="width:18px;height:18px;"></div> growth.sarah</div>
+      </div>
+    </div>
+
+    <div class="cat-grid">
+      <div class="cat-small" style="grid-column: 1;">
+        <div class="cat-small-top">
+          <!-- YouTube -->
+          <svg class="cat-small-glyph" viewBox="0 0 32 32"><rect width="32" height="32" rx="7" fill="#FF0000"/><path d="M13 11v10l9-5z" fill="#fff"/></svg>
+          <div class="cat-small-up"><svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2 3 13h6v9h6v-9h6L12 2z"/></svg>392</div>
+        </div>
+        <div class="cat-small-name">Hook Stats</div>
+        <div class="cat-small-desc">Scores video hook strength in the first 3 seconds, suggests rewrites</div>
+        <div class="cat-small-creator"><div class="new-creator-avatar" style="width:18px;height:18px;"></div> vidly.co</div>
+      </div>
+
+      <div class="cat-small">
+        <div class="cat-small-top">
+          <svg class="cat-small-glyph" viewBox="0 0 32 32" fill="none">
+            <rect x="4" y="4" width="24" height="24" rx="6" fill="#0e0e0c"/>
+            <path d="M10 20 L14 12 L18 18 L22 10" stroke="#3d2bff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          <div class="cat-small-up"><svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2 3 13h6v9h6v-9h6L12 2z"/></svg>198</div>
+        </div>
+        <div class="cat-small-name">Trend Radar</div>
+        <div class="cat-small-desc">Spots rising search terms in your niche before they peak</div>
+        <div class="cat-small-creator"><div class="new-creator-avatar" style="width:18px;height:18px;"></div> mark.analytics</div>
+      </div>
+
+      <div class="cat-small">
+        <div class="cat-small-top">
+          <svg class="cat-small-glyph" viewBox="0 0 32 32" fill="none">
+            <circle cx="16" cy="16" r="12" fill="#c2410c"/>
+            <path d="M11 11 L21 21 M21 11 L11 21" stroke="#fafaf8" stroke-width="2.5" stroke-linecap="round"/>
+          </svg>
+          <div class="cat-small-up"><svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2 3 13h6v9h6v-9h6L12 2z"/></svg>154</div>
+        </div>
+        <div class="cat-small-name">Broken Link Hunter</div>
+        <div class="cat-small-desc">Finds 404s on any site and writes the replacement URL suggestions</div>
+        <div class="cat-small-creator"><div class="new-creator-avatar" style="width:18px;height:18px;"></div> quiet.ops</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ CATEGORY: Developer tools ============ -->
+  <div class="section">
+    <div class="section-head">
+      <div>
+        <div class="label">Category / Developer tools</div>
+        <h2>Automate the boring parts of shipping.</h2>
+      </div>
+      <div style="font-size: 13px; color: var(--muted);">142 apps &nbsp;<span class="mono" style="color: var(--ink);">&rarr;</span></div>
+    </div>
+
+    <div class="cat-grid">
+      <div class="cat-wide">
+        <svg class="cat-wide-glyph" viewBox="0 0 64 64">
+          <circle cx="32" cy="32" r="30" fill="#0e0e0c"/>
+          <path d="M32 10a22 22 0 0 0-7 42.8c1.1.2 1.5-.5 1.5-1.1v-3.7c-6.2 1.3-7.5-3-7.5-3-1-2.5-2.5-3.2-2.5-3.2-2-1.4.15-1.35.15-1.35 2.2.15 3.4 2.3 3.4 2.3 2 3.4 5.2 2.4 6.5 1.85.2-1.45.8-2.4 1.4-2.95-4.9-.55-10-2.45-10-11 0-2.4.85-4.4 2.3-5.95-.25-.55-1-2.85.2-5.95 0 0 1.85-.6 6.1 2.3a21 21 0 0 1 11 0c4.25-2.9 6.1-2.3 6.1-2.3 1.2 3.1.45 5.4.2 5.95 1.45 1.55 2.3 3.55 2.3 5.95 0 8.55-5.15 10.45-10 11 .75.7 1.45 2.05 1.45 4.1v6.1c0 .6.4 1.3 1.5 1.1A22 22 0 0 0 32 10" fill="#fafaf8"/>
+        </svg>
+        <div>
+          <div class="cat-wide-name">PR Digest</div>
+          <p class="cat-wide-desc">Summarises every PR merged this week into a single human-readable note, grouped by area. Built for the Monday standup everyone forgets to write.</p>
+          <div class="cat-wide-foot">
+            <div class="cat-wide-upvotes">
+              <svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2 3 13h6v9h6v-9h6L12 2z"/></svg>
+              847
+            </div>
+            <div class="cat-wide-creator"><div class="new-creator-avatar"></div> engineering.floom</div>
+            <div class="tnum" style="font-family: 'JetBrains Mono', monospace;">8.2k runs</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="cat-small">
+        <div class="cat-small-top">
+          <svg class="cat-small-glyph" viewBox="0 0 32 32" fill="none">
+            <circle cx="16" cy="16" r="4" fill="#c2410c"/>
+            <circle cx="16" cy="16" r="9" stroke="#c2410c" stroke-width="1.5" opacity="0.5"/>
+            <circle cx="16" cy="16" r="14" stroke="#c2410c" stroke-width="1" opacity="0.25"/>
+          </svg>
+          <div class="cat-small-up"><svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2 3 13h6v9h6v-9h6L12 2z"/></svg>234</div>
+        </div>
+        <div class="cat-small-name">Blast Radius</div>
+        <div class="cat-small-desc">Lists every file a change touches and which tests will break</div>
+        <div class="cat-small-creator"><div class="new-creator-avatar" style="width:18px;height:18px;"></div> Federico</div>
+      </div>
+
+      <div class="cat-small">
+        <div class="cat-small-top">
+          <!-- Vercel -->
+          <svg class="cat-small-glyph" viewBox="0 0 32 32">
+            <rect width="32" height="32" rx="7" fill="#0e0e0c"/>
+            <path d="M16 9 25 24 7 24z" fill="#fafaf8"/>
+          </svg>
+          <div class="cat-small-up"><svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2 3 13h6v9h6v-9h6L12 2z"/></svg>176</div>
+        </div>
+        <div class="cat-small-name">Deploy Diff</div>
+        <div class="cat-small-desc">Compares bundle size between two Vercel deployments, calls out regressions</div>
+        <div class="cat-small-creator"><div class="new-creator-avatar" style="width:18px;height:18px;"></div> webperf.sam</div>
+      </div>
+    </div>
+  </div>
+
+</div>
+</body>
+</html>

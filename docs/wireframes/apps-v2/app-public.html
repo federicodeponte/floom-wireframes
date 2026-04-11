@@ -1,0 +1,910 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>OpenKeyword  /  by Federico  /  fl.dev/a/openkeyword</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #fafaf8;
+    --bg-soft: #f2f0ea;
+    --card: #ffffff;
+    --ink: #0e0e0c;
+    --ink-2: #27241f;
+    --muted: #6a665c;
+    --muted-2: #9a948a;
+    --line: #e8e4d8;
+    --accent: #3d2bff;
+    --accent-tint: #ece8ff;
+    --green: #1fbf4e;
+    --amber: #c2410c;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    font-family: 'Inter', system-ui, sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+    -webkit-font-smoothing: antialiased;
+    font-feature-settings: 'cv11', 'ss01', 'ss03';
+    line-height: 1.5;
+  }
+  .mono { font-family: 'JetBrains Mono', monospace; }
+  .tnum { font-variant-numeric: tabular-nums; }
+
+  /* Minimal header. NO dashboard chrome. */
+  .top {
+    position: sticky; top: 0; z-index: 30;
+    background: rgba(250,250,248,.8);
+    backdrop-filter: saturate(180%) blur(14px);
+    -webkit-backdrop-filter: saturate(180%) blur(14px);
+    border-bottom: 1px solid var(--line);
+  }
+  .top-inner {
+    max-width: 1200px; margin: 0 auto;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 18px 40px;
+  }
+  .top-left { display: flex; align-items: center; gap: 12px; font-size: 13px; color: var(--muted); }
+  .brand-mark {
+    width: 26px; height: 26px; border-radius: 7px;
+    background: var(--ink); color: var(--bg);
+    display: grid; place-items: center;
+    font-weight: 700; font-size: 12px;
+    position: relative;
+  }
+  .brand-mark::after { content:""; position:absolute; right:3px; bottom:3px; width:4px; height:4px; border-radius:50%; background:var(--accent); }
+  .top-left .url {
+    padding: 6px 12px;
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--ink);
+  }
+  .top-right { display: flex; align-items: center; gap: 10px; }
+  .btn {
+    display: inline-flex; align-items: center; gap: 8px;
+    padding: 10px 18px; border-radius: 9px;
+    font-weight: 600; font-size: 13px;
+    border: none; cursor: pointer; text-decoration: none;
+  }
+  .btn-primary { background: var(--ink); color: var(--bg); }
+  .btn-ghost { background: transparent; color: var(--ink); border: 1px solid var(--line); }
+
+  /* ============ HERO ============ */
+  .hero {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 88px 40px 72px;
+    display: grid;
+    grid-template-columns: 1.2fr 1fr;
+    gap: 72px;
+    align-items: center;
+  }
+  .hero-icon {
+    width: 88px; height: 88px;
+    margin-bottom: 28px;
+  }
+  .hero-title {
+    font-size: 92px;
+    font-weight: 800;
+    letter-spacing: -0.045em;
+    line-height: 0.92;
+    margin: 0 0 22px;
+  }
+  .hero-pitch {
+    font-size: 22px;
+    color: var(--ink-2);
+    line-height: 1.5;
+    margin: 0 0 40px;
+    max-width: 560px;
+  }
+  .hero-creator {
+    display: flex; align-items: center; gap: 14px;
+    margin-bottom: 40px;
+  }
+  .creator-avatar {
+    width: 48px; height: 48px; border-radius: 50%;
+    background: linear-gradient(135deg, #c2410c, #3d2bff);
+    display: grid; place-items: center;
+    color: white; font-size: 16px; font-weight: 600;
+  }
+  .creator-name { font-size: 16px; font-weight: 600; letter-spacing: -0.005em; }
+  .creator-meta { font-size: 13px; color: var(--muted); margin-top: 2px; }
+
+  .hero-actions { display: flex; gap: 12px; align-items: center; }
+  .btn-huge {
+    padding: 20px 36px;
+    background: var(--ink);
+    color: var(--bg);
+    border-radius: 14px;
+    font-size: 17px;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    box-shadow: 0 1px 0 rgba(255,255,255,.15) inset, 0 18px 50px -15px rgba(14,14,12,.45);
+    cursor: pointer;
+    display: inline-flex; align-items: center; gap: 12px;
+    border: none;
+    min-height: 64px;
+  }
+  .btn-huge svg { width: 20px; height: 20px; }
+  .btn-huge .kbd {
+    background: rgba(255,255,255,.15);
+    border: 1px solid rgba(255,255,255,.22);
+    padding: 4px 9px;
+    border-radius: 6px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    color: rgba(255,255,255,.75);
+  }
+
+  .upvote-pill {
+    display: inline-flex; align-items: center; gap: 10px;
+    padding: 16px 22px;
+    background: var(--card);
+    border: 1.5px solid var(--line);
+    border-radius: 14px;
+    font-weight: 700;
+    min-height: 64px;
+    cursor: pointer;
+  }
+  .upvote-pill svg { width: 18px; height: 18px; color: var(--accent); }
+  .upvote-pill .num { font-size: 20px; letter-spacing: -0.01em; font-variant-numeric: tabular-nums; }
+
+  /* RIGHT side: live preview tile */
+  .hero-preview {
+    background: radial-gradient(circle at 30% 20%, #1a1730, #0e0e0c 70%);
+    color: #fafaf8;
+    border-radius: 28px;
+    padding: 40px;
+    min-height: 520px;
+    display: flex; flex-direction: column;
+    position: relative;
+    overflow: hidden;
+    box-shadow: 0 40px 80px -40px rgba(14,14,12,.4);
+  }
+  .hero-preview::before {
+    content: ""; position: absolute; inset: 0;
+    background-image:
+      radial-gradient(circle at 20% 30%, rgba(61,43,255,.35), transparent 45%),
+      radial-gradient(circle at 80% 70%, rgba(194,65,12,.25), transparent 40%);
+    pointer-events: none;
+  }
+  .hp-label {
+    position: relative; z-index: 1;
+    display: inline-flex; align-items: center; gap: 8px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    color: rgba(255,255,255,.7);
+    padding: 5px 10px;
+    background: rgba(255,255,255,.07);
+    border: 1px solid rgba(255,255,255,.13);
+    border-radius: 999px;
+    width: fit-content;
+    margin-bottom: 28px;
+  }
+  .hp-label .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--green); box-shadow: 0 0 0 3px rgba(31,191,78,.22); }
+  .hp-body {
+    position: relative; z-index: 1;
+    font-size: 15px;
+    line-height: 1.65;
+    color: rgba(255,255,255,.85);
+    padding: 24px;
+    background: rgba(255,255,255,.04);
+    border: 1px solid rgba(255,255,255,.09);
+    border-radius: 14px;
+    backdrop-filter: blur(4px);
+  }
+  .hp-body h4 {
+    font-size: 18px; font-weight: 700; color: #fff;
+    margin: 0 0 10px; letter-spacing: -0.015em;
+  }
+  .hp-body p { margin: 0 0 10px; }
+  .hp-body strong { color: #fff; font-weight: 600; }
+  .hp-chart {
+    position: relative; z-index: 1;
+    margin-top: 24px;
+    background: rgba(255,255,255,.04);
+    border: 1px solid rgba(255,255,255,.09);
+    border-radius: 14px;
+    padding: 18px 20px;
+  }
+  .hp-chart-head {
+    display: flex; justify-content: space-between;
+    font-size: 11px; color: rgba(255,255,255,.6);
+    margin-bottom: 10px;
+    font-family: 'JetBrains Mono', monospace;
+  }
+  .hp-chart-head strong { color: #fff; font-size: 14px; font-family: 'Inter', sans-serif; font-weight: 700; }
+
+  /* ============ SAMPLE OUTPUTS ============ */
+  .samples {
+    max-width: 1200px;
+    margin: 0 auto 96px;
+    padding: 0 40px;
+  }
+  .samples-label {
+    font-size: 11px; text-transform: uppercase; letter-spacing: 0.12em;
+    font-weight: 600; color: var(--muted); margin-bottom: 14px;
+  }
+  .samples h2 {
+    font-size: 36px; font-weight: 700; letter-spacing: -0.03em;
+    margin: 0 0 36px; line-height: 1.05;
+  }
+  .samples-row {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 20px;
+  }
+  .sample {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    padding: 26px 28px;
+    display: flex; flex-direction: column;
+  }
+  .sample-input {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px; color: var(--muted);
+    margin-bottom: 10px;
+  }
+  .sample-input strong { color: var(--ink); font-weight: 600; }
+  .sample-title {
+    font-size: 17px;
+    font-weight: 700;
+    letter-spacing: -0.015em;
+    line-height: 1.25;
+    margin: 0 0 12px;
+  }
+  .sample-body {
+    font-size: 13px;
+    color: var(--muted);
+    line-height: 1.6;
+    margin: 0 0 16px;
+    flex: 1;
+  }
+  .sample-tags {
+    display: flex; flex-wrap: wrap; gap: 6px;
+    margin-bottom: 16px;
+  }
+  .sample-tag {
+    padding: 4px 10px;
+    background: var(--bg-soft);
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    color: var(--ink-2);
+  }
+  .sample-foot {
+    display: flex; justify-content: space-between; align-items: center;
+    padding-top: 14px;
+    border-top: 1px dashed var(--line);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    color: var(--muted-2);
+  }
+
+  /* ============ INLINE RUN (the actual form) ============ */
+  .run-section {
+    background: linear-gradient(180deg, var(--bg) 0%, #f4f2ec 100%);
+    padding: 96px 40px;
+    border-top: 1px solid var(--line);
+    border-bottom: 1px solid var(--line);
+  }
+  .run-inner {
+    max-width: 840px;
+    margin: 0 auto;
+    text-align: center;
+  }
+  .run-section h2 {
+    font-size: 54px;
+    font-weight: 800;
+    letter-spacing: -0.035em;
+    line-height: 1.0;
+    margin: 0 0 18px;
+  }
+  .run-section p {
+    font-size: 18px;
+    color: var(--muted);
+    margin: 0 auto 48px;
+    max-width: 560px;
+  }
+  .run-form {
+    background: var(--card);
+    border: 1.5px solid var(--line);
+    border-radius: 20px;
+    padding: 10px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    box-shadow: 0 1px 0 rgba(14,14,12,.02), 0 30px 80px -40px rgba(14,14,12,.25);
+  }
+  .run-form:focus-within {
+    border-color: var(--ink);
+    box-shadow: 0 30px 80px -30px rgba(14,14,12,.3), 0 0 0 4px rgba(14,14,12,.06);
+  }
+  .run-form-prefix {
+    padding: 20px 0 20px 24px;
+    font-size: 20px;
+    color: var(--muted-2);
+    font-weight: 400;
+    letter-spacing: -0.01em;
+  }
+  .run-form-input {
+    flex: 1;
+    padding: 20px 6px;
+    border: none;
+    background: transparent;
+    font-size: 20px;
+    font-weight: 500;
+    color: var(--ink);
+    letter-spacing: -0.01em;
+    outline: none;
+  }
+  .run-form-btn {
+    padding: 20px 32px;
+    background: var(--ink);
+    color: var(--bg);
+    border: none;
+    border-radius: 12px;
+    font-weight: 700;
+    font-size: 16px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    cursor: pointer;
+  }
+  .run-form-btn .kbd {
+    background: rgba(255,255,255,.14);
+    border: 1px solid rgba(255,255,255,.2);
+    padding: 3px 8px;
+    border-radius: 5px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: rgba(255,255,255,.75);
+  }
+  .run-helper {
+    margin-top: 16px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .run-helper strong { color: var(--ink); font-weight: 600; }
+
+  /* ============ HOW IT WORKS ============ */
+  .how {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 120px 40px 96px;
+  }
+  .how-label {
+    font-size: 11px; text-transform: uppercase; letter-spacing: 0.12em;
+    font-weight: 600; color: var(--muted); margin-bottom: 14px;
+  }
+  .how h2 {
+    font-size: 44px; font-weight: 700; letter-spacing: -0.03em;
+    line-height: 1.05; margin: 0 0 48px; max-width: 700px;
+  }
+  .how-steps {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 32px;
+  }
+  .step {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    padding: 32px 32px 36px;
+  }
+  .step-num {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--muted-2);
+    margin-bottom: 24px;
+  }
+  .step-ill {
+    width: 100%;
+    height: 120px;
+    margin-bottom: 24px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--bg-soft);
+    border-radius: 12px;
+  }
+  .step-title {
+    font-size: 20px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    margin: 0 0 8px;
+  }
+  .step-desc { font-size: 14px; color: var(--muted); line-height: 1.55; margin: 0; }
+
+  /* ============ REMIX CTA ============ */
+  .remix {
+    max-width: 1200px;
+    margin: 0 auto 96px;
+    padding: 0 40px;
+  }
+  .remix-card {
+    background: var(--ink);
+    color: var(--bg);
+    border-radius: 28px;
+    padding: 60px 72px;
+    display: grid;
+    grid-template-columns: 2fr 1fr;
+    gap: 60px;
+    align-items: center;
+    position: relative;
+    overflow: hidden;
+  }
+  .remix-card::before {
+    content: ""; position: absolute; inset: 0;
+    background-image:
+      radial-gradient(circle at 80% 20%, rgba(61,43,255,.5), transparent 50%),
+      radial-gradient(circle at 10% 80%, rgba(194,65,12,.3), transparent 50%);
+    pointer-events: none;
+  }
+  .remix-card > * { position: relative; z-index: 1; }
+  .remix-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px; text-transform: uppercase; letter-spacing: 0.12em;
+    color: rgba(255,255,255,.65);
+    margin-bottom: 14px;
+  }
+  .remix-card h2 {
+    font-size: 48px; font-weight: 700; letter-spacing: -0.03em;
+    line-height: 1.05; margin: 0 0 18px;
+  }
+  .remix-card p {
+    font-size: 17px; color: rgba(255,255,255,.75);
+    line-height: 1.55; margin: 0 0 32px;
+    max-width: 500px;
+  }
+  .remix-actions { display: flex; gap: 12px; }
+  .btn-inverse {
+    background: var(--bg); color: var(--ink);
+    padding: 16px 28px; font-size: 14px;
+    border-radius: 10px; font-weight: 700;
+    cursor: pointer; border: none;
+  }
+  .btn-inverse-ghost {
+    background: transparent; color: #fafaf8;
+    padding: 16px 22px; font-size: 14px;
+    border: 1px solid rgba(255,255,255,.3);
+    border-radius: 10px; font-weight: 600;
+    cursor: pointer;
+  }
+
+  /* ============ MORE FROM CREATOR ============ */
+  .more {
+    max-width: 1200px; margin: 0 auto; padding: 0 40px 96px;
+  }
+  .more-grid {
+    display: grid; grid-template-columns: repeat(4, 1fr);
+    gap: 16px;
+  }
+  .more-card {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 20px;
+  }
+  .more-glyph { width: 32px; height: 32px; margin-bottom: 12px; }
+  .more-name { font-size: 14px; font-weight: 600; letter-spacing: -0.01em; margin-bottom: 4px; }
+  .more-desc { font-size: 12px; color: var(--muted); line-height: 1.4; }
+
+  /* ============ FOOTER ============ */
+  .footer {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 72px 40px 96px;
+    border-top: 1px solid var(--line);
+  }
+  .footer-og {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    padding: 32px;
+    display: grid;
+    grid-template-columns: 1.2fr 1fr;
+    gap: 40px;
+    align-items: center;
+  }
+  .og-preview {
+    aspect-ratio: 1200/630;
+    background: radial-gradient(circle at 30% 20%, #1a1730, #0e0e0c 70%);
+    border-radius: 14px;
+    padding: 36px;
+    color: #fafaf8;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    position: relative;
+    overflow: hidden;
+  }
+  .og-preview::before { content: ""; position: absolute; inset: 0; background: radial-gradient(circle at 80% 80%, rgba(61,43,255,.45), transparent 50%); }
+  .og-preview > * { position: relative; z-index: 1; }
+  .og-top { display: flex; justify-content: space-between; align-items: flex-start; }
+  .og-brand { display: flex; align-items: center; gap: 8px; font-size: 13px; color: rgba(255,255,255,.8); }
+  .og-brand .brand-mark { width: 24px; height: 24px; background: #fafaf8; color: #0e0e0c; }
+  .og-creator { font-size: 11px; color: rgba(255,255,255,.6); font-family: 'JetBrains Mono', monospace; }
+  .og-title { font-size: 54px; font-weight: 800; letter-spacing: -0.035em; line-height: 0.95; margin: 0; }
+  .og-pitch { font-size: 15px; color: rgba(255,255,255,.7); max-width: 420px; margin: 8px 0 0; }
+
+  .footer-info h3 { font-size: 20px; font-weight: 700; margin: 0 0 8px; letter-spacing: -0.015em; }
+  .footer-info p { font-size: 13px; color: var(--muted); margin: 0 0 20px; }
+  .short-url {
+    display: flex; align-items: center; gap: 8px;
+    padding: 10px 14px;
+    background: var(--bg-soft);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13px;
+    color: var(--ink);
+    margin-bottom: 16px;
+  }
+  .share-buttons {
+    display: flex; gap: 8px;
+  }
+  .share-buttons button {
+    padding: 9px 14px;
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    font-size: 12px;
+    color: var(--ink-2);
+    font-weight: 500;
+    cursor: pointer;
+  }
+</style>
+</head>
+<body>
+
+<!-- Minimal top bar, NOT a dashboard nav -->
+<div class="top">
+  <div class="top-inner">
+    <div class="top-left">
+      <div class="brand-mark">f</div>
+      <div class="url">fl.dev/a/openkeyword</div>
+    </div>
+    <div class="top-right">
+      <button class="btn btn-ghost">Remix</button>
+      <button class="btn btn-primary">Sign in to save</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============ HERO ============ -->
+<div class="hero">
+  <div>
+    <svg class="hero-icon" viewBox="0 0 64 64" fill="none">
+      <rect x="2" y="2" width="60" height="60" rx="16" fill="#0e0e0c"/>
+      <circle cx="22" cy="32" r="8" fill="#3d2bff"/>
+      <circle cx="42" cy="32" r="8" fill="none" stroke="#fafaf8" stroke-width="2.2"/>
+      <path d="M30 32 L34 32" stroke="#fafaf8" stroke-width="2"/>
+      <path d="M13 47 L51 47" stroke="#fafaf8" stroke-width="1.5" opacity="0.4"/>
+      <path d="M13 17 L27 17" stroke="#fafaf8" stroke-width="1.5" opacity="0.4"/>
+    </svg>
+    <h1 class="hero-title">OpenKeyword</h1>
+    <p class="hero-pitch">
+      Paste any URL. Get the 20 keywords that page actually ranks for,
+      clustered by intent, with a one-page research briefing.
+    </p>
+
+    <div class="hero-creator">
+      <div class="creator-avatar">FD</div>
+      <div>
+        <div class="creator-name">Federico De Ponte</div>
+        <div class="creator-meta">Built March 28 / 12,384 runs / 38 remixes</div>
+      </div>
+    </div>
+
+    <div class="hero-actions">
+      <button class="btn-huge">
+        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+        Run this app
+        <span class="kbd">&crarr;</span>
+      </button>
+      <button class="upvote-pill">
+        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2 3 13h6v9h6v-9h6z"/></svg>
+        <span class="num tnum">1,284</span>
+      </button>
+    </div>
+  </div>
+
+  <div class="hero-preview">
+    <div class="hp-label"><span class="dot"></span>Live sample output</div>
+    <div class="hp-body">
+      <h4>stripe.com/pricing</h4>
+      <p>Three intent groups dominate. <strong>Payment-processing</strong> (2.1k mo) is the head term, but the more interesting volume sits in <strong>billing-api</strong> (1.7k).</p>
+      <p>Recommendation: spin out a dedicated /billing-api landing page. Estimated lift: <strong>400 clicks/mo</strong>.</p>
+    </div>
+    <div class="hp-chart">
+      <div class="hp-chart-head">
+        <span>runs / last 30 days</span>
+        <strong class="tnum">12,384</strong>
+      </div>
+      <svg viewBox="0 0 300 60" preserveAspectRatio="none" width="100%" height="60">
+        <defs>
+          <linearGradient id="pub-spark" x1="0" x2="0" y1="0" y2="1">
+            <stop offset="0%" stop-color="#3d2bff" stop-opacity="0.6"/>
+            <stop offset="100%" stop-color="#3d2bff" stop-opacity="0"/>
+          </linearGradient>
+        </defs>
+        <path d="M0 45 L20 42 L40 48 L60 32 L80 38 L100 28 L120 32 L140 22 L160 26 L180 18 L200 22 L220 12 L240 18 L260 8 L280 14 L300 6 L300 60 L0 60 Z" fill="url(#pub-spark)"/>
+        <path d="M0 45 L20 42 L40 48 L60 32 L80 38 L100 28 L120 32 L140 22 L160 26 L180 18 L200 22 L220 12 L240 18 L260 8 L280 14 L300 6" fill="none" stroke="#3d2bff" stroke-width="2"/>
+      </svg>
+    </div>
+  </div>
+</div>
+
+<!-- ============ SAMPLE OUTPUTS ============ -->
+<div class="samples">
+  <div class="samples-label">Sample outputs</div>
+  <h2>See what strangers have been running it on.</h2>
+
+  <div class="samples-row">
+    <div class="sample">
+      <div class="sample-input">input <strong>vercel.com/docs</strong></div>
+      <h3 class="sample-title">Three clusters that drive almost all traffic to Vercel docs.</h3>
+      <p class="sample-body">
+        Deployment tutorials, Next.js config, and pricing FAQ account for
+        67% of pageviews. The surprise / "edge runtime" has higher intent
+        than volume suggests, and there is no dedicated landing page.
+      </p>
+      <div class="sample-tags">
+        <span class="sample-tag">deployment</span>
+        <span class="sample-tag">next.js</span>
+        <span class="sample-tag">edge runtime</span>
+      </div>
+      <div class="sample-foot">
+        <span>ran 2h ago</span>
+        <span>by @samwebperf</span>
+      </div>
+    </div>
+
+    <div class="sample">
+      <div class="sample-input">input <strong>linear.app</strong></div>
+      <h3 class="sample-title">"Project management" is the wrong head term for Linear.</h3>
+      <p class="sample-body">
+        Actual search intent skews heavily to "issue tracking" and "engineering
+        workflow". The pricing page ranks top-3 for those, but the homepage
+        doesn't mention either phrase.
+      </p>
+      <div class="sample-tags">
+        <span class="sample-tag">issue tracking</span>
+        <span class="sample-tag">sprint planning</span>
+        <span class="sample-tag">eng workflow</span>
+      </div>
+      <div class="sample-foot">
+        <span>ran 5h ago</span>
+        <span>by @growth.sarah</span>
+      </div>
+    </div>
+
+    <div class="sample">
+      <div class="sample-input">input <strong>notion.so/templates</strong></div>
+      <h3 class="sample-title">Notion's template gallery ranks #1 for 47 keywords.</h3>
+      <p class="sample-body">
+        The long tail is deep / personal finance trackers, meeting notes,
+        and OKR templates pull in 340k combined monthly searches. Biggest
+        miss: no dedicated page for "project management templates".
+      </p>
+      <div class="sample-tags">
+        <span class="sample-tag">templates</span>
+        <span class="sample-tag">productivity</span>
+        <span class="sample-tag">+17 more</span>
+      </div>
+      <div class="sample-foot">
+        <span>ran 8h ago</span>
+        <span>by @mira.dev</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ============ INLINE RUN ============ -->
+<div class="run-section">
+  <div class="run-inner">
+    <h2>Try it on any URL.</h2>
+    <p>The same consumer-ready form pattern, everywhere. Paste a domain, no protocol needed.</p>
+
+    <div class="run-form">
+      <div class="run-form-prefix">https://</div>
+      <input class="run-form-input" type="text" placeholder="your-website.com" />
+      <button class="run-form-btn">
+        Run this
+        <span class="kbd">&#8984; &crarr;</span>
+      </button>
+    </div>
+    <div class="run-helper">
+      Paste a full URL and the prefix hides automatically. <strong>No https:// typing.</strong>
+    </div>
+  </div>
+</div>
+
+<!-- ============ HOW IT WORKS ============ -->
+<div class="how">
+  <div class="how-label">How it works</div>
+  <h2>Three steps. No setup. No sign-in needed to try it.</h2>
+
+  <div class="how-steps">
+    <div class="step">
+      <div class="step-num">01</div>
+      <div class="step-ill">
+        <svg width="180" height="80" viewBox="0 0 180 80" fill="none">
+          <rect x="10" y="28" width="160" height="24" rx="12" fill="#ffffff" stroke="#d8d2c2" stroke-width="1.5"/>
+          <text x="28" y="45" font-family="JetBrains Mono" font-size="11" fill="#6a665c">https://</text>
+          <text x="76" y="45" font-family="JetBrains Mono" font-size="11" fill="#0e0e0c">your-site.com</text>
+          <rect x="124" y="32" width="38" height="16" rx="6" fill="#0e0e0c"/>
+          <text x="143" y="43" text-anchor="middle" font-family="Inter" font-size="9" font-weight="600" fill="#fafaf8">Run</text>
+        </svg>
+      </div>
+      <h3 class="step-title">Paste a URL.</h3>
+      <p class="step-desc">
+        Any webpage, any domain. The form accepts bare domains, full URLs,
+        even URLs pasted with protocols / it fixes silently.
+      </p>
+    </div>
+
+    <div class="step">
+      <div class="step-num">02</div>
+      <div class="step-ill">
+        <svg width="180" height="80" viewBox="0 0 180 80" fill="none">
+          <circle cx="40" cy="40" r="22" fill="none" stroke="#e8e4d8" stroke-width="3"/>
+          <path d="M40 18 A22 22 0 0 1 62 40" stroke="#3d2bff" stroke-width="3" stroke-linecap="round"/>
+          <circle cx="95" cy="25" r="6" fill="#3d2bff" opacity="0.3"/>
+          <circle cx="110" cy="40" r="8" fill="#3d2bff" opacity="0.5"/>
+          <circle cx="128" cy="55" r="5" fill="#3d2bff" opacity="0.25"/>
+          <circle cx="140" cy="30" r="7" fill="#3d2bff" opacity="0.4"/>
+          <circle cx="155" cy="48" r="6" fill="#3d2bff" opacity="0.35"/>
+        </svg>
+      </div>
+      <h3 class="step-title">App runs, output streams.</h3>
+      <p class="step-desc">
+        Takes about 3 seconds. You see the output stream in live, typing
+        into view. No loading spinner, no empty state.
+      </p>
+    </div>
+
+    <div class="step">
+      <div class="step-num">03</div>
+      <div class="step-ill">
+        <svg width="180" height="80" viewBox="0 0 180 80" fill="none">
+          <rect x="20" y="18" width="140" height="12" rx="6" fill="#0e0e0c"/>
+          <rect x="20" y="34" width="110" height="10" rx="5" fill="#d8d2c2"/>
+          <rect x="20" y="48" width="90" height="10" rx="5" fill="#d8d2c2"/>
+          <rect x="130" y="46" width="30" height="14" rx="7" fill="#3d2bff"/>
+        </svg>
+      </div>
+      <h3 class="step-title">Refine or share.</h3>
+      <p class="step-desc">
+        Ask for a different tone, a tighter version, more citations / all
+        inline. Then share the result, or remix the app into your own.
+      </p>
+    </div>
+  </div>
+</div>
+
+<!-- ============ REMIX CTA ============ -->
+<div class="remix">
+  <div class="remix-card">
+    <div>
+      <div class="remix-label">Want your own?</div>
+      <h2>Remix this into your workspace.</h2>
+      <p>
+        One click clones OpenKeyword into your account. Change the prompt,
+        swap the model, add your own API keys. Federico earns a small split
+        every time your remix gets run.
+      </p>
+      <div class="remix-actions">
+        <button class="btn-inverse">Remix this app &nbsp;&rarr;</button>
+        <button class="btn-inverse-ghost">How remixes work</button>
+      </div>
+    </div>
+    <div style="display: flex; flex-direction: column; gap: 16px;">
+      <div style="background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.12); border-radius: 14px; padding: 22px;">
+        <div style="font-family: 'JetBrains Mono', monospace; font-size: 11px; color: rgba(255,255,255,.55); margin-bottom: 8px;">creator earns</div>
+        <div style="font-size: 32px; font-weight: 800; letter-spacing: -0.02em; color: #fafaf8;">30%</div>
+        <div style="font-size: 12px; color: rgba(255,255,255,.65); margin-top: 4px;">of every run on your remix</div>
+      </div>
+      <div style="background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.12); border-radius: 14px; padding: 22px;">
+        <div style="font-family: 'JetBrains Mono', monospace; font-size: 11px; color: rgba(255,255,255,.55); margin-bottom: 8px;">38 people have remixed this</div>
+        <div style="display: flex; gap: -6px;">
+          <div style="width: 26px; height: 26px; border-radius: 50%; background: linear-gradient(135deg,#c2410c,#3d2bff); border: 2px solid #0e0e0c;"></div>
+          <div style="width: 26px; height: 26px; border-radius: 50%; background: linear-gradient(135deg,#1fbf4e,#3d2bff); border: 2px solid #0e0e0c; margin-left: -8px;"></div>
+          <div style="width: 26px; height: 26px; border-radius: 50%; background: linear-gradient(135deg,#3d2bff,#c22f1c); border: 2px solid #0e0e0c; margin-left: -8px;"></div>
+          <div style="width: 26px; height: 26px; border-radius: 50%; background: linear-gradient(135deg,#0e0e0c,#c2410c); border: 2px solid #0e0e0c; margin-left: -8px;"></div>
+          <div style="width: 26px; height: 26px; border-radius: 50%; background: rgba(255,255,255,.08); border: 2px solid #0e0e0c; margin-left: -8px; display: grid; place-items: center; font-size: 10px; color: rgba(255,255,255,.8); font-family: monospace;">+34</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ============ MORE FROM CREATOR ============ -->
+<div class="more">
+  <div style="font-size: 11px; text-transform: uppercase; letter-spacing: 0.12em; font-weight: 600; color: var(--muted); margin-bottom: 14px;">More from Federico</div>
+  <h2 style="font-size: 34px; font-weight: 700; letter-spacing: -0.025em; margin: 0 0 28px;">Apps with the same builder's handwriting.</h2>
+  <div class="more-grid">
+    <div class="more-card">
+      <svg class="more-glyph" viewBox="0 0 32 32" fill="none">
+        <circle cx="16" cy="16" r="4" fill="#c2410c"/>
+        <circle cx="16" cy="16" r="9" stroke="#c2410c" stroke-width="1.5" opacity="0.5"/>
+        <circle cx="16" cy="16" r="14" stroke="#c2410c" stroke-width="1" opacity="0.25"/>
+      </svg>
+      <div class="more-name">Blast Radius</div>
+      <div class="more-desc">Lists every file a change touches</div>
+    </div>
+    <div class="more-card">
+      <svg class="more-glyph" viewBox="0 0 32 32" fill="none">
+        <rect x="4" y="16" width="5" height="12" fill="#0e0e0c"/>
+        <rect x="11" y="10" width="5" height="18" fill="#0e0e0c"/>
+        <rect x="18" y="6" width="5" height="22" fill="#3d2bff"/>
+        <rect x="25" y="12" width="3" height="16" fill="#0e0e0c"/>
+      </svg>
+      <div class="more-name">Hook Stats</div>
+      <div class="more-desc">Scores video hook strength in 3s</div>
+    </div>
+    <div class="more-card">
+      <svg class="more-glyph" viewBox="0 0 32 32">
+        <rect width="32" height="32" rx="7" fill="#635BFF"/>
+        <path d="M14.3 13.1c0-.9.7-1.2 1.8-1.2 1.6 0 3.7.5 5.3 1.4v-5c-1.7-.7-3.5-1-5.3-1-4.3 0-7.2 2.2-7.2 6 0 5.8 8 4.9 8 7.4 0 1-.9 1.4-2.1 1.4-1.8 0-4.1-.7-5.9-1.7v5c2 .9 4 1.2 5.9 1.2 4.4 0 7.5-2.2 7.5-6-.1-6.3-8-5.3-8-7.5z" fill="#fff"/>
+      </svg>
+      <div class="more-name">Invoice Summary</div>
+      <div class="more-desc">One-line summaries of Stripe PDFs</div>
+    </div>
+    <div class="more-card">
+      <svg class="more-glyph" viewBox="0 0 32 32" fill="none">
+        <rect x="4" y="4" width="24" height="24" rx="6" fill="#0e0e0c"/>
+        <path d="M10 22 L16 10 L22 22" stroke="#fafaf8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M12 18 L20 18" stroke="#3d2bff" stroke-width="2" stroke-linecap="round"/>
+      </svg>
+      <div class="more-name">Launch Radar</div>
+      <div class="more-desc">Watches ProductHunt competitors</div>
+    </div>
+  </div>
+</div>
+
+<!-- ============ FOOTER OG ============ -->
+<div class="footer">
+  <div class="footer-og">
+    <div class="og-preview">
+      <div class="og-top">
+        <div class="og-brand"><div class="brand-mark">f</div> Floom apps</div>
+        <div class="og-creator">by @federicodp</div>
+      </div>
+      <div>
+        <div class="og-title">OpenKeyword</div>
+        <div class="og-pitch">Paste any URL. Get the 20 keywords that page actually ranks for.</div>
+      </div>
+    </div>
+    <div class="footer-info">
+      <h3>Share this app</h3>
+      <p>Auto-generated OG card so it looks good anywhere you paste it.</p>
+      <div class="short-url">
+        fl.dev/a/openkeyword
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-left: auto;"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+      </div>
+      <div class="share-buttons">
+        <button>Twitter</button>
+        <button>LinkedIn</button>
+        <button>WhatsApp</button>
+        <button>Copy link</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+</body>
+</html>

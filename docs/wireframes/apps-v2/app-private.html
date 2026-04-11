@@ -1,0 +1,962 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>OpenKeyword  /  Owner cockpit  /  Floom apps v2</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #fafaf8;
+    --bg-soft: #f2f0ea;
+    --card: #ffffff;
+    --ink: #0e0e0c;
+    --ink-2: #27241f;
+    --muted: #6a665c;
+    --muted-2: #9a948a;
+    --line: #e8e4d8;
+    --accent: #3d2bff;
+    --accent-tint: #ece8ff;
+    --green: #1fbf4e;
+    --amber: #c2410c;
+    --amber-tint: #fbe4ce;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    font-family: 'Inter', system-ui, sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+    -webkit-font-smoothing: antialiased;
+    font-feature-settings: 'cv11', 'ss01', 'ss03';
+    line-height: 1.5;
+  }
+  .mono { font-family: 'JetBrains Mono', monospace; }
+  .tnum { font-variant-numeric: tabular-nums; }
+
+  /* ============ NAV ============ */
+  .nav {
+    position: sticky; top: 0; z-index: 50;
+    background: rgba(250,250,248,.85);
+    backdrop-filter: saturate(180%) blur(14px);
+    -webkit-backdrop-filter: saturate(180%) blur(14px);
+    border-bottom: 1px solid var(--line);
+  }
+  .nav-inner {
+    max-width: 1360px; margin: 0 auto;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 16px 40px;
+  }
+  .nav-left { display: flex; align-items: center; gap: 20px; }
+  .brand { display: flex; align-items: center; gap: 10px; }
+  .brand-mark {
+    width: 28px; height: 28px; border-radius: 7px;
+    background: var(--ink); color: var(--bg);
+    display: grid; place-items: center;
+    font-weight: 700; font-size: 13px;
+    position: relative;
+  }
+  .brand-mark::after { content:""; position:absolute; right:3px; bottom:3px; width:4px; height:4px; border-radius:50%; background:var(--accent); }
+  .breadcrumb { display: flex; align-items: center; gap: 10px; font-size: 13px; color: var(--muted); }
+  .breadcrumb .sep { color: var(--muted-2); }
+  .breadcrumb .current { color: var(--ink); font-weight: 600; }
+  .nav-right { display: flex; align-items: center; gap: 10px; }
+  .btn {
+    display: inline-flex; align-items: center; gap: 8px;
+    padding: 10px 16px; border-radius: 9px;
+    font-weight: 600; font-size: 13px;
+    border: none; cursor: pointer; text-decoration: none;
+    letter-spacing: -0.005em;
+  }
+  .btn-primary { background: var(--ink); color: var(--bg); }
+  .btn-ghost { background: transparent; color: var(--ink); border: 1px solid var(--line); }
+  .btn-ghost:hover { background: var(--bg-soft); }
+  .btn-accent { background: var(--accent); color: #fafaf8; }
+  .avatar { width: 30px; height: 30px; border-radius: 50%; background: linear-gradient(135deg,#0e0e0c,#3d2bff); color: white; display: grid; place-items: center; font-size: 11px; font-weight: 600; }
+
+  /* ============ LAYOUT ============ */
+  .page {
+    max-width: 1360px;
+    margin: 0 auto;
+    padding: 40px 40px 120px;
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) 360px;
+    gap: 32px;
+  }
+  .main { min-width: 0; }
+  .side { min-width: 0; }
+
+  /* ============ APP HEADER ============ */
+  .app-header {
+    display: flex; align-items: flex-start; gap: 20px;
+    margin-bottom: 36px;
+  }
+  .app-icon {
+    width: 64px; height: 64px;
+    flex-shrink: 0;
+  }
+  .app-title {
+    font-size: 40px; font-weight: 700; letter-spacing: -0.03em;
+    line-height: 1.0; margin: 0 0 10px;
+  }
+  .app-sub {
+    display: flex; align-items: center; gap: 14px;
+    font-size: 13px; color: var(--muted);
+  }
+  .app-sub .creator { font-weight: 600; color: var(--ink-2); }
+  .app-sub .sep { color: var(--muted-2); }
+  .status-pill {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px; font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+  }
+  .pill-live {
+    background: #e6f7eb; color: var(--green);
+    border: 1px solid rgba(31, 191, 78, 0.22);
+  }
+  .pill-live .dot {
+    width: 6px; height: 6px; border-radius: 50%;
+    background: var(--green);
+    box-shadow: 0 0 0 3px rgba(31,191,78,.2);
+  }
+
+  /* ============ RUN PANE (merged run + preview) ============ */
+  .run-pane {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 22px;
+    overflow: hidden;
+    box-shadow: 0 1px 0 rgba(14,14,12,.02), 0 20px 50px -30px rgba(14,14,12,.12);
+  }
+  .run-head {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 22px 32px;
+    border-bottom: 1px solid var(--line);
+    background: var(--bg-soft);
+  }
+  .run-head-title {
+    display: flex; align-items: center; gap: 10px;
+    font-size: 13px; font-weight: 600;
+  }
+  .run-head-title .live-dot {
+    width: 8px; height: 8px; border-radius: 50%;
+    background: var(--green);
+    box-shadow: 0 0 0 4px rgba(31,191,78,.2);
+  }
+  .run-head-right {
+    display: flex; align-items: center; gap: 14px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--muted);
+  }
+
+  /* INPUT area */
+  .run-inputs {
+    padding: 32px;
+    border-bottom: 1px solid var(--line);
+  }
+  .input-label {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    font-weight: 600;
+    color: var(--muted);
+    margin-bottom: 12px;
+  }
+  .url-field {
+    position: relative;
+    display: flex;
+    align-items: center;
+    border: 1.5px solid var(--line);
+    border-radius: 14px;
+    padding: 0;
+    background: var(--bg);
+    transition: border-color 150ms ease, box-shadow 150ms ease;
+  }
+  .url-field:focus-within {
+    border-color: var(--ink);
+    box-shadow: 0 0 0 4px rgba(14,14,12,.05);
+  }
+  .url-field-prefix {
+    display: flex; align-items: center;
+    padding: 18px 4px 18px 22px;
+    font-size: 18px;
+    color: var(--muted-2);
+    font-family: 'Inter', sans-serif;
+    font-weight: 400;
+    user-select: none;
+    letter-spacing: -0.01em;
+  }
+  .url-field-input {
+    flex: 1;
+    padding: 18px 22px 18px 0;
+    border: none;
+    background: transparent;
+    font-family: 'Inter', sans-serif;
+    font-size: 18px;
+    font-weight: 500;
+    color: var(--ink);
+    letter-spacing: -0.01em;
+    outline: none;
+  }
+  .url-field-submit {
+    margin-right: 10px;
+    padding: 12px 18px;
+    background: var(--ink);
+    color: var(--bg);
+    border: none;
+    border-radius: 9px;
+    font-weight: 600;
+    font-size: 13px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    cursor: pointer;
+  }
+  .url-confirm {
+    margin-top: 10px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--green);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .url-confirm::before {
+    content: "";
+    width: 12px; height: 12px;
+    background: currentColor;
+    mask: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='3'><path d='M20 6L9 17l-5-5'/></svg>") no-repeat center;
+    -webkit-mask: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='3'><path d='M20 6L9 17l-5-5'/></svg>") no-repeat center;
+  }
+  .input-extras {
+    display: flex;
+    gap: 20px;
+    margin-top: 24px;
+  }
+  .extra-field {
+    flex: 1;
+  }
+  .extra-field input,
+  .extra-field select {
+    width: 100%;
+    padding: 14px 16px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: var(--bg);
+    font-family: 'Inter', sans-serif;
+    font-size: 14px;
+    color: var(--ink);
+    outline: none;
+  }
+
+  /* OUTPUT streaming area */
+  .run-output {
+    padding: 32px 32px 28px;
+    background: var(--bg-soft);
+  }
+  .output-meta {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 18px;
+  }
+  .output-label {
+    font-size: 11px; text-transform: uppercase; letter-spacing: 0.1em;
+    font-weight: 600; color: var(--muted);
+    display: flex; align-items: center; gap: 10px;
+  }
+  .output-label .streaming {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 3px 9px;
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    font-family: 'JetBrains Mono', monospace;
+    color: var(--accent);
+    letter-spacing: 0;
+    text-transform: none;
+    font-size: 10px;
+  }
+  .output-label .streaming .dot {
+    width: 6px; height: 6px; border-radius: 50%; background: var(--accent);
+    animation: pulse 1.2s ease-in-out infinite;
+  }
+  @keyframes pulse { 0%, 100% { opacity: 0.4; } 50% { opacity: 1; } }
+
+  .output-actions {
+    display: flex; gap: 6px;
+  }
+  .output-actions button {
+    padding: 7px 12px;
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    font-size: 12px;
+    color: var(--ink-2);
+    font-weight: 500;
+    display: flex; align-items: center; gap: 6px;
+    cursor: pointer;
+  }
+  .output-actions button svg { width: 12px; height: 12px; }
+
+  .output-content {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 34px 40px;
+    font-size: 16px;
+    line-height: 1.7;
+    color: var(--ink-2);
+    max-width: 680px;
+  }
+  .output-content h3 {
+    font-size: 24px; font-weight: 700; letter-spacing: -0.02em;
+    color: var(--ink); margin: 0 0 18px; line-height: 1.2;
+  }
+  .output-content p { margin: 0 0 16px; }
+  .output-content strong { color: var(--ink); font-weight: 600; }
+  .output-content .cursor {
+    display: inline-block;
+    width: 9px; height: 17px;
+    background: var(--accent);
+    vertical-align: text-bottom;
+    margin-left: 2px;
+    animation: blink 1s steps(2) infinite;
+  }
+  @keyframes blink { to { opacity: 0; } }
+  .output-foot {
+    display: flex; gap: 16px; margin-top: 14px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px; color: var(--muted);
+  }
+
+  /* REFINE BAR inline */
+  .refine {
+    padding: 22px 32px 28px;
+    border-top: 1px solid var(--line);
+    background: var(--card);
+  }
+  .refine-label {
+    font-size: 11px; text-transform: uppercase; letter-spacing: 0.1em;
+    font-weight: 600; color: var(--muted); margin-bottom: 12px;
+  }
+  .refine-actions {
+    display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px;
+  }
+  .refine-chip {
+    padding: 9px 14px;
+    background: var(--bg);
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--ink-2);
+    cursor: pointer;
+  }
+  .refine-chip:hover { background: var(--accent-tint); border-color: var(--accent); color: var(--accent); }
+  .refine-freetext {
+    display: flex;
+    align-items: center;
+    border: 1.5px solid var(--line);
+    border-radius: 12px;
+    padding: 0;
+    background: var(--bg);
+  }
+  .refine-freetext input {
+    flex: 1;
+    padding: 14px 18px;
+    border: none;
+    background: transparent;
+    font-family: 'Inter', sans-serif;
+    font-size: 14px;
+    color: var(--ink);
+    outline: none;
+  }
+  .refine-freetext-btn {
+    margin-right: 6px;
+    padding: 10px 14px;
+    background: var(--ink);
+    color: var(--bg);
+    border: none;
+    border-radius: 8px;
+    font-weight: 600; font-size: 12px;
+    display: flex; align-items: center; gap: 6px;
+    cursor: pointer;
+  }
+
+  /* ============ RUN HISTORY timeline ============ */
+  .history {
+    margin-top: 36px;
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    padding: 24px 32px;
+  }
+  .history-head {
+    display: flex; align-items: baseline; justify-content: space-between;
+    margin-bottom: 18px;
+  }
+  .history-label {
+    font-size: 11px; text-transform: uppercase; letter-spacing: 0.1em;
+    font-weight: 600; color: var(--muted);
+  }
+  .history-more { font-size: 12px; color: var(--muted); }
+  .history-timeline {
+    display: flex; gap: 10px;
+    overflow-x: auto;
+    padding-bottom: 4px;
+  }
+  .hist-item {
+    flex-shrink: 0;
+    width: 140px;
+    padding: 14px 16px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: var(--bg);
+    cursor: pointer;
+  }
+  .hist-item.active {
+    border-color: var(--ink);
+    background: var(--card);
+    box-shadow: 0 0 0 3px rgba(14,14,12,.04);
+  }
+  .hist-time {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px; color: var(--muted-2);
+    margin-bottom: 6px;
+  }
+  .hist-input {
+    font-size: 13px; font-weight: 600;
+    margin-bottom: 4px;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .hist-outcome {
+    font-size: 11px; color: var(--muted);
+  }
+
+  /* ============ SETTINGS panel ============ */
+  .settings {
+    margin-top: 56px;
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 22px;
+    padding: 40px 48px;
+  }
+  .settings-label {
+    font-size: 11px; text-transform: uppercase; letter-spacing: 0.1em;
+    font-weight: 600; color: var(--muted); margin-bottom: 14px;
+  }
+  .settings h2 {
+    font-size: 32px; font-weight: 600; letter-spacing: -0.025em;
+    margin: 0 0 32px; line-height: 1.1;
+  }
+  .settings-row {
+    padding: 24px 0;
+    border-bottom: 1px dashed var(--line);
+    display: grid;
+    grid-template-columns: 220px 1fr;
+    gap: 40px;
+    align-items: start;
+  }
+  .settings-row:last-child { border-bottom: none; }
+  .setting-name { font-size: 14px; font-weight: 600; letter-spacing: -0.01em; }
+  .setting-help { font-size: 12px; color: var(--muted); margin-top: 4px; line-height: 1.45; }
+  .settings-value { font-size: 14px; color: var(--ink-2); }
+  .secret-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 14px 18px;
+    background: var(--bg-soft);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    margin-bottom: 8px;
+  }
+  .secret-key {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--ink);
+    flex-shrink: 0;
+  }
+  .secret-val {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    color: var(--muted);
+    flex: 1;
+  }
+  .secret-row-status {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    color: var(--green);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+  }
+
+  /* ============ SIDE: AGENT PANEL ============ */
+  .agent {
+    position: sticky;
+    top: 88px;
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 20px;
+    padding: 28px 28px 24px;
+    min-height: 580px;
+    display: flex; flex-direction: column;
+  }
+  .agent-head {
+    display: flex; align-items: center; gap: 12px;
+    padding-bottom: 22px;
+    border-bottom: 1px solid var(--line);
+    margin-bottom: 22px;
+  }
+  .agent-glyph {
+    width: 36px; height: 36px;
+    border-radius: 10px;
+    background: var(--ink);
+    display: grid; place-items: center;
+    color: var(--bg);
+    font-weight: 700;
+    font-size: 15px;
+    position: relative;
+  }
+  .agent-glyph::after {
+    content: "";
+    position: absolute; right: -2px; bottom: -2px;
+    width: 9px; height: 9px; border-radius: 50%;
+    background: var(--green);
+    border: 2px solid var(--card);
+  }
+  .agent-title { font-size: 14px; font-weight: 600; letter-spacing: -0.005em; }
+  .agent-scope {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    color: var(--muted);
+    margin-top: 2px;
+  }
+
+  .agent-stream {
+    flex: 1;
+    display: flex; flex-direction: column;
+    gap: 14px;
+    margin-bottom: 20px;
+  }
+  .agent-msg {
+    font-size: 13px;
+    line-height: 1.55;
+    color: var(--ink-2);
+  }
+  .agent-msg.ai {
+    padding: 14px 16px;
+    background: var(--bg-soft);
+    border: 1px solid var(--line);
+    border-radius: 12px 12px 12px 4px;
+  }
+  .agent-msg.you {
+    padding: 14px 16px;
+    background: var(--accent-tint);
+    border: 1px solid rgba(61,43,255,.2);
+    border-radius: 12px 12px 4px 12px;
+    color: var(--ink);
+  }
+  .agent-msg .ts { display: block; font-family: 'JetBrains Mono', monospace; font-size: 10px; color: var(--muted-2); margin-top: 6px; }
+  .agent-quick {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 14px;
+  }
+  .agent-quick button {
+    padding: 7px 11px;
+    background: var(--bg);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    font-size: 11px;
+    color: var(--ink-2);
+    cursor: pointer;
+  }
+  .agent-input {
+    display: flex;
+    align-items: center;
+    border: 1.5px solid var(--line);
+    border-radius: 12px;
+    background: var(--bg);
+    padding: 0;
+  }
+  .agent-input input {
+    flex: 1;
+    padding: 12px 14px;
+    border: none; background: transparent;
+    font-family: 'Inter', sans-serif;
+    font-size: 13px;
+    color: var(--ink);
+    outline: none;
+  }
+  .agent-input .mic {
+    margin: 4px;
+    padding: 8px;
+    background: var(--ink);
+    color: var(--bg);
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    display: grid; place-items: center;
+  }
+
+  .annot {
+    margin-top: 16px;
+    padding: 10px 14px 10px 36px;
+    background: #fffce6;
+    border: 1px solid #ede3a8;
+    border-radius: 8px;
+    font-size: 12px;
+    color: #6e6322;
+    position: relative;
+  }
+  .annot::before {
+    content: "note";
+    position: absolute; left: 10px; top: 10px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 9px; text-transform: uppercase;
+    color: #a69527; letter-spacing: 0.1em;
+  }
+</style>
+</head>
+<body>
+
+<div class="nav">
+  <div class="nav-inner">
+    <div class="nav-left">
+      <div class="brand">
+        <div class="brand-mark">f</div>
+      </div>
+      <div class="breadcrumb">
+        <span>Apps</span>
+        <span class="sep">/</span>
+        <span class="current">OpenKeyword</span>
+      </div>
+    </div>
+    <div class="nav-right">
+      <button class="btn btn-ghost">Duplicate</button>
+      <button class="btn btn-ghost">Publish</button>
+      <button class="btn btn-primary">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/></svg>
+        Share
+      </button>
+      <div class="avatar">FD</div>
+    </div>
+  </div>
+</div>
+
+<div class="page">
+
+  <!-- ============ MAIN COLUMN ============ -->
+  <div class="main">
+
+    <div class="app-header">
+      <svg class="app-icon" viewBox="0 0 64 64" fill="none">
+        <rect x="2" y="2" width="60" height="60" rx="14" fill="#0e0e0c"/>
+        <circle cx="22" cy="32" r="7" fill="#3d2bff"/>
+        <circle cx="42" cy="32" r="7" fill="none" stroke="#fafaf8" stroke-width="2"/>
+        <path d="M29 32 L35 32" stroke="#fafaf8" stroke-width="2"/>
+        <path d="M14 46 L50 46" stroke="#fafaf8" stroke-width="1.5" opacity="0.4"/>
+        <path d="M14 18 L26 18" stroke="#fafaf8" stroke-width="1.5" opacity="0.4"/>
+      </svg>
+      <div>
+        <div class="app-title">OpenKeyword</div>
+        <div class="app-sub">
+          <span class="creator">Federico De Ponte</span>
+          <span class="sep">/</span>
+          <span>v4 / 247 runs</span>
+          <span class="sep">/</span>
+          <span class="status-pill pill-live"><span class="dot"></span>Live</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- RUN PANE -->
+    <div class="run-pane">
+      <div class="run-head">
+        <div class="run-head-title"><span class="live-dot"></span>Run this app</div>
+        <div class="run-head-right">
+          <span>last: 3m ago</span>
+          <span>&bull;</span>
+          <span>avg 3.1s</span>
+          <span>&bull;</span>
+          <span>gpt-5</span>
+        </div>
+      </div>
+
+      <!-- INPUTS -->
+      <div class="run-inputs">
+        <div class="input-label">Website URL</div>
+        <div class="url-field">
+          <div class="url-field-prefix">https://</div>
+          <input class="url-field-input" type="text" value="stripe.com/pricing" />
+          <button class="url-field-submit">
+            Run
+            <span class="mono" style="padding: 2px 6px; background: rgba(255,255,255,.15); border-radius: 4px; font-size: 10px;">&#8984; &crarr;</span>
+          </button>
+        </div>
+        <div class="url-confirm">Using https://stripe.com/pricing</div>
+
+        <div class="input-extras">
+          <div class="extra-field">
+            <div class="input-label">Depth</div>
+            <select><option>Top 20 keywords</option></select>
+          </div>
+          <div class="extra-field">
+            <div class="input-label">Tone</div>
+            <select><option>Research briefing</option></select>
+          </div>
+        </div>
+      </div>
+
+      <!-- OUTPUT -->
+      <div class="run-output">
+        <div class="output-meta">
+          <div class="output-label">
+            Output
+            <span class="streaming"><span class="dot"></span>streaming</span>
+          </div>
+          <div class="output-actions">
+            <button>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+              Copy
+            </button>
+            <button>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+              Download
+            </button>
+            <button>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.6" y1="13.5" x2="15.4" y2="17.5"/><line x1="15.4" y1="6.5" x2="8.6" y2="10.5"/></svg>
+              Share
+            </button>
+            <button style="background: var(--ink); color: var(--bg); border-color: var(--ink);">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+              Pin
+            </button>
+          </div>
+        </div>
+
+        <div class="output-content">
+          <h3>Top clusters for stripe.com/pricing</h3>
+          <p>
+            Three intent groups dominate. <strong>Payment-processing</strong>
+            (2.1k mo) is the head term, but the more interesting volume sits
+            in <strong>billing-api</strong> (1.7k) and <strong>invoice-tool</strong>
+            (890), where the current page does not rank in the top 10.
+          </p>
+          <p>
+            <strong>Recommendation.</strong> Spin out a dedicated /billing-api
+            landing page and add deep links from the pricing page. Estimated
+            lift based on keyword difficulty and current domain authority:
+            roughly 400 incremental clicks per month.<span class="cursor"></span>
+          </p>
+        </div>
+        <div class="output-foot">
+          <span>gpt-5</span>
+          <span>&bull;</span>
+          <span>2.8s</span>
+          <span>&bull;</span>
+          <span>$0.004</span>
+          <span>&bull;</span>
+          <span>847 tokens</span>
+        </div>
+      </div>
+
+      <!-- REFINE -->
+      <div class="refine">
+        <div class="refine-label">Refine without re-running from scratch</div>
+        <div class="refine-actions">
+          <div class="refine-chip">More concise</div>
+          <div class="refine-chip">Add citations</div>
+          <div class="refine-chip">Less jargon</div>
+          <div class="refine-chip">Different tone</div>
+          <div class="refine-chip">Include competitor comparison</div>
+        </div>
+        <div class="refine-freetext">
+          <input type="text" placeholder="Or tell the app exactly what to change / &crarr; to run" />
+          <button class="refine-freetext-btn">
+            Refine
+            <span class="mono" style="padding: 2px 6px; background: rgba(255,255,255,.15); border-radius: 4px; font-size: 10px;">&crarr;</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="annot">
+      Run and preview merged into one pane. The output IS the preview.
+      No separate "Output" tab, no "Preview" tab, no modal. Input at the
+      top, result below, refine bar below that. Everything inline.
+    </div>
+
+    <!-- RUN HISTORY -->
+    <div class="history">
+      <div class="history-head">
+        <div class="history-label">Run history</div>
+        <div class="history-more">247 total / see all &nbsp;<span class="mono" style="color: var(--ink);">&rarr;</span></div>
+      </div>
+      <div class="history-timeline">
+        <div class="hist-item active">
+          <div class="hist-time">just now</div>
+          <div class="hist-input">stripe.com/pricing</div>
+          <div class="hist-outcome">Completed &bull; 2.8s</div>
+        </div>
+        <div class="hist-item">
+          <div class="hist-time">12m ago</div>
+          <div class="hist-input">linear.app/pricing</div>
+          <div class="hist-outcome">Completed &bull; 3.1s</div>
+        </div>
+        <div class="hist-item">
+          <div class="hist-time">1h ago</div>
+          <div class="hist-input">notion.so/pricing</div>
+          <div class="hist-outcome">Completed &bull; 2.5s</div>
+        </div>
+        <div class="hist-item">
+          <div class="hist-time">3h ago</div>
+          <div class="hist-input">figma.com/pricing</div>
+          <div class="hist-outcome">Completed &bull; 3.3s</div>
+        </div>
+        <div class="hist-item">
+          <div class="hist-time">yesterday</div>
+          <div class="hist-input">vercel.com/pricing</div>
+          <div class="hist-outcome">Completed &bull; 2.9s</div>
+        </div>
+        <div class="hist-item">
+          <div class="hist-time">yesterday</div>
+          <div class="hist-input">posthog.com/pricing</div>
+          <div class="hist-outcome">Completed &bull; 3.1s</div>
+        </div>
+        <div class="hist-item">
+          <div class="hist-time">2d ago</div>
+          <div class="hist-input">retool.com/pricing</div>
+          <div class="hist-outcome">Completed &bull; 2.7s</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- SETTINGS PANEL (below the fold) -->
+    <div class="settings">
+      <div class="settings-label">Settings</div>
+      <h2>Calm panel. One column. No tab chrome.</h2>
+
+      <div class="settings-row">
+        <div>
+          <div class="setting-name">Secrets</div>
+          <div class="setting-help">Environment variables available at runtime, never shown in logs or shared links.</div>
+        </div>
+        <div>
+          <div class="secret-row">
+            <div class="secret-key">AHREFS_API_KEY</div>
+            <div class="secret-val">&bull;&bull;&bull;&bull;&bull;&bull;&bull;&bull;&bull;&bull;&bull;&bull;4f2a</div>
+            <div class="secret-row-status">Active</div>
+          </div>
+          <div class="secret-row">
+            <div class="secret-key">OPENAI_API_KEY</div>
+            <div class="secret-val">&bull;&bull;&bull;&bull;&bull;&bull;&bull;&bull;&bull;&bull;&bull;&bull;9c1d</div>
+            <div class="secret-row-status">Active</div>
+          </div>
+          <button class="btn btn-ghost" style="margin-top: 10px;">Add secret</button>
+        </div>
+      </div>
+
+      <div class="settings-row">
+        <div>
+          <div class="setting-name">Webhooks</div>
+          <div class="setting-help">Get pinged when a run finishes. One URL per event type.</div>
+        </div>
+        <div class="settings-value">
+          None configured. <a style="color: var(--accent); font-weight: 600; text-decoration: none;">Add webhook &rarr;</a>
+        </div>
+      </div>
+
+      <div class="settings-row">
+        <div>
+          <div class="setting-name">Versions</div>
+          <div class="setting-help">Every published edit becomes a version. Shared links pin to a specific version so recipients always see what you sent.</div>
+        </div>
+        <div class="settings-value">
+          <div style="display: flex; gap: 14px; flex-wrap: wrap;">
+            <span style="padding: 6px 12px; background: var(--bg-soft); border: 1px solid var(--line); border-radius: 8px; font-family: monospace; font-size: 12px;">v4 <span style="color: var(--green); margin-left: 6px;">current</span></span>
+            <span style="padding: 6px 12px; background: var(--bg-soft); border: 1px solid var(--line); border-radius: 8px; font-family: monospace; font-size: 12px;">v3 <span style="color: var(--muted); margin-left: 6px;">Apr 2</span></span>
+            <span style="padding: 6px 12px; background: var(--bg-soft); border: 1px solid var(--line); border-radius: 8px; font-family: monospace; font-size: 12px;">v2 <span style="color: var(--muted); margin-left: 6px;">Mar 28</span></span>
+          </div>
+        </div>
+      </div>
+
+      <div class="settings-row">
+        <div>
+          <div class="setting-name">Visibility</div>
+          <div class="setting-help">Public apps appear in the marketplace. Unlisted is shareable but not indexed.</div>
+        </div>
+        <div class="settings-value">
+          <span style="padding: 8px 14px; background: var(--ink); color: var(--bg); border-radius: 8px; font-size: 12px; font-weight: 600;">Public</span>
+          <span style="padding: 8px 14px; background: var(--card); color: var(--muted); border: 1px solid var(--line); border-radius: 8px; font-size: 12px; margin-left: 6px;">Unlisted</span>
+          <span style="padding: 8px 14px; background: var(--card); color: var(--muted); border: 1px solid var(--line); border-radius: 8px; font-size: 12px; margin-left: 6px;">Private</span>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ============ SIDE: AGENT PANEL ============ -->
+  <div class="side">
+    <div class="agent">
+      <div class="agent-head">
+        <div class="agent-glyph">f</div>
+        <div>
+          <div class="agent-title">App assistant</div>
+          <div class="agent-scope">scope: OpenKeyword only</div>
+        </div>
+      </div>
+
+      <div class="agent-stream">
+        <div class="agent-msg ai">
+          Latest run looks clean. 847 tokens, $0.004, 2.8s / below your
+          30-day median of 3.1s.
+          <span class="ts">just now</span>
+        </div>
+        <div class="agent-msg ai">
+          One pattern across the last 5 runs / when the page has explicit
+          pricing tiers, the output leans heavy on "billing" clusters. Want
+          me to add a tier-aware prompt branch?
+          <span class="ts">just now</span>
+        </div>
+        <div class="agent-msg you">
+          Yes, and also add a note if the page doesn't rank top 10 for its
+          own brand name.
+          <span class="ts">just now</span>
+        </div>
+        <div class="agent-msg ai">
+          On it. I will draft a prompt edit, run it against your last 3 URLs,
+          and show you the diff. Takes about 40 seconds. <br/><br/>
+          <span style="color: var(--accent); font-weight: 600;">Running now...</span>
+          <span class="ts">just now</span>
+        </div>
+      </div>
+
+      <div class="agent-quick">
+        <button>Why did the last run fail?</button>
+        <button>Lower cost</button>
+        <button>Debug a URL</button>
+      </div>
+
+      <div class="agent-input">
+        <input type="text" placeholder="Ask about this app..." />
+        <button class="mic">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/></svg>
+        </button>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+</body>
+</html>

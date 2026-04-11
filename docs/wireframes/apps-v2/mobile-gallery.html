@@ -1,0 +1,584 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mobile gallery  /  Floom apps v2</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #fafaf8;
+    --bg-soft: #f2f0ea;
+    --card: #ffffff;
+    --ink: #0e0e0c;
+    --ink-2: #27241f;
+    --muted: #6a665c;
+    --muted-2: #9a948a;
+    --line: #e8e4d8;
+    --accent: #3d2bff;
+    --green: #1fbf4e;
+    --amber: #c2410c;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0;
+    font-family: 'Inter', system-ui, sans-serif;
+    background: #ece8db;
+    color: var(--ink);
+    -webkit-font-smoothing: antialiased;
+    font-feature-settings: 'cv11', 'ss01', 'ss03';
+    line-height: 1.45;
+  }
+  .mono { font-family: 'JetBrains Mono', monospace; }
+
+  .canvas {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 64px 40px 120px;
+    display: grid;
+    grid-template-columns: 1fr 420px;
+    gap: 64px;
+    align-items: start;
+  }
+
+  .brand { display: flex; align-items: center; gap: 10px; margin-bottom: 32px; }
+  .brand-mark {
+    width: 28px; height: 28px; border-radius: 7px;
+    background: var(--ink); color: var(--bg);
+    display: grid; place-items: center;
+    font-weight: 700; font-size: 13px; position: relative;
+  }
+  .brand-mark::after { content:""; position:absolute; right:3px; bottom:3px; width:4px; height:4px; border-radius:50%; background:var(--accent); }
+  .brand-tag {
+    font-size: 11px; color: var(--muted);
+    padding: 3px 9px; border: 1px solid var(--line);
+    border-radius: 999px; background: var(--card);
+  }
+  h1 {
+    font-size: 48px; font-weight: 700; letter-spacing: -0.03em;
+    line-height: 1.0; margin: 0 0 18px;
+  }
+  .lede {
+    font-size: 16px; color: var(--muted); max-width: 520px;
+    margin: 0 0 40px;
+  }
+  .notes-list {
+    list-style: none; padding: 0; margin: 0;
+  }
+  .notes-list li {
+    padding: 14px 0;
+    border-bottom: 1px dashed var(--line);
+    font-size: 14px;
+    color: var(--ink-2);
+    line-height: 1.55;
+    display: flex;
+    gap: 12px;
+  }
+  .notes-list li:last-child { border-bottom: none; }
+  .notes-list .num {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--muted-2);
+    flex-shrink: 0;
+    margin-top: 2px;
+  }
+  .notes-list strong { color: var(--ink); font-weight: 600; }
+
+  /* ============ iPhone frame ============ */
+  .phone {
+    width: 420px;
+    background: #0e0e0c;
+    border-radius: 56px;
+    padding: 14px;
+    box-shadow: 0 60px 120px -40px rgba(14,14,12,.5);
+    position: sticky;
+    top: 40px;
+  }
+  .phone-inner {
+    background: var(--bg);
+    border-radius: 44px;
+    overflow: hidden;
+    position: relative;
+    height: 866px;
+    display: flex;
+    flex-direction: column;
+  }
+  .phone-status {
+    padding: 18px 32px 6px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    font-weight: 600;
+  }
+  .phone-notch {
+    position: absolute;
+    top: 12px; left: 50%;
+    transform: translateX(-50%);
+    width: 120px; height: 34px;
+    background: #0e0e0c;
+    border-radius: 24px;
+    z-index: 5;
+  }
+  .phone-scroll {
+    flex: 1;
+    overflow-y: auto;
+    padding-bottom: 100px;
+  }
+
+  /* Top bar */
+  .mtop {
+    padding: 16px 22px 12px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .mtop-title {
+    font-size: 28px;
+    font-weight: 700;
+    letter-spacing: -0.025em;
+  }
+  .mavatar {
+    width: 36px; height: 36px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #0e0e0c, #3d2bff);
+    color: #fafaf8;
+    display: grid; place-items: center;
+    font-size: 12px;
+    font-weight: 600;
+  }
+  .msub {
+    padding: 0 22px 22px;
+    font-size: 13px;
+    color: var(--muted);
+  }
+  .msearch {
+    margin: 0 22px 26px;
+    padding: 12px 16px;
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 13px;
+    color: var(--muted);
+  }
+
+  /* Hero card */
+  .mhero {
+    margin: 0 22px 28px;
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 22px;
+    padding: 24px 24px 22px;
+    box-shadow: 0 1px 0 rgba(14,14,12,.02), 0 20px 40px -20px rgba(14,14,12,.18);
+    position: relative;
+  }
+  .mhero-tag {
+    display: inline-flex; align-items: center; gap: 6px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 9px;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--accent);
+    font-weight: 600;
+    margin-bottom: 14px;
+  }
+  .mhero-tag svg { width: 10px; height: 10px; }
+  .mhero-top {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin-bottom: 18px;
+  }
+  .mhero-icon {
+    width: 48px; height: 48px;
+    flex-shrink: 0;
+  }
+  .mhero-name {
+    font-size: 22px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    margin: 0;
+  }
+  .mhero-meta {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    color: var(--muted);
+    margin-top: 2px;
+  }
+  .mhero-preview {
+    background: var(--bg-soft);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 14px 16px;
+    margin-bottom: 16px;
+    font-size: 12px;
+    line-height: 1.5;
+    color: var(--ink-2);
+  }
+  .mhero-preview strong { color: var(--ink); font-weight: 600; }
+  .mhero-run {
+    width: 100%;
+    padding: 16px;
+    background: var(--ink);
+    color: var(--bg);
+    border: none;
+    border-radius: 12px;
+    font-size: 15px;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+  }
+  .mhero-stats {
+    margin-top: 14px;
+    display: flex;
+    justify-content: space-between;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    color: var(--muted);
+  }
+
+  /* Label */
+  .mlabel {
+    padding: 0 22px;
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    font-weight: 600;
+    color: var(--muted);
+    margin-bottom: 12px;
+  }
+
+  /* Horizontal scroll */
+  .mrecent {
+    display: flex;
+    gap: 12px;
+    overflow-x: auto;
+    padding: 0 22px 26px;
+    -webkit-overflow-scrolling: touch;
+  }
+  .mrecent::-webkit-scrollbar { display: none; }
+  .mrecent-card {
+    flex-shrink: 0;
+    width: 200px;
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    padding: 18px 20px;
+  }
+  .mrecent-top {
+    display: flex; justify-content: space-between; align-items: flex-start;
+    margin-bottom: 14px;
+  }
+  .mrecent-glyph { width: 28px; height: 28px; }
+  .mrecent-status {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 9px;
+    color: var(--muted);
+    display: flex; align-items: center; gap: 4px;
+  }
+  .mrecent-status .dot {
+    width: 5px; height: 5px; border-radius: 50%; background: var(--green);
+  }
+  .mrecent-name {
+    font-size: 14px; font-weight: 700; letter-spacing: -0.015em;
+    margin: 0 0 4px;
+  }
+  .mrecent-desc {
+    font-size: 11px; color: var(--muted); line-height: 1.4;
+    margin: 0 0 14px;
+    height: 32px;
+  }
+  .mrecent-foot {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 9px; color: var(--muted-2);
+    padding-top: 10px;
+    border-top: 1px dashed var(--line);
+  }
+
+  /* Feed cards */
+  .mfeed {
+    padding: 0 22px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .mfeed-card {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    padding: 18px 20px;
+  }
+  .mfeed-card-wide {
+    display: flex;
+    gap: 14px;
+  }
+  .mfeed-glyph {
+    width: 40px; height: 40px;
+    flex-shrink: 0;
+  }
+  .mfeed-body { flex: 1; min-width: 0; }
+  .mfeed-name {
+    font-size: 15px; font-weight: 700; letter-spacing: -0.015em;
+    margin: 0 0 3px;
+  }
+  .mfeed-desc {
+    font-size: 12px; color: var(--muted); line-height: 1.45;
+    margin: 0 0 10px;
+  }
+  .mfeed-foot {
+    display: flex; justify-content: space-between; align-items: center;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    color: var(--muted);
+  }
+  .mfeed-foot .pill {
+    padding: 3px 8px;
+    border-radius: 999px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    font-size: 9px;
+  }
+  .pill-live { background: #e6f7eb; color: var(--green); border: 1px solid rgba(31, 191, 78, 0.22); }
+  .pill-secrets { background: #fbe4ce; color: var(--amber); border: 1px solid rgba(194, 65, 12, 0.22); }
+
+  /* FAB */
+  .fab {
+    position: absolute;
+    bottom: 32px; right: 24px;
+    width: 64px; height: 64px;
+    background: var(--ink);
+    color: var(--bg);
+    border: none;
+    border-radius: 50%;
+    display: grid; place-items: center;
+    box-shadow: 0 1px 0 rgba(255,255,255,.15) inset, 0 12px 30px -8px rgba(14,14,12,.5);
+    cursor: pointer;
+  }
+
+  /* Annotations */
+  .annots {
+    position: absolute;
+    left: calc(100% + 32px);
+    top: 0;
+    width: 280px;
+  }
+  .annot {
+    padding: 12px 16px 12px 34px;
+    background: #fffce6;
+    border: 1px solid #ede3a8;
+    border-radius: 8px;
+    font-size: 12px;
+    color: #6e6322;
+    line-height: 1.5;
+    margin-bottom: 10px;
+    position: relative;
+  }
+  .annot::before {
+    content: "note";
+    position: absolute; left: 10px; top: 10px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 9px; text-transform: uppercase;
+    color: #a69527; letter-spacing: 0.1em;
+  }
+</style>
+</head>
+<body>
+
+<div class="canvas">
+
+  <!-- Left column: notes -->
+  <div>
+    <div class="brand">
+      <div class="brand-mark">f</div>
+      <div style="font-weight: 600; font-size: 14px;">Floom</div>
+      <div class="brand-tag">apps / mobile-gallery</div>
+    </div>
+
+    <h1>One-handed.<br/>Thumb-friendly.<br/>Big hero.</h1>
+    <p class="lede">
+      Private gallery on iPhone 14 (375x812). The hero card takes two thirds of
+      the first viewport so the user's most-used app is one tap away. Below it,
+      a horizontal scroll of recent runs, then a vertical feed of varied cards,
+      then a FAB to create new.
+    </p>
+
+    <ul class="notes-list">
+      <li><span class="num">01</span><div><strong>Hero card is the whole first viewport.</strong> 375x812 is tight. The hero gets most of it / one app, one Run button, one live chart.</div></li>
+      <li><span class="num">02</span><div><strong>Recent runs is a horizontal scroll.</strong> Not a grid on mobile / grids waste the vertical scroll budget. Swipe sideways, snap to cards.</div></li>
+      <li><span class="num">03</span><div><strong>Feed cards vary by status.</strong> Live apps get bigger cards with preview content, drafts get slim rows. Variation keeps the feed interesting.</div></li>
+      <li><span class="num">04</span><div><strong>FAB for new app.</strong> Bottom-right, thumb-reach on both hands, one tap to the create-flow.</div></li>
+      <li><span class="num">05</span><div><strong>Pull-to-refresh.</strong> Annotated above the hero / pulls updated run counts, live dots refresh.</div></li>
+      <li><span class="num">06</span><div><strong>No bottom tab bar.</strong> Single-purpose screens, back button navigation. Tab bars waste 56px of precious vertical.</div></li>
+    </ul>
+  </div>
+
+  <!-- iPhone -->
+  <div class="phone">
+    <div class="phone-inner">
+      <div class="phone-notch"></div>
+
+      <div class="phone-status">
+        <span>9:41</span>
+        <span style="display: flex; gap: 6px; align-items: center;">
+          <svg width="14" height="10" viewBox="0 0 14 10" fill="currentColor"><rect x="0" y="7" width="2" height="3"/><rect x="4" y="5" width="2" height="5"/><rect x="8" y="3" width="2" height="7"/><rect x="12" y="0" width="2" height="10"/></svg>
+          <svg width="14" height="10" viewBox="0 0 14 10" fill="none" stroke="currentColor" stroke-width="1.2"><path d="M1 5a6 6 0 0 1 12 0" /><path d="M3 6.5a4 4 0 0 1 8 0" /><path d="M5 8a2 2 0 0 1 4 0" /></svg>
+          <svg width="22" height="10" viewBox="0 0 22 10" fill="none" stroke="currentColor" stroke-width="1"><rect x="0.5" y="0.5" width="18" height="9" rx="2"/><rect x="2" y="2" width="14" height="6" fill="currentColor"/><rect x="19" y="3" width="2" height="4" fill="currentColor"/></svg>
+        </span>
+      </div>
+
+      <div class="phone-scroll">
+
+        <div class="mtop">
+          <div class="mtop-title">Your apps</div>
+          <div class="mavatar">FD</div>
+        </div>
+        <div class="msub">Tuesday, good morning.</div>
+
+        <div class="msearch">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
+          Search apps, runs
+        </div>
+
+        <!-- Hero -->
+        <div class="mhero">
+          <div class="mhero-tag">
+            <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l2.4 6.6L21 11l-6.6 2.4L12 20l-2.4-6.6L3 11l6.6-2.4z"/></svg>
+            Most-used this week
+          </div>
+          <div class="mhero-top">
+            <svg class="mhero-icon" viewBox="0 0 64 64" fill="none">
+              <rect x="2" y="2" width="60" height="60" rx="14" fill="#0e0e0c"/>
+              <circle cx="22" cy="32" r="7" fill="#3d2bff"/>
+              <circle cx="42" cy="32" r="7" fill="none" stroke="#fafaf8" stroke-width="2"/>
+              <path d="M29 32 L35 32" stroke="#fafaf8" stroke-width="2"/>
+            </svg>
+            <div>
+              <div class="mhero-name">OpenKeyword</div>
+              <div class="mhero-meta">247 runs this week</div>
+            </div>
+          </div>
+          <div class="mhero-preview">
+            Latest run: <strong>stripe.com/pricing</strong><br/>
+            3 clusters, 17 keywords, recommendation written.
+          </div>
+          <button class="mhero-run">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+            Run this app
+          </button>
+          <div class="mhero-stats">
+            <span>last run 3m ago</span>
+            <span>avg 3.1s</span>
+          </div>
+        </div>
+
+        <!-- Recent strip -->
+        <div class="mlabel">Recently run</div>
+        <div class="mrecent">
+          <div class="mrecent-card">
+            <div class="mrecent-top">
+              <svg class="mrecent-glyph" viewBox="0 0 24 24" fill="#0e0e0c"><path d="M12 .3a12 12 0 0 0-3.8 23.38c.6.12.83-.26.83-.58v-2.01c-3.34.73-4.04-1.6-4.04-1.6-.54-1.38-1.32-1.75-1.32-1.75-1.08-.74.08-.73.08-.73 1.2.09 1.83 1.24 1.83 1.24 1.07 1.83 2.81 1.3 3.49 1 .11-.78.42-1.3.76-1.6-2.66-.3-5.47-1.33-5.47-5.93 0-1.31.47-2.38 1.24-3.22-.14-.3-.54-1.52.1-3.17 0 0 1-.32 3.3 1.23a11.5 11.5 0 0 1 6 0c2.28-1.55 3.29-1.23 3.29-1.23.64 1.65.24 2.87.12 3.17.77.84 1.24 1.91 1.24 3.22 0 4.61-2.81 5.63-5.48 5.92.43.37.81 1.1.81 2.22v3.29c0 .32.21.7.83.58A12 12 0 0 0 12 .3"/></svg>
+              <div class="mrecent-status"><span class="dot"></span>LIVE</div>
+            </div>
+            <div class="mrecent-name">PR Digest</div>
+            <div class="mrecent-desc">Summarises weekly merged PRs</div>
+            <div class="mrecent-foot">12m ago</div>
+          </div>
+          <div class="mrecent-card">
+            <div class="mrecent-top">
+              <svg class="mrecent-glyph" viewBox="0 0 32 32" fill="none">
+                <rect x="4" y="16" width="5" height="12" fill="#0e0e0c"/>
+                <rect x="11" y="10" width="5" height="18" fill="#0e0e0c"/>
+                <rect x="18" y="6" width="5" height="22" fill="#3d2bff"/>
+                <rect x="25" y="12" width="3" height="16" fill="#0e0e0c"/>
+              </svg>
+              <div class="mrecent-status"><span class="dot"></span>LIVE</div>
+            </div>
+            <div class="mrecent-name">Hook Stats</div>
+            <div class="mrecent-desc">Scores video hook strength</div>
+            <div class="mrecent-foot">5h ago</div>
+          </div>
+          <div class="mrecent-card">
+            <div class="mrecent-top">
+              <svg class="mrecent-glyph" viewBox="0 0 24 24" fill="#5E6AD2"><path d="M1.2 15.8a.6.6 0 0 1 .5.5 10.8 10.8 0 0 0 8 8 .6.6 0 0 1 .5.5v.1c0 .4-.3.7-.7.6A12 12 0 0 1 .7 15.6c-.1-.4.2-.7.6-.7Z"/></svg>
+              <div class="mrecent-status"><span class="dot"></span>LIVE</div>
+            </div>
+            <div class="mrecent-name">Standup writer</div>
+            <div class="mrecent-desc">Linear activity to 3-line note</div>
+            <div class="mrecent-foot">48m ago</div>
+          </div>
+        </div>
+
+        <div class="mlabel">All apps</div>
+        <div class="mfeed">
+
+          <div class="mfeed-card mfeed-card-wide">
+            <svg class="mfeed-glyph" viewBox="0 0 32 32">
+              <rect width="32" height="32" rx="7" fill="#635BFF"/>
+              <path d="M14.3 13.1c0-.9.7-1.2 1.8-1.2 1.6 0 3.7.5 5.3 1.4v-5c-1.7-.7-3.5-1-5.3-1-4.3 0-7.2 2.2-7.2 6 0 5.8 8 4.9 8 7.4 0 1-.9 1.4-2.1 1.4-1.8 0-4.1-.7-5.9-1.7v5c2 .9 4 1.2 5.9 1.2 4.4 0 7.5-2.2 7.5-6-.1-6.3-8-5.3-8-7.5z" fill="#fff"/>
+            </svg>
+            <div class="mfeed-body">
+              <div class="mfeed-name">Invoice Summary</div>
+              <div class="mfeed-desc">One-line natural language summaries of Stripe invoice PDFs</div>
+              <div class="mfeed-foot">
+                <span class="pill pill-live">Live</span>
+                <span>34 runs &bull; 2d ago</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="mfeed-card mfeed-card-wide">
+            <svg class="mfeed-glyph" viewBox="0 0 32 32" fill="none">
+              <rect x="4" y="4" width="24" height="24" rx="6" fill="#0e0e0c"/>
+              <path d="M10 20 L16 8 L22 20" stroke="#fafaf8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+              <path d="M12 16 L20 16" stroke="#3d2bff" stroke-width="2" stroke-linecap="round"/>
+            </svg>
+            <div class="mfeed-body">
+              <div class="mfeed-name">Launch Radar</div>
+              <div class="mfeed-desc">Watches Product Hunt for competitor launches</div>
+              <div class="mfeed-foot">
+                <span class="pill pill-secrets">Needs secrets</span>
+                <span>never run</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="mfeed-card mfeed-card-wide">
+            <svg class="mfeed-glyph" viewBox="0 0 32 32">
+              <path d="M16 16a4 4 0 1 1 4-4v4h-4z" fill="#F24E1E"/>
+              <path d="M12 8h4v8h-4a4 4 0 0 1 0-8z" fill="#FF7262"/>
+              <path d="M12 16h4v8h-4a4 4 0 0 1 0-8z" fill="#A259FF"/>
+              <path d="M16 16h4v4a4 4 0 1 1-4-4z" fill="#1ABCFE"/>
+              <path d="M16 8h4v8h-4V8z" fill="#0ACF83"/>
+            </svg>
+            <div class="mfeed-body">
+              <div class="mfeed-name">Copy Extractor</div>
+              <div class="mfeed-desc">Pulls strings from Figma into translation sheet</div>
+              <div class="mfeed-foot">
+                <span class="pill pill-live">Live</span>
+                <span>8 runs &bull; 6d ago</span>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+      <button class="fab">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 5v14M5 12h14"/></svg>
+      </button>
+    </div>
+  </div>
+
+</div>
+
+</body>
+</html>
