@@ -224,6 +224,52 @@
   }
   .hp-chart-head strong { color: #fff; font-size: 14px; font-family: 'Inter', sans-serif; font-weight: 700; }
 
+  /* ============ MCP ENDPOINT CARD ============ */
+  .mcp {
+    max-width: 1200px;
+    margin: 0 auto 72px;
+    padding: 0 40px;
+  }
+  .mcp-card {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    padding: 14px 20px;
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    min-height: 60px;
+  }
+  .mcp-label {
+    font-size: 12px;
+    color: var(--muted);
+    flex-shrink: 0;
+  }
+  .mcp-url {
+    flex: 1;
+    padding: 9px 14px;
+    background: var(--bg-soft);
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13px;
+    color: var(--ink);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .mcp-copy {
+    padding: 8px 14px;
+    background: var(--ink);
+    color: var(--bg);
+    border: none;
+    border-radius: 8px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+
   /* ============ SAMPLE OUTPUTS ============ */
   .samples {
     max-width: 1200px;
@@ -597,22 +643,21 @@
     </svg>
     <h1 class="hero-title">OpenKeyword</h1>
     <p class="hero-pitch">
-      Paste any URL. Get the 20 keywords that page actually ranks for,
-      clustered by intent, with a one-page research briefing.
+      Paste any URL. Get the 20 keywords it ranks for, clustered by intent.
     </p>
 
     <div class="hero-creator">
       <div class="creator-avatar">FD</div>
       <div>
         <div class="creator-name">Federico De Ponte</div>
-        <div class="creator-meta">Built March 28 / 12,384 runs / 38 remixes</div>
+        <div class="creator-meta">12,384 runs</div>
       </div>
     </div>
 
     <div class="hero-actions">
       <button class="btn-huge">
         <svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
-        Run this app
+        Install in your agent
         <span class="kbd">&crarr;</span>
       </button>
       <button class="upvote-pill">
@@ -648,19 +693,26 @@
   </div>
 </div>
 
+<!-- ============ MCP ENDPOINT ============ -->
+<div class="mcp">
+  <div class="mcp-card">
+    <div class="mcp-label">Give this to your agent via MCP</div>
+    <div class="mcp-url">mcp.floom.dev/apps/openkeyword</div>
+    <button class="mcp-copy">Copy</button>
+  </div>
+</div>
+
 <!-- ============ SAMPLE OUTPUTS ============ -->
 <div class="samples">
   <div class="samples-label">Sample outputs</div>
-  <h2>See what strangers have been running it on.</h2>
+  <h2>What others ran it on.</h2>
 
   <div class="samples-row">
     <div class="sample">
       <div class="sample-input">input <strong>vercel.com/docs</strong></div>
-      <h3 class="sample-title">Three clusters that drive almost all traffic to Vercel docs.</h3>
+      <h3 class="sample-title">Three clusters drive 67% of traffic.</h3>
       <p class="sample-body">
-        Deployment tutorials, Next.js config, and pricing FAQ account for
-        67% of pageviews. The surprise / "edge runtime" has higher intent
-        than volume suggests, and there is no dedicated landing page.
+        Deployment tutorials, Next.js config, and pricing FAQ. "Edge runtime" has higher intent than volume suggests, and no dedicated landing page.
       </p>
       <div class="sample-tags">
         <span class="sample-tag">deployment</span>
@@ -675,11 +727,9 @@
 
     <div class="sample">
       <div class="sample-input">input <strong>linear.app</strong></div>
-      <h3 class="sample-title">"Project management" is the wrong head term for Linear.</h3>
+      <h3 class="sample-title">"Project management" is the wrong head term.</h3>
       <p class="sample-body">
-        Actual search intent skews heavily to "issue tracking" and "engineering
-        workflow". The pricing page ranks top-3 for those, but the homepage
-        doesn't mention either phrase.
+        Real intent skews to "issue tracking" and "engineering workflow". The pricing page ranks top-3 for those; the homepage mentions neither.
       </p>
       <div class="sample-tags">
         <span class="sample-tag">issue tracking</span>
@@ -694,11 +744,9 @@
 
     <div class="sample">
       <div class="sample-input">input <strong>notion.so/templates</strong></div>
-      <h3 class="sample-title">Notion's template gallery ranks #1 for 47 keywords.</h3>
+      <h3 class="sample-title">Ranks #1 for 47 keywords.</h3>
       <p class="sample-body">
-        The long tail is deep / personal finance trackers, meeting notes,
-        and OKR templates pull in 340k combined monthly searches. Biggest
-        miss: no dedicated page for "project management templates".
+        Long tail is deep. Personal finance, meeting notes, OKR templates pull 340k combined monthly searches. Biggest miss: no "project management templates" page.
       </p>
       <div class="sample-tags">
         <span class="sample-tag">templates</span>
@@ -717,7 +765,7 @@
 <div class="run-section">
   <div class="run-inner">
     <h2>Try it on any URL.</h2>
-    <p>The same consumer-ready form pattern, everywhere. Paste a domain, no protocol needed.</p>
+    <p>Paste a domain. No protocol needed.</p>
 
     <div class="run-form">
       <div class="run-form-prefix">https://</div>
@@ -728,15 +776,14 @@
       </button>
     </div>
     <div class="run-helper">
-      Paste a full URL and the prefix hides automatically. <strong>No https:// typing.</strong>
+      <strong>No https:// typing.</strong>
     </div>
   </div>
 </div>
 
 <!-- ============ HOW IT WORKS ============ -->
 <div class="how">
-  <div class="how-label">How it works</div>
-  <h2>Three steps. No setup. No sign-in needed to try it.</h2>
+  <h2>How it works</h2>
 
   <div class="how-steps">
     <div class="step">
@@ -752,8 +799,7 @@
       </div>
       <h3 class="step-title">Paste a URL.</h3>
       <p class="step-desc">
-        Any webpage, any domain. The form accepts bare domains, full URLs,
-        even URLs pasted with protocols / it fixes silently.
+        Bare domains, full URLs, anything with a protocol. The form fixes it silently.
       </p>
     </div>
 
@@ -770,10 +816,9 @@
           <circle cx="155" cy="48" r="6" fill="#3d2bff" opacity="0.35"/>
         </svg>
       </div>
-      <h3 class="step-title">App runs, output streams.</h3>
+      <h3 class="step-title">Output streams.</h3>
       <p class="step-desc">
-        Takes about 3 seconds. You see the output stream in live, typing
-        into view. No loading spinner, no empty state.
+        About 3 seconds. Live typing into view, no spinner.
       </p>
     </div>
 
@@ -789,8 +834,7 @@
       </div>
       <h3 class="step-title">Refine or share.</h3>
       <p class="step-desc">
-        Ask for a different tone, a tighter version, more citations / all
-        inline. Then share the result, or remix the app into your own.
+        Different tone, tighter version, more citations. All inline. Then share, or remix.
       </p>
     </div>
   </div>
@@ -800,16 +844,12 @@
 <div class="remix">
   <div class="remix-card">
     <div>
-      <div class="remix-label">Want your own?</div>
-      <h2>Remix this into your workspace.</h2>
+      <h2>Remix this.</h2>
       <p>
-        One click clones OpenKeyword into your account. Change the prompt,
-        swap the model, add your own API keys. Federico earns a small split
-        every time your remix gets run.
+        One click clones it into your account. Change the prompt, swap the model, add your keys. Federico earns a split on every run.
       </p>
       <div class="remix-actions">
-        <button class="btn-inverse">Remix this app &nbsp;&rarr;</button>
-        <button class="btn-inverse-ghost">How remixes work</button>
+        <button class="btn-inverse">Remix &nbsp;&rarr;</button>
       </div>
     </div>
     <div style="display: flex; flex-direction: column; gap: 16px;">
@@ -834,8 +874,7 @@
 
 <!-- ============ MORE FROM CREATOR ============ -->
 <div class="more">
-  <div style="font-size: 11px; text-transform: uppercase; letter-spacing: 0.12em; font-weight: 600; color: var(--muted); margin-bottom: 14px;">More from Federico</div>
-  <h2 style="font-size: 34px; font-weight: 700; letter-spacing: -0.025em; margin: 0 0 28px;">Apps with the same builder's handwriting.</h2>
+  <h2 style="font-size: 34px; font-weight: 700; letter-spacing: -0.025em; margin: 0 0 28px;">More from Federico</h2>
   <div class="more-grid">
     <div class="more-card">
       <svg class="more-glyph" viewBox="0 0 32 32" fill="none">
@@ -891,7 +930,7 @@
     </div>
     <div class="footer-info">
       <h3>Share this app</h3>
-      <p>Auto-generated OG card so it looks good anywhere you paste it.</p>
+      <p>Auto-generated OG card.</p>
       <div class="short-url">
         fl.dev/a/openkeyword
         <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-left: auto;"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>

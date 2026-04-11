@@ -62,18 +62,8 @@
   h1 em { font-style: italic; color: var(--accent); font-weight: 500; }
   .lede {
     font-size: 19px; color: var(--ink-2); max-width: 680px;
-    margin: 0 0 24px;
+    margin: 0 0 88px;
   }
-  .quote {
-    font-size: 14px; color: var(--muted); max-width: 640px;
-    padding: 20px 26px;
-    background: var(--card);
-    border: 1px solid var(--line);
-    border-radius: 12px;
-    margin-bottom: 88px;
-  }
-  .quote strong { color: var(--ink); font-weight: 600; }
-
   h2 {
     font-size: 36px; font-weight: 700; letter-spacing: -0.03em;
     line-height: 1.1; margin: 0 0 28px;
@@ -399,22 +389,12 @@
 
   <h1>Forms should <em>just work.</em></h1>
   <p class="lede">
-    One consumer-ready input pattern, used everywhere in the product.
-    Paste a URL. Type a domain. Paste with a protocol. Paste a full URL with
-    query params. All of them succeed. None of them require the user to
-    type <span class="mono" style="background: var(--bg-soft); padding: 2px 6px; border-radius: 4px;">https://</span>
-    or see a red asterisk.
+    One input pattern. Type a domain, paste a URL, paste with protocol, all succeed. No <span class="mono" style="background: var(--bg-soft); padding: 2px 6px; border-radius: 4px;">https://</span> typing, no red asterisks.
   </p>
-  <div class="quote">
-    Federico, reviewing the live gallery: <strong>"why do I have to type
-    https:// on url field / shall be super consumer ready / the whole
-    apps app"</strong>. This file is the answer.
-  </div>
 
   <!-- ============ COMPARISON ============ -->
   <div class="section">
-    <div class="section-label">Before / after</div>
-    <h2>The old pattern vs the new one.</h2>
+    <h2>Before / after</h2>
 
     <div class="compare">
 
@@ -423,8 +403,7 @@
         <div class="compare-tag bad">broken / current live product</div>
         <div class="compare-title">Company Website URL</div>
         <p class="compare-sub">
-          The actual field on docker.floom.dev. Red asterisk, protocol-fussy
-          validation, placeholder that teaches users the format.
+          Red asterisk. Protocol-fussy validation. Placeholder that teaches format.
         </p>
 
         <div class="bad-label">Company Website URL <span class="asterisk">*</span></div>
@@ -449,9 +428,7 @@
         <div class="compare-tag good">consumer-ready / apps v2</div>
         <div class="compare-title">Website URL</div>
         <p class="compare-sub">
-          Ghost <span class="mono" style="background: var(--bg-soft); padding: 1px 5px; border-radius: 4px;">https://</span>
-          prefix. Accepts anything. Confirms silently what it interpreted.
-          No asterisk.
+          Ghost <span class="mono" style="background: var(--bg-soft); padding: 1px 5px; border-radius: 4px;">https://</span> prefix. Accepts anything. Confirms silently.
         </p>
 
         <div class="good-label">Website URL</div>
@@ -475,8 +452,7 @@
 
   <!-- ============ STATES ============ -->
   <div class="section">
-    <div class="section-label">States</div>
-    <h2>The same input, five ways.</h2>
+    <h2>Five states</h2>
 
     <div class="states" style="grid-template-columns: repeat(2, 1fr); gap: 24px; margin-bottom: 24px;">
 
@@ -553,7 +529,6 @@
 
   <!-- ============ REQUIREDNESS ============ -->
   <div class="section">
-    <div class="section-label">Required vs optional</div>
     <h2>No red asterisks. Anywhere.</h2>
 
     <div class="required">
@@ -561,7 +536,7 @@
       <!-- BAD pattern -->
       <div class="req-card bad">
         <div class="req-title">Old pattern / explicit red asterisks</div>
-        <p class="req-sub">Asterisks shout at the user. Optional fields waste eye-tracking budget. The hierarchy is dead.</p>
+        <p class="req-sub">Asterisks shout. Optional fields waste eye-tracking budget.</p>
 
         <div class="req-field">
           <div class="req-field-label">Company Website URL <span class="ast">*</span></div>
@@ -586,7 +561,7 @@
       <!-- GOOD pattern -->
       <div class="req-card">
         <div class="req-title">New pattern / grouping, not punctuation</div>
-        <p class="req-sub">Mandatory fields are just the default flow. Optional fields hide behind "Add more" until the user asks for them. Eye tracks down to one column of essential inputs.</p>
+        <p class="req-sub">Mandatory fields are the default flow. Optional fields hide behind "Add more".</p>
 
         <div class="req-field">
           <div class="req-field-label">Website URL</div>

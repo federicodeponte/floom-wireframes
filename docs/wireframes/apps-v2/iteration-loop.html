@@ -324,9 +324,7 @@
 
   <h1>Refine without re-running.</h1>
   <p class="lede">
-    Run an app, see the output, want it different. Inline refinement turns
-    "re-run from scratch" into a conversation. Five frames of how the loop
-    feels. Figma version history meets ChatGPT regenerate, no modal.
+    Five frames of the loop. Inline refinement turns re-run into conversation.
   </p>
 
   <!-- ============ 5 FRAMES ============ -->
@@ -339,7 +337,7 @@
         <div class="mono" style="font-size: 10px; color: var(--muted-2);">00:00</div>
       </div>
       <div class="frame-title">Output arrives.</div>
-      <div class="frame-sub">The run finishes. The output is present, the refine bar is not yet.</div>
+      <div class="frame-sub">Run finishes. Output present, no refine bar yet.</div>
 
       <div class="mini-output">
         <h4>Top clusters for stripe.com/pricing</h4>
@@ -356,7 +354,7 @@
         <div class="mono" style="font-size: 10px; color: var(--muted-2);">00:02</div>
       </div>
       <div class="frame-title">Refine bar slides in.</div>
-      <div class="frame-sub">Quick actions + free text. Output sits unchanged above.</div>
+      <div class="frame-sub">Quick actions + free text. Output unchanged above.</div>
 
       <div class="mini-output">
         <h4>Top clusters for stripe.com/pricing</h4>
@@ -383,7 +381,7 @@
         <div class="mono" style="font-size: 10px; color: var(--muted-2);">00:07</div>
       </div>
       <div class="frame-title">User types, output shimmers.</div>
-      <div class="frame-sub">Free-text input active. Output starts loading in place.</div>
+      <div class="frame-sub">Free-text active. Output reloads in place.</div>
 
       <div class="mini-output">
         <h4>Top clusters for stripe.com/pricing</h4>
@@ -411,8 +409,8 @@
         <div class="frame-num">frame 04</div>
         <div class="mono" style="font-size: 10px; color: var(--muted-2);">00:11</div>
       </div>
-      <div class="frame-title">New output fades in with diff.</div>
-      <div class="frame-sub">Added text in green underline, removed text struck through warm grey.</div>
+      <div class="frame-title">Diff fades in.</div>
+      <div class="frame-sub">Added text underlined green, removed text struck through.</div>
 
       <div class="mini-output">
         <h4>Top clusters / stripe.com/pricing</h4>
@@ -433,8 +431,8 @@
         <div class="frame-num">frame 05</div>
         <div class="mono" style="font-size: 10px; color: var(--muted-2);">00:13</div>
       </div>
-      <div class="frame-title">Versions stack on the right.</div>
-      <div class="frame-sub">Click any version to restore. Fork or share a specific version.</div>
+      <div class="frame-title">Versions stack right.</div>
+      <div class="frame-sub">Click to restore. Fork or share a version.</div>
 
       <div class="mini-output" style="padding-right: 100px;">
         <h4>Top clusters / stripe.com/pricing</h4>
@@ -462,57 +460,32 @@
   <div class="annot">
     <div class="annot-item">
       <div class="annot-num">note 01</div>
-      Output lands clean / no refine bar yet. Gives the user a beat to read
-      before the UI offers edits.
+      Output lands clean. A beat to read before the UI offers edits.
     </div>
     <div class="annot-item">
       <div class="annot-num">note 02</div>
-      Refine bar slides up from below with smart quick actions the model
-      inferred from the content itself.
+      Refine bar slides in with quick actions inferred from the content.
     </div>
     <div class="annot-item">
       <div class="annot-num">note 03</div>
-      Shimmer in place of the output, not a spinner in a modal. Loading is
-      always contextual, always where the result will be.
+      Shimmer in place of the output, never a modal spinner.
     </div>
     <div class="annot-item">
       <div class="annot-num">note 04</div>
-      Diff fades in over the old output, then settles. No jump, no modal
-      "accept changes" button / just the new version replacing the old.
+      Diff fades in over the old output. No "accept changes" button.
     </div>
     <div class="annot-item">
       <div class="annot-num">note 05</div>
-      Version stack is the only new chrome / small, tucked right, Figma-like.
-      Click any version to restore. Share a specific version. Fork into a new app.
+      Version stack tucks right. Restore, share, or fork any version.
     </div>
   </div>
 
   <!-- ============ SUMMARY ============ -->
   <div class="summary">
-    <h2>The whole loop in 13 seconds. No modals.</h2>
+    <h2>13 seconds. No modals.</h2>
     <p>
-      Everything happens in the same pane. No "edit" state, no "refine" modal,
-      no separate history page. The user never leaves the output. Every
-      version is a named thing they can restore, fork, or share on its own.
+      Everything in the same pane. No "edit" state, no "refine" modal, no history page. Every version is restorable, forkable, shareable.
     </p>
-
-    <div class="summary-points">
-      <div class="summary-point">
-        <strong>Figma version history</strong>
-        Every edit creates a version. Restore any version. Share a specific
-        version. Fork into a new app.
-      </div>
-      <div class="summary-point">
-        <strong>ChatGPT regenerate</strong>
-        Inline refinement with quick actions and free-text. The model infers
-        what you probably want next from the content.
-      </div>
-      <div class="summary-point">
-        <strong>Claude diff view</strong>
-        Added content in soft green, removed content struck through. You see
-        exactly what changed without reading both versions end to end.
-      </div>
-    </div>
   </div>
 
 </div>

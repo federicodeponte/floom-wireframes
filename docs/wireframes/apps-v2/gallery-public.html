@@ -85,6 +85,36 @@
 
   .page { max-width: 1360px; margin: 0 auto; padding: 48px 40px 120px; }
 
+  /* Top-level tabs: Marketplace / Yours (text + underline only) */
+  .tabs {
+    display: flex;
+    gap: 28px;
+    margin: 0 0 40px;
+    border-bottom: 1px solid var(--line);
+  }
+  .tab {
+    font-size: 15px;
+    font-weight: 500;
+    color: var(--muted);
+    padding: 0 0 14px;
+    text-decoration: none;
+    position: relative;
+  }
+  .tab.active { color: var(--ink); font-weight: 600; }
+  .tab.active::after {
+    content: ""; position: absolute; left: 0; right: 0; bottom: -1px;
+    height: 2px; background: var(--ink);
+  }
+  .worlds-first {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    color: var(--muted);
+    margin-bottom: 14px;
+    display: block;
+  }
+
   .label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.12em; font-weight: 600; color: var(--muted); margin-bottom: 14px; }
   .section { margin-bottom: 96px; }
   .section-head { display: flex; align-items: flex-end; justify-content: space-between; margin-bottom: 32px; }
@@ -363,17 +393,22 @@
 
 <div class="page">
 
+  <!-- Top-level tabs -->
+  <div class="tabs">
+    <a class="tab active" href="gallery-public.html">Marketplace</a>
+    <a class="tab" href="gallery-private.html">Yours</a>
+  </div>
+
   <!-- ============ HERO ============ -->
   <div class="hero">
     <div class="hero-header">
-      <h1>Apps built by <em>real people</em><br/>doing real work.</h1>
+      <div>
+        <span class="worlds-first">&middot; World&rsquo;s first &middot;</span>
+        <h1>The open-source<br/><em>app store for agents.</em></h1>
+        <p style="font-size: 19px; color: var(--ink-2); margin: 18px 0 0; max-width: 620px;">Apps built for your agent.</p>
+      </div>
       <div class="hero-header-right">
-        <span class="tnum">1,284</span>
-        apps live
-        <div style="margin-top: 12px;">
-          <span class="tnum" style="font-size: 16px; color: var(--ink-2); font-weight: 600;">+47</span>
-          <span style="font-size: 12px;"> this week</span>
-        </div>
+        <span class="tnum">1,284</span> apps
       </div>
     </div>
 
@@ -382,14 +417,13 @@
         <div class="hero-badge"><span class="dot"></span>Featured this week</div>
         <h1>OpenKeyword</h1>
         <p class="hero-tagline">
-          Paste any URL. Get the 20 keywords that page actually ranks for,
-          clustered by intent, with a one-page research note.
+          Paste any URL. Get the 20 keywords it ranks for, clustered by intent.
         </p>
         <div class="hero-creator">
           <div class="creator-avatar">FD</div>
           <div>
             <div class="creator-name">Federico De Ponte</div>
-            <div class="creator-meta">Built March 28 / 247 runs this week / 12 remixes</div>
+            <div class="creator-meta">247 runs this week</div>
           </div>
         </div>
         <div class="hero-actions">
@@ -428,10 +462,9 @@
   <div class="section">
     <div class="section-head">
       <div>
-        <div class="label">New this week</div>
-        <h2>47 apps just shipped.</h2>
+        <h2>New this week</h2>
       </div>
-      <div style="font-size: 13px; color: var(--muted);">See all new &nbsp;<span class="mono" style="color: var(--ink);">&rarr;</span></div>
+      <div style="font-size: 13px; color: var(--muted);">See all &nbsp;<span class="mono" style="color: var(--ink);">&rarr;</span></div>
     </div>
 
     <div class="new-strip">
@@ -528,8 +561,7 @@
   <div class="section">
     <div class="section-head">
       <div>
-        <div class="label">Category / Marketing &amp; SEO</div>
-        <h2>Find what your competitors rank for.</h2>
+        <h2>Marketing &amp; SEO</h2>
       </div>
       <div style="font-size: 13px; color: var(--muted);">68 apps &nbsp;<span class="mono" style="color: var(--ink);">&rarr;</span></div>
     </div>
@@ -545,7 +577,7 @@
         </svg>
         <div>
           <div class="cat-wide-name">OpenKeyword</div>
-          <p class="cat-wide-desc">Finds the 20 keywords a page actually ranks for, clusters them by intent, writes a briefing.</p>
+          <p class="cat-wide-desc">Finds the 20 keywords a page ranks for and clusters them by intent.</p>
           <div class="cat-wide-foot">
             <div class="cat-wide-upvotes">
               <svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2 3 13h6v9h6v-9h6L12 2z"/></svg>
@@ -633,8 +665,7 @@
   <div class="section">
     <div class="section-head">
       <div>
-        <div class="label">Category / Developer tools</div>
-        <h2>Automate the boring parts of shipping.</h2>
+        <h2>Developer tools</h2>
       </div>
       <div style="font-size: 13px; color: var(--muted);">142 apps &nbsp;<span class="mono" style="color: var(--ink);">&rarr;</span></div>
     </div>
@@ -647,7 +678,7 @@
         </svg>
         <div>
           <div class="cat-wide-name">PR Digest</div>
-          <p class="cat-wide-desc">Summarises every PR merged this week into a single human-readable note, grouped by area. Built for the Monday standup everyone forgets to write.</p>
+          <p class="cat-wide-desc">Summarises every PR merged this week into one human-readable note, grouped by area.</p>
           <div class="cat-wide-foot">
             <div class="cat-wide-upvotes">
               <svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2 3 13h6v9h6v-9h6L12 2z"/></svg>

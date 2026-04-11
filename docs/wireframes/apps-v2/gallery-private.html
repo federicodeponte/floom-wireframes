@@ -97,7 +97,47 @@
   }
 
   /* ============ LAYOUT ============ */
-  .page { max-width: 1360px; margin: 0 auto; padding: 56px 40px 120px; }
+  .page { max-width: 1360px; margin: 0 auto; padding: 48px 40px 120px; }
+
+  /* Top-level tabs: Marketplace / Yours (text + underline only) */
+  .tabs {
+    display: flex;
+    gap: 28px;
+    margin: 0 0 22px;
+    border-bottom: 1px solid var(--line);
+  }
+  .tab {
+    font-size: 15px;
+    font-weight: 500;
+    color: var(--muted);
+    padding: 0 0 14px;
+    text-decoration: none;
+    position: relative;
+  }
+  .tab.active { color: var(--ink); font-weight: 600; }
+  .tab.active::after {
+    content: ""; position: absolute; left: 0; right: 0; bottom: -1px;
+    height: 2px; background: var(--ink);
+  }
+  /* Sub-tabs: Draft / Preview / Live */
+  .subtabs {
+    display: flex;
+    gap: 22px;
+    margin: 0 0 40px;
+  }
+  .subtab {
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--muted);
+    padding: 0 0 10px;
+    text-decoration: none;
+    position: relative;
+  }
+  .subtab.active { color: var(--ink); font-weight: 600; }
+  .subtab.active::after {
+    content: ""; position: absolute; left: 0; right: 0; bottom: 0;
+    height: 1.5px; background: var(--ink);
+  }
 
   .label {
     font-size: 11px; text-transform: uppercase; letter-spacing: 0.12em;
@@ -518,10 +558,26 @@
 
 <div class="page">
 
+  <!-- Top-level tabs -->
+  <div class="tabs">
+    <a class="tab" href="gallery-public.html">Marketplace</a>
+    <a class="tab active" href="gallery-private.html">Yours</a>
+  </div>
+
+  <!-- Sub-tabs: filter whole dashboard to Draft / Preview / Live -->
+  <div class="subtabs">
+    <a class="subtab active" href="#">Draft</a>
+    <a class="subtab" href="#">Preview</a>
+    <a class="subtab" href="#">Live</a>
+  </div>
+
+  <div class="annot" style="margin-top: 0; margin-bottom: 36px;">
+    Sub-tabs filter every section below to the selected state. Draft, Preview, and Live each show the same layout (Featured, Recently run, mixed grid, drafts list), with non-matching sections collapsed. This snapshot shows the Draft view.
+  </div>
+
   <!-- HEADER -->
-  <div class="label">Your apps <span class="count tnum">12 total / 9 live / 3 drafts</span></div>
   <h1>Tuesday, good morning.</h1>
-  <p class="h1-sub">OpenKeyword is on fire this week. 247 runs, 42 from shared links.</p>
+  <p class="h1-sub">OpenKeyword is on fire. 247 runs this week.</p>
 
   <!-- ============ FEATURED HERO ============ -->
   <div class="section">
@@ -544,9 +600,7 @@
           OpenKeyword
         </div>
         <p class="featured-desc">
-          Finds the 20 keywords a page actually ranks for, groups them into
-          clusters, writes a briefing. Takes a URL, produces a one-page
-          research note.
+          Finds the 20 keywords a page ranks for and clusters them by intent.
         </p>
         <div class="featured-meta">
           <div><strong class="tnum">247</strong>runs this week</div>
@@ -555,11 +609,10 @@
         </div>
         <div class="featured-actions">
           <button class="btn btn-primary">
-            Run this app
+            Run
             <span class="kbd">&crarr;</span>
           </button>
           <button class="btn btn-ghost">Open</button>
-          <button class="btn btn-ghost">Share</button>
         </div>
       </div>
       <div class="featured-right">
@@ -605,9 +658,7 @@
     </div>
 
     <div class="annot">
-      Hero card. Biggest thing on the page. Real preview output embedded, live
-      chart, three metrics that matter. No gradient header, no 2-letter initial
-      in a circle. Hover lifts the card, live dot pulses, chart ticks forward.
+      Hero card. Real preview output, live chart, three metrics. No gradient header, no 2-letter initial.
     </div>
   </div>
 
@@ -615,8 +666,7 @@
   <div class="section">
     <div class="section-head">
       <div>
-        <div class="label">Recently run</div>
-        <h2>Pick up where you left off.</h2>
+        <h2>Recently run</h2>
       </div>
       <div class="section-action">View all &nbsp;<span class="arrow">&rarr;</span></div>
     </div>
@@ -699,10 +749,9 @@
   <div class="section">
     <div class="section-head">
       <div>
-        <div class="label">Your workspace</div>
-        <h2>All apps, mixed by rhythm.</h2>
+        <h2>All apps</h2>
       </div>
-      <div class="section-action">Filter / Sort &nbsp;<span class="arrow">&darr;</span></div>
+      <div class="section-action">Filter &nbsp;<span class="arrow">&darr;</span></div>
     </div>
 
     <div class="mixed">
@@ -858,8 +907,7 @@
   <div class="section">
     <div class="section-head">
       <div>
-        <div class="label">Drafts and unshipped <span class="count tnum">3 items</span></div>
-        <h2>Still cooking.</h2>
+        <h2>Drafts</h2>
       </div>
     </div>
 
@@ -931,9 +979,7 @@
     </div>
 
     <div class="annot">
-      Drafts are a list, not a card grid. When something is unfinished it doesn't
-      deserve card real estate / list density respects the hierarchy. Click any
-      row to finish it.
+      Drafts are a list, not a card grid. Unfinished doesn't deserve card real estate.
     </div>
   </div>
 

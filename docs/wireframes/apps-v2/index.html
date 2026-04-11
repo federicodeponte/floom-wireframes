@@ -95,7 +95,7 @@
     color: var(--ink-2);
     line-height: 1.55;
     max-width: 640px;
-    margin: 0 0 72px;
+    margin: 0 0 88px;
   }
 
   .label {
@@ -113,29 +113,6 @@
     letter-spacing: -0.025em;
     line-height: 1.1;
     margin: 0 0 32px;
-  }
-
-  /* Why this wave */
-  .why {
-    margin: 0 0 88px;
-    padding: 36px 40px;
-    background: var(--card);
-    border: 1px solid var(--line);
-    border-radius: 20px;
-    box-shadow: 0 1px 0 rgba(14,14,12,.02), 0 12px 40px -20px rgba(14,14,12,.08);
-  }
-  .why p { font-size: 17px; color: var(--ink-2); margin: 0 0 18px; line-height: 1.6; }
-  .why p:last-child { margin-bottom: 0; }
-  .why strong { font-weight: 600; color: var(--ink); }
-  .why .pull {
-    display: inline-block;
-    padding: 3px 10px;
-    background: var(--bg-soft);
-    border: 1px solid var(--line);
-    border-radius: 6px;
-    font-family: 'JetBrains Mono', monospace;
-    font-size: 13px;
-    color: var(--ink);
   }
 
   /* Design notes */
@@ -211,24 +188,6 @@
     color: var(--ink-2);
   }
 
-  /* Rejected block */
-  .rejected {
-    padding: 22px 28px;
-    background: #fff7f5;
-    border: 1px solid #f4d7ce;
-    border-radius: 14px;
-    margin-top: 28px;
-  }
-  .rejected .label { color: var(--amber); margin-bottom: 10px; }
-  .rejected p { margin: 0; font-size: 14px; color: var(--ink-2); line-height: 1.6; }
-  .rejected code {
-    font-family: 'JetBrains Mono', monospace;
-    background: var(--amber-tint);
-    padding: 1px 5px;
-    border-radius: 3px;
-    font-size: 12px;
-  }
-
   /* File index */
   .files { margin: 0 0 48px; }
   .file {
@@ -287,36 +246,10 @@
     <div class="brand-tag">apps / v2 wireframes</div>
   </div>
 
-  <h1>Apps people <span class="accent">actually want to share.</span></h1>
+  <h1>The open-source <span class="accent">app store for agents.</span></h1>
   <p class="lede">
-    The first wave didn't land. The gallery looked like a shadcn dashboard,
-    cards had 2-letter initials in colored circles, and URL inputs rejected
-    bare domains. This wave is the fix, across the full product.
+    Apps built for your agent.
   </p>
-
-  <!-- Why this wave -->
-  <div class="why">
-    <div class="label">Why this wave</div>
-    <p>
-      Federico reviewed the current live gallery and said
-      <strong>"better but not sexy yet"</strong>, then pointed at a URL input
-      and asked <strong>"why do I have to type <span class="pull">https://</span>
-      on url field / shall be super consumer ready / the whole apps app"</strong>.
-    </p>
-    <p>
-      Two problems. <strong>The gallery is boring:</strong> uniform grid,
-      gradient headers, text-in-circles for icons, no preview content, no
-      editorial rhythm. <strong>The forms are hostile:</strong> required URL
-      fields with red asterisks, protocol-fussy validation, placeholders that
-      teach users the format instead of just working.
-    </p>
-    <p>
-      Fixing the pixels is the easy part. The harder ask: make the whole
-      apps surface feel like a product a normal person would share with a
-      friend. Raycast, Linear, Vercel, Arc, Product Hunt, Replit cover pages.
-      That is the bar.
-    </p>
-  </div>
 
   <!-- Design notes -->
   <div class="notes">
@@ -414,19 +347,6 @@
       <div class="ref-chip">Product Hunt / emotional hero, upvote social proof</div>
       <div class="ref-chip">Stripe docs / forgiving forms, inline validation</div>
       <div class="ref-chip">Replit cover pages / run-this-now primary action</div>
-    </div>
-
-    <div class="rejected">
-      <div class="label">Rejected from the earlier v4 gallery wireframe</div>
-      <p>
-        <code>docs/wireframes-v4-gallery.html</code> uses Tailwind CDN,
-        <code>grid-cols-3</code>, 2px gray borders on every card, and
-        <code>[O]</code> / <code>[F]</code> bracket placeholders for icons.
-        It reads like a shadcn demo. The rhythm is uniform and the card
-        content is structural not semantic / "badge, name, description,
-        button" on every card. Same problem Federico flagged on the live
-        product. Not used. Kept as a reference for what not to ship.
-      </p>
     </div>
 
   </div>
