@@ -1,0 +1,530 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Monetization  /  Pattern reference  /  Floom apps</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #fafaf8;
+    --bg-soft: #f2f0ea;
+    --card: #ffffff;
+    --ink: #0e0e0c;
+    --ink-2: #27241f;
+    --muted: #6a665c;
+    --muted-2: #9a948a;
+    --line: #e8e4d8;
+    --line-2: #d8d2c2;
+    --accent: #3d2bff;
+    --accent-tint: #ece8ff;
+    --green: #1fbf4e;
+    --amber: #c2410c;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    font-family: 'Inter', system-ui, sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+    -webkit-font-smoothing: antialiased;
+    font-feature-settings: 'cv11', 'ss01', 'ss03';
+    line-height: 1.5;
+  }
+  .mono { font-family: 'JetBrains Mono', monospace; }
+  .tnum { font-variant-numeric: tabular-nums; }
+
+  .wrap {
+    max-width: 1360px;
+    margin: 0 auto;
+    padding: 96px 40px 120px;
+  }
+
+  /* ======= HEADER ======= */
+  .crumb {
+    font-size: 11px; text-transform: uppercase; letter-spacing: 0.12em;
+    font-weight: 600; color: var(--muted); margin-bottom: 18px;
+  }
+  h1 {
+    font-size: 72px;
+    font-weight: 800;
+    letter-spacing: -0.04em;
+    line-height: 0.95;
+    margin: 0 0 16px;
+  }
+  .lede {
+    font-size: 20px;
+    color: var(--ink-2);
+    line-height: 1.5;
+    max-width: 680px;
+    margin: 0 0 72px;
+  }
+
+  /* ======= 2x2 GRID ======= */
+  .modes-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+    margin-bottom: 80px;
+  }
+  .mode-card {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 22px;
+    padding: 36px 40px;
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+    cursor: pointer;
+    transition: border-color 150ms ease, box-shadow 150ms ease;
+    position: relative;
+  }
+  .mode-card:hover {
+    border-color: var(--ink);
+    box-shadow: 0 20px 50px -30px rgba(14,14,12,.18);
+  }
+  .mode-card.selected {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px var(--accent-tint);
+  }
+
+  .mode-top {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    margin-bottom: 20px;
+  }
+  .mode-num {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--muted-2);
+    margin-bottom: 4px;
+  }
+  .mode-name {
+    font-size: 26px;
+    font-weight: 700;
+    letter-spacing: -0.025em;
+    line-height: 1.1;
+  }
+
+  /* Radio button */
+  .radio {
+    width: 22px; height: 22px;
+    border: 2px solid var(--line-2);
+    border-radius: 50%;
+    flex-shrink: 0;
+    margin-top: 3px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--bg);
+  }
+  .radio.on {
+    border-color: var(--accent);
+    background: var(--accent);
+  }
+  .radio.on::after {
+    content: "";
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: #fff;
+  }
+
+  .mode-desc {
+    font-size: 14px;
+    color: var(--muted);
+    line-height: 1.6;
+    margin-bottom: 24px;
+  }
+
+  /* The chip showing how it renders publicly */
+  .mode-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 8px 14px;
+    background: var(--bg-soft);
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--ink);
+    width: fit-content;
+    margin-bottom: 18px;
+    font-family: 'JetBrains Mono', monospace;
+  }
+  .mode-chip .chip-dot {
+    width: 7px; height: 7px;
+    border-radius: 50%;
+    background: var(--green);
+    flex-shrink: 0;
+  }
+  .mode-chip .chip-dot.paid { background: var(--amber); }
+  .mode-chip .chip-dot.byok { background: var(--accent); }
+
+  .mode-when {
+    font-size: 12px;
+    color: var(--muted-2);
+    font-style: italic;
+    line-height: 1.5;
+    padding-top: 18px;
+    border-top: 1px dashed var(--line);
+    margin-top: auto;
+  }
+  .mode-when strong { color: var(--muted); font-style: normal; font-weight: 600; }
+
+  /* ======= CREATOR SETTINGS PANEL ======= */
+  .settings-section {
+    margin-bottom: 56px;
+  }
+  .section-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    color: var(--muted);
+    margin-bottom: 24px;
+    display: flex; align-items: center; gap: 10px;
+  }
+  .section-label::after {
+    content: ""; flex: 1; height: 1px; background: var(--line);
+  }
+
+  .settings-card {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 22px;
+    padding: 40px;
+  }
+
+  .settings-split {
+    display: grid;
+    grid-template-columns: 1.1fr 1fr;
+    gap: 56px;
+    align-items: start;
+  }
+
+  .radio-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+  }
+  .radio-row {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 16px 18px;
+    border-radius: 12px;
+    cursor: pointer;
+    transition: background 100ms ease;
+  }
+  .radio-row:hover { background: var(--bg-soft); }
+  .radio-row.active { background: var(--accent-tint); }
+  .radio-row-label { font-size: 14px; font-weight: 600; }
+  .radio-row-sub { font-size: 12px; color: var(--muted); margin-top: 1px; }
+
+  /* Live preview copy */
+  .live-preview {
+    background: var(--bg-soft);
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    padding: 28px 30px;
+    position: sticky;
+    top: 24px;
+  }
+  .preview-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    color: var(--muted-2);
+    margin-bottom: 20px;
+  }
+  .preview-app-name {
+    font-size: 28px;
+    font-weight: 700;
+    letter-spacing: -0.025em;
+    margin: 0 0 8px;
+  }
+  .preview-app-desc {
+    font-size: 14px;
+    color: var(--muted);
+    line-height: 1.5;
+    margin: 0 0 24px;
+  }
+  .preview-cta-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .preview-btn {
+    padding: 14px 22px;
+    background: var(--ink);
+    color: var(--bg);
+    border: none;
+    border-radius: 10px;
+    font-weight: 700;
+    font-size: 14px;
+    cursor: pointer;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .preview-pricing-chip {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 7px 14px;
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    font-size: 12px; font-weight: 600;
+    color: var(--ink);
+    font-family: 'JetBrains Mono', monospace;
+  }
+
+  /* ======= FORK CONTROL ======= */
+  .fork-card {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 22px;
+    padding: 36px 40px;
+    margin-bottom: 40px;
+  }
+  .fork-card h3 {
+    font-size: 22px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    margin: 0 0 6px;
+  }
+  .fork-card .fork-sub {
+    font-size: 14px;
+    color: var(--muted);
+    margin: 0 0 28px;
+  }
+  .fork-options {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+  }
+  .fork-opt {
+    padding: 20px 22px;
+    background: var(--bg-soft);
+    border: 1.5px solid var(--line);
+    border-radius: 14px;
+    cursor: pointer;
+    transition: border-color 150ms ease;
+  }
+  .fork-opt:hover { border-color: var(--ink); }
+  .fork-opt.selected { border-color: var(--accent); background: var(--accent-tint); }
+  .fork-opt-head {
+    display: flex; align-items: center; gap: 10px;
+    margin-bottom: 8px;
+  }
+  .fork-opt-name { font-size: 15px; font-weight: 600; }
+  .fork-opt-desc { font-size: 13px; color: var(--muted); line-height: 1.5; }
+
+  /* ======= CROSS-REF NOTE ======= */
+  .xref {
+    padding: 16px 22px;
+    background: var(--accent-tint);
+    border: 1px solid rgba(61,43,255,.2);
+    border-radius: 12px;
+    font-size: 13px;
+    color: var(--ink-2);
+    line-height: 1.55;
+  }
+  .xref a {
+    color: var(--accent);
+    font-weight: 600;
+    text-decoration: none;
+  }
+  .xref a:hover { text-decoration: underline; }
+</style>
+</head>
+<body>
+
+<div class="wrap">
+
+  <!-- ======= HEADER ======= -->
+  <div class="crumb">Pattern reference &middot; Floom apps</div>
+  <h1>Monetization</h1>
+  <p class="lede">Creators choose how their app gets paid &mdash; or not.</p>
+
+  <!-- ======= 2x2 MODE GRID ======= -->
+  <div class="section-label">Four monetization modes</div>
+
+  <div class="modes-grid">
+
+    <!-- Mode 1: Free -->
+    <div class="mode-card selected">
+      <div class="mode-top">
+        <div>
+          <div class="mode-num">Mode 01</div>
+          <div class="mode-name">Free</div>
+        </div>
+        <div class="radio on"></div>
+      </div>
+      <p class="mode-desc">Creator absorbs API and compute costs. Users run with no charge, no signup required. The launch default for Floom apps. Generous free tier built in.</p>
+      <div class="mode-chip">
+        <span class="chip-dot"></span>
+        Free &middot; 10 runs/day
+      </div>
+      <div class="mode-when"><strong>Best for:</strong> getting your first 100 users, virality loops, open-source tools, portfolio apps. Set a daily cap so you control cost.</div>
+    </div>
+
+    <!-- Mode 2: Creator BYOK + paid after free tier -->
+    <div class="mode-card">
+      <div class="mode-top">
+        <div>
+          <div class="mode-num">Mode 02</div>
+          <div class="mode-name">Creator BYOK<br/>+ paid tier</div>
+        </div>
+        <div class="radio"></div>
+      </div>
+      <p class="mode-desc">Creator supplies downstream API keys. Users get free runs up to a threshold (e.g. 10/month), then pay the creator a recurring or per-run fee.</p>
+      <div class="mode-chip">
+        <span class="chip-dot paid"></span>
+        Free up to 10/month, then $9/mo
+      </div>
+      <div class="mode-when"><strong>Best for:</strong> recurring-value tools where you want a freemium conversion loop. Creator manages keys and billing relationship.</div>
+    </div>
+
+    <!-- Mode 3: User BYOK free -->
+    <div class="mode-card">
+      <div class="mode-top">
+        <div>
+          <div class="mode-num">Mode 03</div>
+          <div class="mode-name">User BYOK<br/>(free)</div>
+        </div>
+        <div class="radio"></div>
+      </div>
+      <p class="mode-desc">User brings their own API keys. No Floom-mediated payment, no creator cost. Creator earns nothing but builds reputation. Good for power-user tools where users prefer control.</p>
+      <div class="mode-chip">
+        <span class="chip-dot byok"></span>
+        Bring your key &middot; Free
+      </div>
+      <div class="mode-when"><strong>Best for:</strong> developer tools, sensitive-data pipelines, enterprise teams that already have OpenAI/Anthropic contracts.</div>
+    </div>
+
+    <!-- Mode 4: User BYOK + paid to creator -->
+    <div class="mode-card">
+      <div class="mode-top">
+        <div>
+          <div class="mode-num">Mode 04</div>
+          <div class="mode-name">User BYOK<br/>+ fee to creator</div>
+        </div>
+        <div class="radio"></div>
+      </div>
+      <p class="mode-desc">User brings their own API keys AND pays the creator a per-run or monthly fee on top. Creator earns for their workflow logic, not for hosting API calls.</p>
+      <div class="mode-chip">
+        <span class="chip-dot byok"></span>
+        Bring your key &middot; $3/mo
+      </div>
+      <div class="mode-when"><strong>Best for:</strong> high-value workflow automations where the logic itself (not compute) is what users pay for. Lowest cost to creator.</div>
+    </div>
+
+  </div>
+
+  <!-- ======= CREATOR SETTINGS ======= -->
+  <div class="settings-section">
+    <div class="section-label">Creator settings</div>
+
+    <div class="settings-card">
+      <div class="settings-split">
+
+        <!-- Left: radio picker -->
+        <div>
+          <div style="font-size: 16px; font-weight: 600; margin-bottom: 6px; letter-spacing: -0.01em;">Choose a mode for this app</div>
+          <p style="font-size: 13px; color: var(--muted); margin: 0 0 24px; line-height: 1.5;">This controls what visitors see on the public app page.</p>
+
+          <div class="radio-list">
+            <div class="radio-row active">
+              <div class="radio on"></div>
+              <div>
+                <div class="radio-row-label">Free</div>
+                <div class="radio-row-sub">You cover costs. Set daily caps.</div>
+              </div>
+            </div>
+            <div class="radio-row">
+              <div class="radio"></div>
+              <div>
+                <div class="radio-row-label">Creator BYOK + paid tier</div>
+                <div class="radio-row-sub">Freemium model. You hold the keys.</div>
+              </div>
+            </div>
+            <div class="radio-row">
+              <div class="radio"></div>
+              <div>
+                <div class="radio-row-label">User BYOK (free)</div>
+                <div class="radio-row-sub">User provides keys. No billing.</div>
+              </div>
+            </div>
+            <div class="radio-row">
+              <div class="radio"></div>
+              <div>
+                <div class="radio-row-label">User BYOK + fee to creator</div>
+                <div class="radio-row-sub">User provides keys + pays your fee.</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right: live preview -->
+        <div class="live-preview">
+          <div class="preview-label">Public page preview &middot; live</div>
+          <div class="preview-app-name">YourApp</div>
+          <p class="preview-app-desc">One-sentence description of what this app does for the user.</p>
+          <div class="preview-cta-row">
+            <button class="preview-btn">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+              Run now
+            </button>
+            <span class="preview-pricing-chip">
+              <svg width="8" height="8" viewBox="0 0 10 10"><circle cx="5" cy="5" r="5" fill="#1fbf4e"/></svg>
+              Free &middot; 10 runs/day
+            </span>
+          </div>
+          <div style="margin-top: 16px; padding-top: 16px; border-top: 1px dashed var(--line); font-size: 12px; color: var(--muted-2); font-family: 'JetBrains Mono', monospace;">
+            Chip updates live when you select a different mode above
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- ======= FORK CONTROL ======= -->
+  <div class="section-label">Fork control</div>
+
+  <div class="fork-card">
+    <h3>Allow forks</h3>
+    <p class="fork-sub">Controls whether other creators can build on top of your app.</p>
+
+    <div class="fork-options">
+      <div class="fork-opt selected">
+        <div class="fork-opt-head">
+          <div class="radio on"></div>
+          <div class="fork-opt-name">Yes &mdash; allow forks</div>
+        </div>
+        <p class="fork-opt-desc">Anyone can fork your app, build on your logic, and publish their own version. You earn 30% of runs on direct forks. Builds community and attribution.</p>
+      </div>
+      <div class="fork-opt">
+        <div class="fork-opt-head">
+          <div class="radio"></div>
+          <div class="fork-opt-name">No &mdash; no forks</div>
+        </div>
+        <p class="fork-opt-desc">Your app cannot be remixed or cloned. Suitable for proprietary workflows or where you rely on exclusive data integrations. Users can still run but not copy.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======= CROSS-REF ======= -->
+  <div class="xref">
+    Test-mode override (let visitors try without signup) works alongside any paid mode &mdash; see <a href="test-mode-override.html">test-mode-override.html</a>.
+  </div>
+
+</div>
+</body>
+</html>

@@ -445,11 +445,28 @@
     <div class="hero-header">
       <div>
         <span class="worlds-first">&middot; World&rsquo;s first &middot;</span>
+        <p style="font-size: 14px; color: var(--muted); font-style: italic; margin: 0 0 10px; max-width: 680px; line-height: 1.5;">I don&rsquo;t think OpenAI will kill all SaaS. An app-store built for agents though, might.</p>
         <h1>The open-source<br/><em>app store for agents.</em></h1>
-        <p style="font-size: 19px; color: var(--ink-2); margin: 18px 0 0; max-width: 620px;">Apps built for your agent.</p>
+        <p style="font-size: 19px; color: var(--ink-2); margin: 18px 0 0; max-width: 620px;">Fully open-source. Try everything for free.</p>
       </div>
       <div class="hero-header-right">
         <span class="tnum">1,284</span> apps
+      </div>
+    </div>
+
+    <!-- Feature bullet strip -->
+    <div style="margin: 22px 0 0; max-width: 760px; display: flex; flex-direction: column; gap: 7px;">
+      <div style="font-size: 14px; color: var(--ink-2); display: flex; align-items: baseline; gap: 10px;">
+        <span style="color: var(--muted-2); font-size: 12px;">&mdash;</span>
+        Agents discover apps via natural language prompts to floom MCP
+      </div>
+      <div style="font-size: 14px; color: var(--ink-2); display: flex; align-items: baseline; gap: 10px;">
+        <span style="color: var(--muted-2); font-size: 12px;">&mdash;</span>
+        Standardised MCP + API wrappers for all apps
+      </div>
+      <div style="font-size: 14px; color: var(--ink-2); display: flex; align-items: baseline; gap: 10px;">
+        <span style="color: var(--muted-2); font-size: 12px;">&mdash;</span>
+        Community upvotes + comments
       </div>
     </div>
 
@@ -474,18 +491,19 @@
       </div>
     </div>
 
+    <!-- Featured: OpenPaper -->
     <div class="hero-card">
       <div class="hero-cover">
-        <div class="hero-badge"><span class="dot"></span>Featured this week</div>
-        <h1>OpenKeyword</h1>
+        <div class="hero-badge"><span class="dot"></span>Featured</div>
+        <h1>OpenPaper</h1>
         <p class="hero-tagline">
-          Paste any URL. Get the 20 keywords it ranks for, clustered by intent.
+          Write a master&rsquo;s thesis in one prompt (40 pages, 5 min, 0 hallucinated sources)
         </p>
         <div class="hero-creator">
           <div class="creator-avatar">FD</div>
           <div>
             <div class="creator-name">Federico De Ponte</div>
-            <div class="creator-meta">247 runs this week</div>
+            <div class="creator-meta">1.2k runs this week</div>
           </div>
         </div>
         <div class="hero-actions">
@@ -496,15 +514,45 @@
       <div class="hero-preview">
         <div class="hero-preview-label">sample output</div>
         <div class="hero-preview-output">
-          <h4>Top clusters for stripe.com/pricing</h4>
-          <p>Three intent groups dominate. <strong>Payment-processing</strong> (2.1k mo) is the head term, but the more interesting volume sits in <strong>billing-api</strong> (1.7k) and <strong>invoice-tool</strong> (890), where the current page doesn't rank in the top 10.</p>
-          <p>Recommendation: spin out a dedicated /billing-api landing page and add deep links from the pricing page. Estimated lift: 400 clicks/mo.</p>
+          <h4>The Role of Neural Scaling Laws in Modern AI Research</h4>
+          <p>40-page thesis generated in 4m 52s. All 87 citations verified against live sources. Zero hallucinated references. Chapters: Introduction, Literature Review, Methodology, Results &amp; Discussion, Conclusion.</p>
+          <p>Formatted for academic submission: APA 7, proper figure captions, bibliography with DOI links.</p>
         </div>
         <div class="hero-preview-stats">
-          <span>gpt-5 &bull; 3.1s &bull; $0.004</span>
-          <span style="color: var(--ink-2); font-weight: 600;">&uparrow; 284 upvotes</span>
+          <span>claude-opus &bull; 4m 52s &bull; $0.18</span>
+          <span style="color: var(--ink-2); font-weight: 600;">&uparrow; 892 upvotes</span>
         </div>
       </div>
+    </div>
+
+    <!-- Secondary featured: FlyFast + OpenSlides -->
+    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin-top: 18px;">
+      <a href="app-public.html" style="text-decoration: none; color: inherit; background: var(--card); border: 1px solid var(--line); border-radius: 20px; padding: 32px 36px; display: flex; flex-direction: column; gap: 10px; transition: box-shadow 200ms ease;" onmouseover="this.style.boxShadow='0 20px 40px -20px rgba(14,14,12,.15)'" onmouseout="this.style.boxShadow=''">
+        <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 4px;">
+          <div style="width: 10px; height: 10px; border-radius: 50%; background: var(--green);"></div>
+          <span style="font-family: 'JetBrains Mono', monospace; font-size: 10px; text-transform: uppercase; letter-spacing: 0.1em; color: var(--muted);">Featured</span>
+        </div>
+        <div style="font-size: 22px; font-weight: 700; letter-spacing: -0.02em;">FlyFast</div>
+        <p style="font-size: 14px; color: var(--muted); line-height: 1.5; margin: 0 0 auto;">Search flights like you would text a friend (up to 100 combinations from one search)</p>
+        <div style="padding-top: 14px; border-top: 1px dashed var(--line); font-size: 12px; color: var(--muted); display: flex; align-items: center; gap: 10px;">
+          <div style="width: 18px; height: 18px; border-radius: 50%; background: linear-gradient(135deg,#0e0e0c,#3d2bff);"></div>
+          Federico &middot; <span style="font-family: 'JetBrains Mono', monospace;">3.4k runs</span>
+          <span style="margin-left: auto; font-family: 'JetBrains Mono', monospace; display: flex; align-items: center; gap: 4px;"><svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2 3 13h6v9h6v-9h6L12 2z"/></svg>641</span>
+        </div>
+      </a>
+      <a href="app-public.html" style="text-decoration: none; color: inherit; background: var(--card); border: 1px solid var(--line); border-radius: 20px; padding: 32px 36px; display: flex; flex-direction: column; gap: 10px; transition: box-shadow 200ms ease;" onmouseover="this.style.boxShadow='0 20px 40px -20px rgba(14,14,12,.15)'" onmouseout="this.style.boxShadow=''">
+        <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 4px;">
+          <div style="width: 10px; height: 10px; border-radius: 50%; background: var(--green);"></div>
+          <span style="font-family: 'JetBrains Mono', monospace; font-size: 10px; text-transform: uppercase; letter-spacing: 0.1em; color: var(--muted);">Featured</span>
+        </div>
+        <div style="font-size: 22px; font-weight: 700; letter-spacing: -0.02em;">OpenSlides</div>
+        <p style="font-size: 14px; color: var(--muted); line-height: 1.5; margin: 0 0 auto;">Generate a full slide deck from a prompt (absolute SOTA slides, better than me on PPT + one week time)</p>
+        <div style="padding-top: 14px; border-top: 1px dashed var(--line); font-size: 12px; color: var(--muted); display: flex; align-items: center; gap: 10px;">
+          <div style="width: 18px; height: 18px; border-radius: 50%; background: linear-gradient(135deg,#0e0e0c,#3d2bff);"></div>
+          Federico &middot; <span style="font-family: 'JetBrains Mono', monospace;">2.1k runs</span>
+          <span style="margin-left: auto; font-family: 'JetBrains Mono', monospace; display: flex; align-items: center; gap: 4px;"><svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2 3 13h6v9h6v-9h6L12 2z"/></svg>508</span>
+        </div>
+      </a>
     </div>
   </div>
 
