@@ -71,7 +71,7 @@
     padding: 8px 14px; background: var(--card);
     border: 1px solid var(--line); border-radius: 999px;
     font-size: 13px; color: var(--muted);
-    min-width: 260px;
+    min-width: 200px;
     text-decoration: none;
   }
   .search-pill:hover { color: var(--ink); }
@@ -86,6 +86,94 @@
   .btn-primary { background: var(--ink); color: var(--bg); }
   .btn-ghost { background: transparent; color: var(--ink); border: 1px solid var(--line); }
   .avatar { width: 32px; height: 32px; border-radius: 50%; background: linear-gradient(135deg,#0e0e0c,#3d2bff); color: white; display: grid; place-items: center; font-size: 12px; font-weight: 600; }
+
+  /* ============ CONTROL ROW (scope + mode, sticky with search) ============ */
+  /* Sticky wrapper: search pane + control row glued together */
+  .search-control-sticky {
+    position: sticky;
+    top: 57px;
+    z-index: 40;
+    background: rgba(250,250,248,.95);
+    backdrop-filter: saturate(180%) blur(14px);
+    -webkit-backdrop-filter: saturate(180%) blur(14px);
+    border-bottom: 1px solid var(--line);
+    padding: 14px 0 0;
+  }
+  .search-control-inner {
+    max-width: 1360px;
+    margin: 0 auto;
+    padding: 0 40px;
+  }
+  .control-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 0 0;
+    border-top: 1px solid var(--line);
+    margin-top: 14px;
+  }
+  .scope-tabs {
+    display: flex;
+    align-items: center;
+    gap: 0;
+  }
+  .scope-tab {
+    color: var(--muted);
+    font-size: 14px;
+    font-weight: 500;
+    text-decoration: none;
+    padding: 4px 14px 4px 0;
+    position: relative;
+    letter-spacing: -0.005em;
+  }
+  .scope-tab + .scope-tab { padding-left: 14px; }
+  .scope-tab + .scope-tab::before {
+    content: "/";
+    position: absolute; left: 0;
+    color: var(--line-2, #d8d2c2);
+    font-weight: 400;
+  }
+  .scope-tab:hover { color: var(--ink); }
+  .scope-tab.active {
+    color: var(--ink);
+    font-weight: 600;
+    text-decoration: underline;
+    text-underline-offset: 4px;
+    text-decoration-thickness: 1.5px;
+  }
+  /* View toggle (Explore / Power) — right side of control row */
+  .view-toggle-right {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 14px;
+  }
+  .view-toggle-right .view-link {
+    color: var(--muted);
+    text-decoration: none;
+    padding: 3px 0;
+    font-weight: 500;
+    letter-spacing: -0.005em;
+  }
+  .view-toggle-right .view-link.active {
+    color: var(--ink);
+    font-weight: 600;
+    text-decoration: underline;
+    text-underline-offset: 4px;
+    text-decoration-thickness: 1.5px;
+  }
+  .view-toggle-right .view-link:hover { color: var(--ink); }
+  .view-toggle-right .view-sep { color: var(--muted-2); font-size: 11px; user-select: none; margin: 0 4px; }
+  .view-toggle-right .view-kbd {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px; color: var(--muted-2);
+    padding: 1px 5px; background: var(--bg-soft);
+    border: 1px solid var(--line); border-radius: 4px;
+    margin-left: 2px;
+  }
+  /* First-visit pulse on Power link */
+  @keyframes pulse-hint { 0%,100% { opacity: 1; } 50% { opacity: 0.45; } }
+  .power-hint { animation: pulse-hint 2s ease-in-out 3; }
 
   .page { max-width: 1360px; margin: 0 auto; padding: 48px 40px 120px; }
 
@@ -574,32 +662,26 @@
         <div class="brand-mark">f</div>
         <div class="brand-name">Floom</div>
       </a>
-      <div class="nav-links">
-        <a class="nav-link active" href="gallery-public.html">Marketplace</a>
-        <a class="nav-link" href="gallery-private.html">Yours</a>
-      </div>
     </div>
     <div class="nav-right">
       <a class="search-pill" href="#" style="text-decoration:none;">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
-        Search 1,284 apps
-        <span class="kbd" style="margin-left:auto;">&#8984; K</span>
+        <span class="kbd">&#8984; K</span>
       </a>
       <a class="avatar" href="gallery-private.html" style="text-decoration:none;">FD</a>
     </div>
   </div>
 </div>
 
-<div class="page">
+<div class="page" style="padding-top: 48px; padding-bottom: 0;">
 
-  <!-- ============ HERO ============ -->
-  <div class="hero">
+  <!-- ============ HERO (scrolls away) ============ -->
+  <div class="hero" style="margin-bottom: 0;">
     <div class="hero-header">
       <div>
         <span class="worlds-first">&middot; World&rsquo;s first &middot;</span>
-        <p style="font-size: 14px; color: var(--muted); font-style: italic; margin: 0 0 10px; max-width: 680px; line-height: 1.5;">I don&rsquo;t think OpenAI will kill all SaaS. An app-store built for agents though, might.</p>
+        <p style="font-size: 14px; color: var(--muted); font-style: italic; margin: 0 0 10px; max-width: 680px; line-height: 1.5;">An app-store built for agents might do what OpenAI can&rsquo;t: kill all SaaS.</p>
         <h1>The open-source<br/><em>app store for agents.</em></h1>
-        <p style="font-size: 19px; color: var(--ink-2); margin: 18px 0 0; max-width: 620px;">Fully open-source. Try everything for free.</p>
       </div>
       <div class="hero-header-right">
         <span class="tnum">1,284</span> apps
@@ -607,57 +689,89 @@
     </div>
 
     <!-- Short human value props -->
-    <div style="margin: 26px 0 0; max-width: 760px; display: flex; flex-direction: column; gap: 9px;">
-      <div style="font-size: 15.5px; color: var(--ink-2); line-height: 1.55;">
-        Ask your agent to find the right app&mdash;it will.
+    <div style="margin: 22px 0 0; max-width: 760px; display: flex; flex-direction: column; gap: 7px;">
+      <div style="font-size: 15px; color: var(--ink-2); line-height: 1.55;">
+        Ask your agent to find the right app. It will.
       </div>
-      <div style="font-size: 15.5px; color: var(--ink-2); line-height: 1.55;">
-        Every app works the same way, so any agent can use any of them.
+      <div style="font-size: 15px; color: var(--ink-2); line-height: 1.55;">
+        Every app works the same way. Any agent can run any of them.
       </div>
-      <div style="font-size: 15.5px; color: var(--ink-2); line-height: 1.55;">
-        The best apps rise, voted on by humans and agents alike.
+      <div style="font-size: 15px; color: var(--muted); line-height: 1.55;">
+        Fully open-source. Free to use.
       </div>
+    </div>
+  </div><!-- /.hero -->
+
+</div><!-- /.page (hero section ends) -->
+
+<!-- ============ STICKY: SEARCH + CONTROL ROW ============ -->
+<div class="search-control-sticky">
+  <div class="search-control-inner">
+
+    <!-- Agent-first search input (compact when sticky) -->
+    <a class="agent-search-input" href="#" id="search-input-bar">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
+      <span class="placeholder">Describe what you need&hellip;</span>
+      <span style="display:flex; gap:6px; margin-left:auto;">
+        <a class="agent-search-chip" href="#" style="font-size:12px; padding:5px 12px;">summarize PDFs</a>
+        <a class="agent-search-chip" href="#" style="font-size:12px; padding:5px 12px;">scrape any site</a>
+        <a class="agent-search-chip" href="#" style="font-size:12px; padding:5px 12px;">write blog posts</a>
+      </span>
+      <span class="kbd">&#8984; K</span>
+    </a>
+    <div class="agent-search-mcp" style="margin-top:10px;">
+      <span>Your agent can search too</span>
+      <a class="mcp-url" href="#">mcp.floom.dev/search</a>
     </div>
 
-    <!-- Agent-first search: one prominent affordance -->
-    <div class="agent-search">
-      <h2 class="agent-search-head">Find an app for your agent</h2>
-      <a class="agent-search-input" href="#">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
-        <span class="placeholder">Describe what you need&hellip;</span>
-        <span class="kbd">&#8984; K</span>
-      </a>
-      <div class="agent-search-chips">
-        <a class="agent-search-chip" href="#">summarize PDFs</a>
-        <a class="agent-search-chip" href="#">scrape any website</a>
-        <a class="agent-search-chip" href="#">rank competitors</a>
-        <a class="agent-search-chip" href="#">write blog posts</a>
-        <a class="agent-search-chip" href="#">clean my spreadsheet</a>
+    <!-- Control row: Marketplace / Yours · · · Explore / Power (G) -->
+    <div class="control-row">
+      <div class="scope-tabs">
+        <a class="scope-tab active" href="gallery-public.html">Marketplace</a>
+        <a class="scope-tab" href="gallery-private.html">Yours</a>
       </div>
-      <div class="agent-search-mcp">
-        <span>Works via MCP, your agent can search the gallery too</span>
-        <a class="mcp-url" href="#">mcp.floom.dev/search</a>
+      <div class="view-toggle-right">
+        <a class="view-link active" data-view="explore" href="#explore">Explore</a>
+        <span class="view-sep">/</span>
+        <a class="view-link power-hint" data-view="power" href="#power">Power</a>
+        <span class="view-kbd">G</span>
       </div>
     </div>
+  </div>
+</div><!-- /.search-control-sticky -->
+
+<div class="page" style="padding-top: 48px;">
 
     <!-- Featured: OpenPaper -->
     <div class="hero-card">
       <div class="hero-cover">
-        <div class="hero-badge"><span class="dot"></span>Featured</div>
-        <h1>OpenPaper</h1>
+        <div class="hero-badge"><span class="dot"></span>Featured this week</div>
+        <div style="display:flex; align-items:center; gap:16px; margin-bottom:14px; position:relative; z-index:1;">
+          <!-- OpenPaper bespoke icon: open book + sparkle -->
+          <svg width="52" height="52" viewBox="0 0 52 52" fill="none">
+            <rect width="52" height="52" rx="12" fill="rgba(255,255,255,.1)" stroke="rgba(255,255,255,.18)" stroke-width="1"/>
+            <!-- Book pages -->
+            <path d="M14 16 L26 18 L26 38 L14 36 Z" fill="rgba(255,255,255,.85)"/>
+            <path d="M38 16 L26 18 L26 38 L38 36 Z" fill="rgba(255,255,255,.65)"/>
+            <path d="M26 18 L26 38" stroke="rgba(0,0,0,.15)" stroke-width="1"/>
+            <!-- Sparkle -->
+            <path d="M38 10 L39.2 13.2 L42 14 L39.2 14.8 L38 18 L36.8 14.8 L34 14 L36.8 13.2 Z" fill="#ffd166"/>
+          </svg>
+          <h1 style="margin:0;">OpenPaper</h1>
+        </div>
         <p class="hero-tagline">
           Write a master&rsquo;s thesis in one prompt (40 pages, 5 min, 0 hallucinated sources)
         </p>
         <div class="hero-creator">
-          <div class="creator-avatar">FD</div>
+          <div class="creator-avatar" style="background:linear-gradient(135deg,#c2410c,#3d2bff);"></div>
           <div>
             <div class="creator-name">Federico De Ponte</div>
-            <div class="creator-meta">1.2k runs this week</div>
+            <div class="creator-meta">Generated 1,247 drafts this week</div>
           </div>
         </div>
         <div class="hero-actions">
-          <a class="btn btn-inverse" href="app-public.html">Run now &nbsp;&rarr;</a>
-          <a class="btn btn-inverse-ghost" href="app-public.html">Remix</a>
+          <a class="btn btn-inverse" href="app-public.html">Install in your agent</a>
+          <a class="btn btn-inverse-ghost" href="app-public.html">Preview</a>
         </div>
       </div>
       <div class="hero-preview">
@@ -705,26 +819,17 @@
     </div>
   </div>
 
-  <!-- ============ FILTERS ============ -->
-  <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px; margin-bottom:0;">
-    <div class="filter-chips" style="margin-bottom:0; flex:1;">
-      <a class="chip active" href="#">All</a>
-      <a class="chip" href="#">Productivity</a>
-      <a class="chip" href="#">Marketing &amp; SEO</a>
-      <a class="chip" href="#">AI writing</a>
-      <a class="chip" href="#">Data &amp; research</a>
-      <a class="chip" href="#">Design</a>
-      <a class="chip" href="#">Developer tools</a>
-      <a class="chip" href="#">Finance</a>
-    </div>
-    <div class="view-toggle" style="flex-shrink:0;">
-      <a class="view-link active" data-view="inspo" href="#inspo">Inspo</a>
-      <span class="view-sep">&middot;</span>
-      <a class="view-link" data-view="power" href="#power">Power</a>
-      <span class="view-kbd">G</span>
-    </div>
+  <!-- Category filter chips -->
+  <div class="filter-chips" style="margin-bottom:32px;">
+    <a class="chip active" href="#">All</a>
+    <a class="chip" href="#">Productivity</a>
+    <a class="chip" href="#">Marketing &amp; SEO</a>
+    <a class="chip" href="#">AI writing</a>
+    <a class="chip" href="#">Data &amp; research</a>
+    <a class="chip" href="#">Design</a>
+    <a class="chip" href="#">Developer tools</a>
+    <a class="chip" href="#">Finance</a>
   </div>
-  <div style="margin-bottom:32px;"></div>
 
 <div class="view-inspo">
 
@@ -994,16 +1099,25 @@
 
 <!-- POWER MODE -->
 <div class="view-power" style="display:none;">
+  <!-- Sort + Category filter chips (no state chips on Marketplace — all public apps are live) -->
+  <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:18px; padding-bottom:16px; border-bottom:1px solid var(--line);">
+    <span style="font-size:12px; color:var(--muted); font-weight:500; margin-right:4px;">Sort</span>
+    <a class="chip active" id="sort-upvotes" href="#" style="font-size:12px; padding:6px 14px;">Top rated</a>
+    <a class="chip" id="sort-runs" href="#" style="font-size:12px; padding:6px 14px;">Most run</a>
+    <a class="chip" id="sort-name" href="#" style="font-size:12px; padding:6px 14px;">A–Z</a>
+    <span style="width:1px; height:20px; background:var(--line); margin:0 6px;"></span>
+    <span style="font-size:12px; color:var(--muted); font-weight:500; margin-right:4px;">Category</span>
+    <a class="chip active" id="cat-all" href="#" style="font-size:12px; padding:6px 14px;">All</a>
+    <a class="chip" id="cat-productivity" href="#" style="font-size:12px; padding:6px 14px;">Productivity</a>
+    <a class="chip" id="cat-dev" href="#" style="font-size:12px; padding:6px 14px;">Dev tools</a>
+    <a class="chip" id="cat-marketing" href="#" style="font-size:12px; padding:6px 14px;">Marketing</a>
+    <a class="chip" id="cat-research" href="#" style="font-size:12px; padding:6px 14px;">Research</a>
+  </div>
   <div class="power-toolbar">
     <div class="power-search">
       <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
       <input type="text" placeholder="search apps&hellip;" id="power-search-input" autocomplete="off"/>
     </div>
-    <select class="power-sort" id="power-sort-select">
-      <option value="upvotes">Upvotes</option>
-      <option value="runs" selected>Runs</option>
-      <option value="name">Name</option>
-    </select>
     <span class="power-cmdk">&#8984;K to jump</span>
   </div>
   <div class="power-list" id="power-list">
@@ -1158,13 +1272,19 @@
 <script>
 (function(){
   function applyView(view) {
+    // 'explore' replaces 'inspo' as the default view name
     document.querySelectorAll('.view-link').forEach(function(v){
       v.classList.toggle('active', v.dataset.view === view);
     });
-    var inspo = document.querySelector('.view-inspo');
+    var explore = document.querySelector('.view-inspo');
     var power = document.querySelector('.view-power');
-    if (inspo) inspo.style.display = view === 'inspo' ? '' : 'none';
+    if (explore) explore.style.display = view === 'explore' ? '' : 'none';
     if (power) power.style.display = view === 'power' ? '' : 'none';
+    // Stop pulse animation once power has been visited
+    if (view === 'power') {
+      var hint = document.querySelector('.power-hint');
+      if (hint) hint.classList.remove('power-hint');
+    }
   }
 
   document.querySelectorAll('.view-link').forEach(function(l){
@@ -1180,7 +1300,7 @@
   document.addEventListener('keydown', function(e){
     if (e.key === 'g' && !e.target.matches('input, textarea, select')) {
       var cur = document.querySelector('.view-link.active');
-      var next = cur && cur.dataset.view === 'inspo' ? 'power' : 'inspo';
+      var next = cur && cur.dataset.view === 'explore' ? 'power' : 'explore';
       applyView(next);
       history.replaceState(null, '', '?view=' + next);
     }
@@ -1201,8 +1321,8 @@
 
   // Init
   var params = new URLSearchParams(location.search);
-  var initView = params.get('view') || (location.hash === '#power' ? 'power' : 'inspo');
-  if (['inspo','power'].indexOf(initView) < 0) initView = 'inspo';
+  var initView = params.get('view') || (location.hash === '#power' ? 'power' : 'explore');
+  if (['explore','power'].indexOf(initView) < 0) initView = 'explore';
   applyView(initView);
 })();
 </script>

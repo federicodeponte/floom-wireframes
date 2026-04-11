@@ -629,6 +629,81 @@
   }
   .power-run:hover { background: #2e1eee; }
 
+  /* ============ CONTROL ROW (scope + mode, sticky) ============ */
+  .control-row-sticky {
+    position: sticky;
+    top: 57px;
+    z-index: 40;
+    background: rgba(250,250,248,.95);
+    backdrop-filter: saturate(180%) blur(14px);
+    -webkit-backdrop-filter: saturate(180%) blur(14px);
+    border-bottom: 1px solid var(--line);
+  }
+  .control-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 40px;
+    max-width: 1360px;
+    margin: 0 auto;
+  }
+  .scope-tabs { display: flex; align-items: center; gap: 0; }
+  .scope-tab {
+    color: var(--muted);
+    font-size: 14px;
+    font-weight: 500;
+    text-decoration: none;
+    padding: 4px 14px 4px 0;
+    position: relative;
+    letter-spacing: -0.005em;
+  }
+  .scope-tab + .scope-tab { padding-left: 14px; }
+  .scope-tab + .scope-tab::before {
+    content: "/";
+    position: absolute; left: 0;
+    color: var(--line-2);
+    font-weight: 400;
+  }
+  .scope-tab:hover { color: var(--ink); }
+  .scope-tab.active {
+    color: var(--ink);
+    font-weight: 600;
+    text-decoration: underline;
+    text-underline-offset: 4px;
+    text-decoration-thickness: 1.5px;
+  }
+  .view-toggle-right {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 14px;
+  }
+  .view-toggle-right .view-link {
+    color: var(--muted);
+    text-decoration: none;
+    padding: 3px 0;
+    font-weight: 500;
+    letter-spacing: -0.005em;
+  }
+  .view-toggle-right .view-link.active {
+    color: var(--ink);
+    font-weight: 600;
+    text-decoration: underline;
+    text-underline-offset: 4px;
+    text-decoration-thickness: 1.5px;
+  }
+  .view-toggle-right .view-link:hover { color: var(--ink); }
+  .view-toggle-right .view-sep { color: var(--muted-2); font-size: 11px; user-select: none; margin: 0 4px; }
+  .view-toggle-right .view-kbd {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px; color: var(--muted-2);
+    padding: 1px 5px; background: var(--bg-soft);
+    border: 1px solid var(--line); border-radius: 4px;
+    margin-left: 2px;
+  }
+  @keyframes pulse-hint { 0%,100% { opacity: 1; } 50% { opacity: 0.45; } }
+  .power-hint { animation: pulse-hint 2s ease-in-out 3; }
+
   /* ============ ANNOTATIONS ============ */
   .annot {
     position: relative;
@@ -663,15 +738,10 @@
         <div class="brand-mark">f</div>
         <div class="brand-name">Floom</div>
       </div>
-      <div class="nav-links">
-        <a class="nav-link" href="gallery-public.html">Marketplace</a>
-        <a class="nav-link active" href="gallery-private.html">Yours</a>
-      </div>
     </div>
     <div class="nav-right">
       <div class="search-pill">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
-        Search apps, runs, anything
         <span class="kbd" style="margin-left:auto;">&#8984; K</span>
       </div>
       <button class="btn btn-primary" style="padding:9px 16px; font-size:13px;">
@@ -683,24 +753,25 @@
   </div>
 </div>
 
-<div class="page">
-
-  <!-- Sub-tabs + view toggle row -->
-  <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:40px;">
-    <div class="subtabs" style="margin:0;">
-      <a class="subtab" data-state="draft" href="#draft">Draft</a>
-      <a class="subtab" data-state="preview" href="#preview">Preview</a>
-      <a class="subtab active" data-state="live" href="#live">Live</a>
+<!-- ============ STICKY CONTROL ROW ============ -->
+<div class="control-row-sticky">
+  <div class="control-row">
+    <div class="scope-tabs">
+      <a class="scope-tab" href="gallery-public.html">Marketplace</a>
+      <a class="scope-tab active" href="gallery-private.html">Yours</a>
     </div>
-    <div class="view-toggle">
-      <a class="view-link active" data-view="inspo" href="#inspo">Inspo</a>
-      <span class="view-sep">&middot;</span>
-      <a class="view-link" data-view="power" href="#power">Power</a>
-      <span class="view-kbd" style="margin-left:8px;">G</span>
+    <div class="view-toggle-right">
+      <a class="view-link active" data-view="explore" href="#explore">Explore</a>
+      <span class="view-sep">/</span>
+      <a class="view-link power-hint" data-view="power" href="#power">Power</a>
+      <span class="view-kbd">G</span>
     </div>
   </div>
+</div>
 
-<!-- INSPO MODE -->
+<div class="page">
+
+<!-- INSPO/EXPLORE MODE -->
 <div class="view-inspo">
 
   <!-- HEADER -->
@@ -1134,16 +1205,24 @@
 
 <!-- POWER MODE -->
 <div class="view-power" style="display:none;">
+  <!-- State filter chips (Yours only: Draft / Preview / Live) -->
+  <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:14px;">
+    <span style="font-size:12px; color:var(--muted); font-weight:500; margin-right:4px;">State</span>
+    <a class="chip active" id="state-all" href="#" style="font-size:12px; padding:6px 14px;" data-filter-state="all">All</a>
+    <a class="chip" id="state-draft" href="#" style="font-size:12px; padding:6px 14px;" data-filter-state="draft">Draft</a>
+    <a class="chip" id="state-preview" href="#" style="font-size:12px; padding:6px 14px;" data-filter-state="preview">Preview</a>
+    <a class="chip" id="state-live" href="#" style="font-size:12px; padding:6px 14px;" data-filter-state="live">Live</a>
+    <span style="width:1px; height:20px; background:var(--line); margin:0 6px;"></span>
+    <span style="font-size:12px; color:var(--muted); font-weight:500; margin-right:4px;">Sort</span>
+    <a class="chip active" id="sort-last" href="#" style="font-size:12px; padding:6px 14px;">Last run</a>
+    <a class="chip" id="sort-name" href="#" style="font-size:12px; padding:6px 14px;">Name</a>
+    <a class="chip" id="sort-created" href="#" style="font-size:12px; padding:6px 14px;">Created</a>
+  </div>
   <div class="power-toolbar">
     <div class="power-search">
       <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
       <input type="text" placeholder="search apps&hellip;" id="power-search-input" autocomplete="off"/>
     </div>
-    <select class="power-sort" id="power-sort-select">
-      <option value="name">Name</option>
-      <option value="last" selected>Last run</option>
-      <option value="state">State</option>
-    </select>
     <span class="power-cmdk">&#8984;K to jump</span>
   </div>
   <div class="power-list" id="power-list">
@@ -1309,54 +1388,40 @@
 </div><!-- end .page -->
 <script>
 (function(){
-  var subtitles = {
-    live:    'OpenKeyword is on fire. 247 runs this week.',
-    preview: 'Ready for review. Share a preview link without going public.',
-    draft:   'Unfinished. Pick up where you left off.'
-  };
+  // State used for in-explore section filtering and power-mode state chips
+  var currentState = 'all'; // 'all' | 'draft' | 'preview' | 'live'
 
-  var currentState = 'live';
-
-  function applyState(state) {
+  function applyPowerStateFilter(state) {
     currentState = state;
-    document.querySelectorAll('.subtab').forEach(function(t){
-      t.classList.toggle('active', t.dataset.state === state);
-    });
-    var sub = document.querySelector('.h1-sub');
-    if (sub && subtitles[state]) sub.textContent = subtitles[state];
-
-    // Section-level filtering (sections that are live-only or draft-only):
-    document.querySelectorAll('.section').forEach(function(s){
-      if (s.id === 'section-all-apps') {
-        // Card-level filtering: show/hide individual cards by data-state
-        var anyVisible = false;
-        s.querySelectorAll('[data-state]').forEach(function(card){
-          var show = card.getAttribute('data-state') === state;
-          card.style.display = show ? '' : 'none';
-          if (show) anyVisible = true;
-        });
-        s.style.display = anyVisible ? '' : 'none';
+    // Update state chip active style
+    document.querySelectorAll('[data-filter-state]').forEach(function(chip){
+      var isActive = chip.getAttribute('data-filter-state') === state;
+      chip.classList.toggle('active', isActive);
+      if (isActive) {
+        chip.style.background = 'var(--ink)';
+        chip.style.color = 'var(--bg)';
+        chip.style.borderColor = 'var(--ink)';
       } else {
-        var list = (s.getAttribute('data-states') || 'draft,preview,live').split(',');
-        s.style.display = list.indexOf(state) >= 0 ? '' : 'none';
+        chip.style.background = '';
+        chip.style.color = '';
+        chip.style.borderColor = '';
       }
     });
-
-    // Power list row filtering
+    // Filter power list rows
     document.querySelectorAll('#power-list .power-row').forEach(function(row){
-      row.style.display = row.getAttribute('data-state') === state ? '' : 'none';
+      if (state === 'all') {
+        row.style.display = '';
+      } else {
+        row.style.display = row.getAttribute('data-state') === state ? '' : 'none';
+      }
     });
   }
 
-  document.querySelectorAll('.subtab').forEach(function(t){
-    t.addEventListener('click', function(e){
+  // Wire up state chips
+  document.querySelectorAll('[data-filter-state]').forEach(function(chip){
+    chip.addEventListener('click', function(e){
       e.preventDefault();
-      var st = t.dataset.state;
-      applyState(st);
-      // Preserve view in URL
-      var view = document.querySelector('.view-link.active');
-      var viewVal = view ? view.dataset.view : 'inspo';
-      history.replaceState(null, '', '?state=' + st + '&view=' + viewVal);
+      applyPowerStateFilter(chip.getAttribute('data-filter-state'));
     });
   });
 
@@ -1365,10 +1430,15 @@
     document.querySelectorAll('.view-link').forEach(function(v){
       v.classList.toggle('active', v.dataset.view === view);
     });
-    var inspo = document.querySelector('.view-inspo');
+    var explore = document.querySelector('.view-inspo');
     var power = document.querySelector('.view-power');
-    if (inspo) inspo.style.display = view === 'inspo' ? '' : 'none';
+    if (explore) explore.style.display = view === 'explore' ? '' : 'none';
     if (power) power.style.display = view === 'power' ? '' : 'none';
+    // Stop pulse once power visited
+    if (view === 'power') {
+      var hint = document.querySelector('.power-hint');
+      if (hint) hint.classList.remove('power-hint');
+    }
   }
 
   document.querySelectorAll('.view-link').forEach(function(l){
@@ -1376,7 +1446,7 @@
       e.preventDefault();
       var v = l.dataset.view;
       applyView(v);
-      history.replaceState(null, '', '?state=' + currentState + '&view=' + v);
+      history.replaceState(null, '', '?view=' + v);
     });
   });
 
@@ -1384,9 +1454,9 @@
   document.addEventListener('keydown', function(e){
     if (e.key === 'g' && !e.target.matches('input, textarea, select')) {
       var cur = document.querySelector('.view-link.active');
-      var next = cur && cur.dataset.view === 'inspo' ? 'power' : 'inspo';
+      var next = cur && cur.dataset.view === 'explore' ? 'power' : 'explore';
       applyView(next);
-      history.replaceState(null, '', '?state=' + currentState + '&view=' + next);
+      history.replaceState(null, '', '?view=' + next);
     }
   });
 
@@ -1396,23 +1466,24 @@
     searchInput.addEventListener('input', function(){
       var q = searchInput.value.toLowerCase();
       document.querySelectorAll('#power-list .power-row').forEach(function(row){
-        if (row.getAttribute('data-state') !== currentState) { row.style.display = 'none'; return; }
+        // Respect state filter
+        if (currentState !== 'all' && row.getAttribute('data-state') !== currentState) {
+          row.style.display = 'none'; return;
+        }
         var name = (row.getAttribute('data-name') || '').toLowerCase();
         var tag = (row.querySelector('.power-row-tag') || {}).textContent || '';
-        row.style.display = (name.indexOf(q) >= 0 || tag.toLowerCase().indexOf(q) >= 0) ? '' : 'none';
+        row.style.display = (!q || name.indexOf(q) >= 0 || tag.toLowerCase().indexOf(q) >= 0) ? '' : 'none';
       });
     });
   }
 
-  // Init from query params
+  // Init
   var params = new URLSearchParams(location.search);
-  var initState = params.get('state') || (location.hash.replace('#','')) || 'live';
-  if (['draft','preview','live'].indexOf(initState) < 0) initState = 'live';
-  var initView = params.get('view') || 'inspo';
-  if (['inspo','power'].indexOf(initView) < 0) initView = 'inspo';
-
-  applyState(initState);
+  var initView = params.get('view') || 'explore';
+  if (['explore','power'].indexOf(initView) < 0) initView = 'explore';
   applyView(initView);
+  // Default state chip shows All
+  applyPowerStateFilter('all');
 })();
 </script>
 </body>
