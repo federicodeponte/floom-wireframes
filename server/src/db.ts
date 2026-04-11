@@ -766,3 +766,14 @@ try {
 } catch {
   // column already exists
 }
+
+// ---------- knowledge_synthesis cache ----------
+// One row per workspace. `data` is the full JSON blob returned by the
+// synthesis service (see server/src/services/knowledge-synthesis.ts).
+// Invalidated whenever a document is uploaded or deleted.
+db.exec(`
+  CREATE TABLE IF NOT EXISTS knowledge_synthesis (
+    workspace_id TEXT PRIMARY KEY,
+    data TEXT NOT NULL,
+    updated_at INTEGER NOT NULL
+  );

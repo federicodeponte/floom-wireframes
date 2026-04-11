@@ -3,6 +3,11 @@ import { db } from '../db.js';
 import { newDocumentId } from '../lib/ids.js';
 import { resolveWorkspaceId } from '../lib/workspace.js';
 import type { DocumentRecord } from '../types.js';
+import {
+  getCachedSynthesis,
+  invalidateSynthesis,
+  synthesizeKnowledge,
+} from '../services/knowledge-synthesis.js';
 
 // Reuse text extraction helpers from file-parser.ts via dynamic import
 // (they aren't exported individually, so we inline lightweight versions here
@@ -194,6 +199,10 @@ documentsRouter.post('/', async (c) => {
     'INSERT INTO documents (id, workspace_id, name, content_type, raw_text, file_size, folder_id, summary) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
   ).run(id, workspaceId, filename, resolvedType, rawText, fileSize, folderId, summary);
 
+  // New document -> stale synthesis. Drop the cache so the next
+  // GET /api/documents/synthesis regenerates on demand.
+  invalidateSynthesis(workspaceId);
+
   const row = db.prepare('SELECT * FROM documents WHERE id = ?').get(id) as DocumentRecord;
 
   const warning =
@@ -237,6 +246,31 @@ documentsRouter.get('/', (c) => {
   return c.json(rows);
 });
 
+// GET /api/documents/synthesis -- the "What I know about your company"
+// cross-document knowledge extraction. Returns the cached synthesis; if no
+// cache exists yet (first request, or the cache was invalidated by an
+// upload/delete), runs the Gemini pass inline and caches the result.
+//
+// Must be registered BEFORE the /:id route so it doesn't get captured as a
+// document id param.
+documentsRouter.get('/synthesis', async (c) => {
+  const workspaceId = resolveWorkspaceId(c.req.header('cookie'));
+  const cached = getCachedSynthesis(workspaceId);
+  if (cached) {
+    return c.json(cached);
+  }
+  const fresh = await synthesizeKnowledge(workspaceId);
+  return c.json(fresh);
+});
+
+// POST /api/documents/synthesis/refresh -- force regenerate
+documentsRouter.post('/synthesis/refresh', async (c) => {
+  const workspaceId = resolveWorkspaceId(c.req.header('cookie'));
+  invalidateSynthesis(workspaceId);
+  const fresh = await synthesizeKnowledge(workspaceId);
+  return c.json(fresh);
+});
+
 // GET /api/documents/:id -- single document with full text
 documentsRouter.get('/:id', (c) => {
   const id = c.req.param('id');
@@ -257,7 +291,14 @@ documentsRouter.get('/:id', (c) => {
 // DELETE /api/documents/:id
 documentsRouter.delete('/:id', (c) => {
   const id = c.req.param('id');
+  // Look up workspace before deleting so we can invalidate its cache.
+  const row = db
+    .prepare('SELECT workspace_id FROM documents WHERE id = ?')
+    .get(id) as { workspace_id: string } | undefined;
   const { changes } = db.prepare('DELETE FROM documents WHERE id = ?').run(id);
   if (changes === 0) return c.json({ error: 'Document not found' }, 404);
+  if (row?.workspace_id) {
+    invalidateSynthesis(row.workspace_id);
+  }
   return c.json({ ok: true });
 });

@@ -153,6 +153,35 @@ export type DocumentDetail = DocumentSummary & {
   summary: string | null;
 };
 
+// ---------- cross-document knowledge synthesis ----------
+
+export const KNOWLEDGE_CATEGORIES = [
+  "Team",
+  "Tools",
+  "Processes",
+  "Preferences",
+  "Projects",
+  "History",
+] as const;
+
+export type KnowledgeCategory = (typeof KNOWLEDGE_CATEGORIES)[number];
+
+export type KnowledgeFactConfidence = "verified" | "inferred";
+
+export type KnowledgeFact = {
+  text: string;
+  source_doc_id: string;
+  source_doc_name: string;
+  confidence: KnowledgeFactConfidence;
+};
+
+export type KnowledgeSynthesis = {
+  generated_at: string;
+  document_count: number;
+  categories: Record<KnowledgeCategory, KnowledgeFact[]>;
+  error?: string;
+};
+
 export type OAuthProvider = {
   id: string;
   name: string;

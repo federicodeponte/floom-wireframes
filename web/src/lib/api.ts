@@ -1,4 +1,4 @@
-import type { AppSummary, AppVersion, DocumentDetail, DocumentSummary, FolderSummary, HubEntry, OAuthConnection, OAuthProvider, RunRecord, SecretSummary, UserSummary, Workflow, WorkflowRun, WorkflowStep, Workspace } from "./types";
+import type { AppSummary, AppVersion, DocumentDetail, DocumentSummary, FolderSummary, HubEntry, KnowledgeSynthesis, OAuthConnection, OAuthProvider, RunRecord, SecretSummary, UserSummary, Workflow, WorkflowRun, WorkflowStep, Workspace } from "./types";
 
 const BASE = "/api";
 
@@ -267,6 +267,15 @@ export const api = {
   deleteDocument: (id: string) =>
     req<{ ok: true }>(`/documents/${encodeURIComponent(id)}`, {
       method: "DELETE",
+    }),
+
+  // Cross-document knowledge synthesis -- the "What I know about your
+  // company" panel on the Documents page.
+  getKnowledgeSynthesis: () =>
+    req<KnowledgeSynthesis>("/documents/synthesis"),
+  refreshKnowledgeSynthesis: () =>
+    req<KnowledgeSynthesis>("/documents/synthesis/refresh", {
+      method: "POST",
     }),
 
   // oauth
