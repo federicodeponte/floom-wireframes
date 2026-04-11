@@ -30,6 +30,7 @@ import { alertsRouter } from './routes/alerts.js';
 import { engineRouter } from './routes/engine.js';
 import { startMonitor } from './services/monitor.js';
 import { healMissingAppImages } from './services/image-heal.js';
+import { monitoringRouter } from './routes/monitoring.js';
 import {
   getCookieSecret,
   getPassword,
@@ -118,7 +119,7 @@ app.route('/mcp', mcpRouter);
 // renders the login page when it returns 401.
 app.use('/api/*', async (c, next) => {
   const path = new URL(c.req.url).pathname;
-  if (path === '/api/health' || path.startsWith('/api/auth/') || path.startsWith('/api/public/') || path.startsWith('/api/hooks/') || path === '/api/oauth/callback') {
+  if (path === '/api/health' || path.startsWith('/api/health/') || path.startsWith('/api/auth/') || path.startsWith('/api/public/') || path.startsWith('/api/hooks/') || path === '/api/oauth/callback') {
     return next();
   }
   // GET /api/branding is public so the login page can fetch it.
@@ -167,6 +168,7 @@ app.route('/api/analytics', analyticsRouter);
 app.route('/api/notifications', notificationsRouter);
 app.route('/api/alerts', alertsRouter);
 app.route('/api/engine', engineRouter);
+app.route('/api/monitoring', monitoringRouter);
 
 // ----- static web serving -----
 // In dev: ../web/dist ; in prod (dist/index.js): ../../web/dist

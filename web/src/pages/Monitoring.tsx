@@ -13,7 +13,24 @@ import {
   X,
   ChevronDown,
   ChevronRight,
+  Play,
+  Loader2,
+  XCircle,
+  Circle,
 } from "lucide-react";
+
+type CanaryState = {
+  ok: boolean | null;
+  status: string;
+  app_id?: string | null;
+  app_name?: string | null;
+  run_id?: string | null;
+  duration_ms?: number | null;
+  output_size?: number;
+  error?: string | null;
+  checked_at?: string;
+  message?: string;
+};
 
 interface Alert {
   id: string;
@@ -109,20 +126,36 @@ export function Monitoring() {
   const [loading, setLoading] = useState(true);
   const [showResolved, setShowResolved] = useState(false);
   const [resolvingIds, setResolvingIds] = useState<Set<string>>(new Set());
+  const [canary, setCanary] = useState<CanaryState | null>(null);
+  const [canaryRunning, setCanaryRunning] = useState(false);
 
   const load = useCallback(async () => {
     try {
-      const [active, resolved] = await Promise.all([
+      const [active, resolved, canaryResult] = await Promise.all([
         api.listAlerts({ resolved: "false" }),
         api.listAlerts({ resolved: "true" }),
+        api.getCanary().catch(() => null),
       ]);
       setActiveAlerts(active);
       setResolvedAlerts(resolved);
+      if (canaryResult) setCanary(canaryResult as CanaryState);
       setError(null);
     } catch (e) {
       setError((e as Error).message);
     } finally {
       setLoading(false);
+    }
+  }, []);
+
+  const runCanaryNow = useCallback(async () => {
+    setCanaryRunning(true);
+    try {
+      const result = await api.runCanary();
+      setCanary(result as CanaryState);
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setCanaryRunning(false);
     }
   }, []);
 
@@ -228,6 +261,70 @@ export function Monitoring() {
                 Checks run every 5 minutes
               </p>
             </div>
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Canary deep health check */}
+      <Card>
+        <CardHeader className="pb-2">
+          <CardTitle className="text-sm font-medium">Deep health check</CardTitle>
+        </CardHeader>
+        <CardContent className="pb-4">
+          <div className="flex items-center justify-between gap-3">
+            <div className="flex items-center gap-3 min-w-0">
+              {canary === null || canary.ok === null ? (
+                <Circle className="size-4 text-muted-foreground shrink-0" />
+              ) : canary.ok ? (
+                <CheckCircle2 className="size-4 text-emerald-500 shrink-0" />
+              ) : (
+                <XCircle className="size-4 text-red-600 shrink-0" />
+              )}
+              <div className="min-w-0">
+                <p className="text-sm font-medium">
+                  App dispatch → container exit
+                </p>
+                <p className="text-xs text-muted-foreground mt-0.5 truncate">
+                  {canary === null || canary.ok === null
+                    ? canary?.message || "Canary has not run yet"
+                    : canary.ok
+                      ? `${canary.app_name ?? "canary"} ran successfully${
+                          canary.duration_ms != null
+                            ? ` in ${canary.duration_ms}ms`
+                            : ""
+                        }${
+                          canary.output_size != null
+                            ? ` (${canary.output_size} bytes output)`
+                            : ""
+                        }`
+                      : canary.error || `status: ${canary.status}`}
+                </p>
+                {canary?.checked_at && (
+                  <p className="text-[11px] text-muted-foreground mt-0.5">
+                    Last checked {timeAgo(canary.checked_at)}
+                  </p>
+                )}
+              </div>
+            </div>
+            <Button
+              size="sm"
+              variant="outline"
+              disabled={canaryRunning}
+              onClick={runCanaryNow}
+              className="shrink-0"
+            >
+              {canaryRunning ? (
+                <>
+                  <Loader2 className="size-3.5 mr-1.5 animate-spin" />
+                  Running...
+                </>
+              ) : (
+                <>
+                  <Play className="size-3.5 mr-1.5" />
+                  Run now
+                </>
+              )}
+            </Button>
           </div>
         </CardContent>
       </Card>

@@ -489,6 +489,33 @@ export const api = {
   dismissAlert: (id: string) =>
     req<{ ok: true }>(`/alerts/${encodeURIComponent(id)}/dismiss`, { method: "POST" }),
 
+  // Canary (deep health check: actually dispatches a run on a known-good app)
+  getCanary: () =>
+    req<{
+      ok: boolean | null;
+      status: string;
+      app_id?: string | null;
+      app_name?: string | null;
+      run_id?: string | null;
+      duration_ms?: number | null;
+      output_size?: number;
+      error?: string | null;
+      checked_at?: string;
+      message?: string;
+    }>("/monitoring/canary"),
+  runCanary: () =>
+    req<{
+      ok: boolean;
+      status: string;
+      app_id: string | null;
+      app_name: string | null;
+      run_id: string | null;
+      duration_ms: number | null;
+      output_size: number;
+      error: string | null;
+      checked_at: string;
+    }>("/monitoring/canary/run", { method: "POST" }),
+
   // Notifications (webhooks)
   listNotifications: () => req<Array<{ id: string; url: string; events: string[]; enabled: boolean; created_at: string }>>("/notifications"),
   createNotification: (body: { url: string; events: string[] }) =>
