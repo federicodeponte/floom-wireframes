@@ -1,5 +1,6 @@
 import { Hono } from 'hono';
 import { getCanaryResult, getCachedCanary } from '../services/canary.js';
+import { healMissingAppImages } from '../services/image-heal.js';
 
 export const monitoringRouter = new Hono();
 
@@ -47,5 +48,24 @@ monitoringRouter.post('/canary/run', async (c) => {
     output_size: result.outputSize,
     error: result.error,
     checked_at: result.checkedAt,
+  });
+});
+
+/**
+ * POST /api/monitoring/heal-images
+ * Manually trigger a heal pass over every active app. Returns the summary.
+ * Used by the one-shot rebuild-all-apps script and as a manual escape hatch
+ * when you need to rebuild missing images without a server restart.
+ */
+monitoringRouter.post('/heal-images', async (c) => {
+  const summary = await healMissingAppImages();
+  return c.json({
+    checked: summary.checked,
+    missing: summary.missing,
+    healed: summary.healed,
+    failed: summary.failed,
+    skipped: summary.skipped,
+    duration_ms: summary.durationMs,
+    details: summary.details,
   });
 });
