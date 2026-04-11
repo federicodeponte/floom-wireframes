@@ -1,0 +1,827 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>OpenKeyword  /  SEO keyword clustering, by Federico  /  Floom apps</title>
+<!-- meta: og:title = "OpenKeyword — SEO keyword clustering from a URL" -->
+<!-- meta: og:image = auto-generated from app icon + sample output (1200x630) -->
+<!-- meta: og:description = "Paste any URL. Get the 20 keywords it ranks for, clustered by intent. Free. No signup." -->
+<!-- meta: twitter:card = summary_large_image -->
+<!-- schema.org: SoftwareApplication + AggregateRating from upvotes -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #fafaf8;
+    --bg-soft: #f2f0ea;
+    --card: #ffffff;
+    --ink: #0e0e0c;
+    --ink-2: #27241f;
+    --muted: #6a665c;
+    --muted-2: #9a948a;
+    --line: #e8e4d8;
+    --accent: #3d2bff;
+    --accent-tint: #ece8ff;
+    --green: #1fbf4e;
+    --amber: #c2410c;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    font-family: 'Inter', system-ui, sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+    -webkit-font-smoothing: antialiased;
+    font-feature-settings: 'cv11', 'ss01', 'ss03';
+    line-height: 1.5;
+  }
+  .mono { font-family: 'JetBrains Mono', monospace; }
+  .tnum { font-variant-numeric: tabular-nums; }
+
+  /* Ultra-minimal nav. SEO-first = no dashboard chrome. */
+  .top {
+    position: sticky; top: 0; z-index: 30;
+    background: rgba(250,250,248,.85);
+    backdrop-filter: saturate(180%) blur(14px);
+    -webkit-backdrop-filter: saturate(180%) blur(14px);
+    border-bottom: 1px solid var(--line);
+  }
+  .top-inner {
+    max-width: 1200px; margin: 0 auto;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 16px 40px;
+  }
+  .top-left { display: flex; align-items: center; gap: 10px; }
+  .brand-mark {
+    width: 26px; height: 26px; border-radius: 7px;
+    background: var(--ink); color: var(--bg);
+    display: grid; place-items: center;
+    font-weight: 700; font-size: 12px;
+    position: relative;
+  }
+  .brand-mark::after { content: ""; position: absolute; right: 3px; bottom: 3px; width: 4px; height: 4px; border-radius: 50%; background: var(--accent); }
+  .brand-text { font-size: 13px; color: var(--muted); }
+  .top-right a {
+    color: var(--ink-2);
+    text-decoration: none;
+    font-size: 13px;
+    font-weight: 600;
+  }
+
+  /* ============ HERO ============ */
+  .hero {
+    max-width: 920px;
+    margin: 0 auto;
+    padding: 120px 40px 40px;
+    text-align: center;
+  }
+  .hero-eyebrow {
+    display: inline-flex; align-items: center; gap: 8px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    margin-bottom: 28px;
+  }
+  .hero-eyebrow .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--green); box-shadow: 0 0 0 3px rgba(31,191,78,.18); }
+  .hero-title {
+    font-size: 92px;
+    font-weight: 800;
+    letter-spacing: -0.045em;
+    line-height: 0.9;
+    margin: 0 0 28px;
+  }
+  .hero-pitch {
+    font-size: 22px;
+    color: var(--ink-2);
+    line-height: 1.5;
+    max-width: 620px;
+    margin: 0 auto 36px;
+  }
+  .hero-creator {
+    display: inline-flex; align-items: center; gap: 12px;
+    font-size: 13px;
+    color: var(--muted);
+    margin-bottom: 40px;
+  }
+  .creator-dot {
+    width: 28px; height: 28px; border-radius: 50%;
+    background: linear-gradient(135deg, #c2410c, #3d2bff);
+    display: grid; place-items: center;
+    color: white; font-size: 11px; font-weight: 600;
+  }
+  .hero-creator strong { color: var(--ink); font-weight: 600; }
+
+  .hero-actions {
+    display: flex; justify-content: center; gap: 12px;
+    margin-bottom: 72px;
+  }
+  .btn-huge {
+    padding: 18px 32px;
+    background: var(--ink);
+    color: var(--bg);
+    border-radius: 12px;
+    font-size: 16px;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    border: none;
+    cursor: pointer;
+    display: inline-flex; align-items: center; gap: 10px;
+    box-shadow: 0 18px 50px -18px rgba(14,14,12,.4);
+  }
+  .upvote-pill {
+    display: inline-flex; align-items: center; gap: 10px;
+    padding: 18px 22px;
+    background: var(--card);
+    border: 1.5px solid var(--line);
+    border-radius: 12px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .upvote-pill svg { width: 16px; height: 16px; color: var(--accent); }
+  .upvote-pill .num { font-size: 16px; letter-spacing: -0.01em; font-variant-numeric: tabular-nums; }
+
+  /* ============ SINGLE SAMPLE SCREENSHOT ============ */
+  .showcase {
+    max-width: 1080px;
+    margin: 0 auto 120px;
+    padding: 0 40px;
+  }
+  .showcase-frame {
+    background: radial-gradient(circle at 30% 20%, #1a1730, #0e0e0c 70%);
+    border-radius: 24px;
+    padding: 48px 56px;
+    color: #fafaf8;
+    position: relative;
+    overflow: hidden;
+    box-shadow: 0 40px 90px -40px rgba(14,14,12,.5);
+  }
+  .showcase-frame::before {
+    content: ""; position: absolute; inset: 0;
+    background-image:
+      radial-gradient(circle at 20% 30%, rgba(61,43,255,.3), transparent 45%),
+      radial-gradient(circle at 80% 70%, rgba(194,65,12,.2), transparent 40%);
+    pointer-events: none;
+  }
+  .sc-inner { position: relative; z-index: 1; }
+  .sc-label {
+    display: inline-flex; align-items: center; gap: 8px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    color: rgba(255,255,255,.7);
+    padding: 5px 10px;
+    background: rgba(255,255,255,.07);
+    border: 1px solid rgba(255,255,255,.13);
+    border-radius: 999px;
+    margin-bottom: 28px;
+  }
+  .sc-grid {
+    display: grid;
+    grid-template-columns: 1.1fr 1fr;
+    gap: 48px;
+    align-items: start;
+  }
+  .sc-left h3 {
+    font-size: 13px;
+    font-family: 'JetBrains Mono', monospace;
+    color: rgba(255,255,255,.55);
+    margin: 0 0 10px;
+  }
+  .sc-left p {
+    font-size: 17px;
+    line-height: 1.55;
+    color: rgba(255,255,255,.85);
+    margin: 0 0 16px;
+  }
+  .sc-left strong { color: #fff; font-weight: 600; }
+  .sc-right {
+    background: rgba(255,255,255,.04);
+    border: 1px solid rgba(255,255,255,.09);
+    border-radius: 14px;
+    padding: 22px 24px;
+  }
+  .sc-bar {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    padding: 10px 0;
+    border-bottom: 1px dashed rgba(255,255,255,.1);
+    font-size: 13px;
+    color: rgba(255,255,255,.8);
+    align-items: center;
+  }
+  .sc-bar:last-child { border-bottom: none; }
+  .sc-bar .kw { font-family: 'JetBrains Mono', monospace; font-size: 12px; }
+  .sc-bar .vol { font-variant-numeric: tabular-nums; color: #fff; font-weight: 600; }
+  .sc-bar .vol small { color: rgba(255,255,255,.45); font-weight: 400; margin-left: 4px; }
+
+  /* ============ WHAT IT DOES ============ */
+  .what {
+    max-width: 920px;
+    margin: 0 auto 120px;
+    padding: 0 40px;
+  }
+  .what-label {
+    font-size: 11px; text-transform: uppercase; letter-spacing: 0.12em;
+    font-weight: 600; color: var(--muted); margin-bottom: 20px;
+  }
+  .what h2 {
+    font-size: 44px; font-weight: 700; letter-spacing: -0.03em;
+    line-height: 1.05; margin: 0 0 48px; max-width: 720px;
+  }
+  .bullets {
+    list-style: none; padding: 0; margin: 0;
+    display: flex; flex-direction: column; gap: 32px;
+    max-width: 720px;
+  }
+  .bullets li {
+    padding-left: 44px;
+    position: relative;
+    font-size: 19px;
+    line-height: 1.55;
+    color: var(--ink-2);
+  }
+  .bullets li::before {
+    content: "";
+    position: absolute;
+    left: 0; top: 14px;
+    width: 24px; height: 2px;
+    background: var(--ink);
+  }
+  .bullets li strong { color: var(--ink); font-weight: 600; }
+
+  /* ============ INLINE RUN FORM ============ */
+  .run-section {
+    background: linear-gradient(180deg, var(--bg) 0%, #f4f2ec 100%);
+    padding: 112px 40px;
+    border-top: 1px solid var(--line);
+    border-bottom: 1px solid var(--line);
+    margin-bottom: 120px;
+  }
+  .run-inner {
+    max-width: 860px;
+    margin: 0 auto;
+    text-align: center;
+  }
+  .run-section h2 {
+    font-size: 56px;
+    font-weight: 800;
+    letter-spacing: -0.035em;
+    line-height: 1.0;
+    margin: 0 0 18px;
+  }
+  .run-section p {
+    font-size: 18px;
+    color: var(--muted);
+    margin: 0 auto 48px;
+    max-width: 560px;
+  }
+  .run-form {
+    background: var(--card);
+    border: 1.5px solid var(--line);
+    border-radius: 20px;
+    padding: 10px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    box-shadow: 0 30px 80px -40px rgba(14,14,12,.25);
+  }
+  .run-form-prefix {
+    padding: 20px 0 20px 24px;
+    font-size: 20px;
+    color: var(--muted-2);
+    font-weight: 400;
+    letter-spacing: -0.01em;
+  }
+  .run-form-input {
+    flex: 1;
+    padding: 20px 6px;
+    border: none;
+    background: transparent;
+    font-size: 20px;
+    font-weight: 500;
+    color: var(--ink);
+    letter-spacing: -0.01em;
+    outline: none;
+  }
+  .run-form-btn {
+    padding: 20px 32px;
+    background: var(--ink);
+    color: var(--bg);
+    border: none;
+    border-radius: 12px;
+    font-weight: 700;
+    font-size: 16px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    cursor: pointer;
+  }
+  .run-form-btn .kbd {
+    background: rgba(255,255,255,.14);
+    border: 1px solid rgba(255,255,255,.2);
+    padding: 3px 8px;
+    border-radius: 5px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: rgba(255,255,255,.75);
+  }
+  .run-helper {
+    margin-top: 16px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    color: var(--muted);
+  }
+
+  /* ============ MORE SAMPLES HORIZONTAL ============ */
+  .more-samples {
+    max-width: 1200px;
+    margin: 0 auto 120px;
+    padding: 0 40px;
+  }
+  .more-samples-head {
+    display: flex; justify-content: space-between; align-items: baseline;
+    margin-bottom: 32px;
+  }
+  .more-samples h2 {
+    font-size: 32px; font-weight: 700; letter-spacing: -0.025em;
+    margin: 0;
+  }
+  .more-samples-more { font-size: 13px; color: var(--muted); text-decoration: none; }
+  .more-row {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 16px;
+  }
+  .ms-card {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 22px 22px 20px;
+    min-height: 180px;
+    display: flex; flex-direction: column;
+  }
+  .ms-in {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--muted);
+    margin-bottom: 10px;
+  }
+  .ms-in strong { color: var(--ink); font-weight: 600; }
+  .ms-text {
+    font-size: 14px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    line-height: 1.4;
+    margin: 0 0 auto;
+  }
+  .ms-foot {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    color: var(--muted-2);
+    margin-top: 16px;
+    padding-top: 12px;
+    border-top: 1px dashed var(--line);
+  }
+
+  /* ============ HOW TO USE: tri-interface ============ */
+  .how-use {
+    max-width: 1200px;
+    margin: 0 auto 120px;
+    padding: 0 40px;
+  }
+  .how-label {
+    font-size: 11px; text-transform: uppercase; letter-spacing: 0.12em;
+    font-weight: 600; color: var(--muted); margin-bottom: 20px;
+  }
+  .how-use h2 {
+    font-size: 44px; font-weight: 700; letter-spacing: -0.03em;
+    line-height: 1.05; margin: 0 0 40px;
+  }
+  .tri {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 16px;
+  }
+  .tri-card {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    padding: 28px;
+    display: flex; flex-direction: column;
+  }
+  .tri-head {
+    display: flex; align-items: center; gap: 10px;
+    margin-bottom: 18px;
+  }
+  .tri-badge {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    padding: 4px 9px;
+    background: var(--bg-soft);
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    color: var(--ink-2);
+  }
+  .tri-head h3 {
+    font-size: 16px; font-weight: 700; margin: 0; letter-spacing: -0.01em;
+  }
+  .tri-body {
+    font-size: 13px; color: var(--muted); line-height: 1.55;
+    margin: 0 0 16px;
+    flex: 1;
+  }
+  .tri-code {
+    background: var(--bg-soft);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 10px 12px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--ink-2);
+    margin-bottom: 14px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .tri-code .v { color: var(--accent); }
+  .tri-cta {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--ink);
+    text-decoration: none;
+    display: inline-flex; align-items: center; gap: 6px;
+  }
+  .tri-cta::after {
+    content: "→";
+    font-family: 'JetBrains Mono', monospace;
+    color: var(--muted-2);
+  }
+
+  /* ============ CREATOR CARD ============ */
+  .creator-section {
+    max-width: 920px;
+    margin: 0 auto 120px;
+    padding: 0 40px;
+  }
+  .creator-card {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    padding: 40px 44px;
+    display: grid;
+    grid-template-columns: 64px 1fr auto;
+    gap: 24px;
+    align-items: center;
+  }
+  .creator-av {
+    width: 64px; height: 64px; border-radius: 50%;
+    background: linear-gradient(135deg, #c2410c, #3d2bff);
+    display: grid; place-items: center;
+    color: white; font-size: 22px; font-weight: 700;
+  }
+  .creator-info .name { font-size: 18px; font-weight: 700; letter-spacing: -0.01em; }
+  .creator-info .bio { font-size: 14px; color: var(--muted); margin-top: 4px; }
+  .creator-info .stats {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--muted-2);
+    margin-top: 8px;
+  }
+  .creator-info .stats strong { color: var(--ink-2); font-weight: 600; }
+  .creator-follow {
+    padding: 12px 20px;
+    background: var(--bg);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    font-weight: 600;
+    font-size: 13px;
+    cursor: pointer;
+  }
+
+  /* ============ SIMILAR APPS ============ */
+  .similar {
+    max-width: 1200px;
+    margin: 0 auto 120px;
+    padding: 0 40px;
+  }
+  .similar-head {
+    display: flex; justify-content: space-between; align-items: baseline;
+    margin-bottom: 28px;
+  }
+  .similar h2 { font-size: 28px; font-weight: 700; letter-spacing: -0.02em; margin: 0; }
+  .similar-link { font-size: 13px; color: var(--muted); text-decoration: none; }
+  .similar-row {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 16px;
+  }
+  .sim-card {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 22px;
+    text-decoration: none;
+    color: inherit;
+  }
+  .sim-icon { width: 34px; height: 34px; margin-bottom: 14px; }
+  .sim-name { font-size: 15px; font-weight: 700; letter-spacing: -0.015em; margin-bottom: 4px; }
+  .sim-desc { font-size: 12px; color: var(--muted); line-height: 1.45; }
+  .sim-meta {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    color: var(--muted-2);
+    margin-top: 12px;
+    padding-top: 10px;
+    border-top: 1px dashed var(--line);
+    display: flex; justify-content: space-between;
+  }
+
+  /* ============ FOOTER ============ */
+  .footer {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 48px 40px 72px;
+    border-top: 1px solid var(--line);
+    display: flex; justify-content: space-between; align-items: center;
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .footer a { color: var(--ink-2); text-decoration: none; margin-left: 22px; }
+  .footer-left { display: flex; align-items: center; gap: 10px; }
+
+  /* annotation for reviewers */
+  .note {
+    max-width: 920px;
+    margin: 0 auto 80px;
+    padding: 14px 20px 14px 24px;
+    background: var(--accent-tint);
+    border-radius: 10px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--ink-2);
+    line-height: 1.7;
+  }
+  .note strong { color: var(--accent); font-weight: 700; }
+</style>
+</head>
+<body>
+
+<!-- Ultra-minimal top nav. No dashboard. -->
+<div class="top">
+  <div class="top-inner">
+    <div class="top-left">
+      <div class="brand-mark">f</div>
+      <div class="brand-text">floom apps</div>
+    </div>
+    <div class="top-right">
+      <a href="#">Sign up</a>
+    </div>
+  </div>
+</div>
+
+<!-- ============ HERO ============ -->
+<div class="hero">
+  <div class="hero-eyebrow"><span class="dot"></span>Live &middot; 12,384 runs this month</div>
+
+  <h1 class="hero-title">OpenKeyword</h1>
+  <p class="hero-pitch">
+    Paste any URL. Get the 20 keywords it ranks for, clustered by intent.
+  </p>
+
+  <div class="hero-creator">
+    <div class="creator-dot">FD</div>
+    <div>by <strong>Federico De Ponte</strong></div>
+  </div>
+
+  <div class="hero-actions">
+    <button class="btn-huge">
+      <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+      Try it
+    </button>
+    <button class="upvote-pill">
+      <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2 3 13h6v9h6v-9h6z"/></svg>
+      <span class="num tnum">1,284</span>
+    </button>
+  </div>
+</div>
+
+<!-- ============ ONE INLINE SAMPLE (product screenshot) ============ -->
+<div class="showcase">
+  <div class="showcase-frame">
+    <div class="sc-inner">
+      <div class="sc-label">Sample run &middot; stripe.com/pricing</div>
+
+      <div class="sc-grid">
+        <div class="sc-left">
+          <h3>What we found</h3>
+          <p>
+            Three intent groups dominate. <strong>Payment processing</strong> (2.1k mo) is the head term, but the more interesting volume sits in <strong>billing API</strong> (1.7k).
+          </p>
+          <p>
+            Recommendation: spin out a dedicated <strong>/billing-api</strong> landing page. Estimated lift: <strong>400 clicks/mo</strong>.
+          </p>
+        </div>
+        <div class="sc-right">
+          <div class="sc-bar"><span class="kw">payment processing</span><span class="vol tnum">2,100<small>/mo</small></span></div>
+          <div class="sc-bar"><span class="kw">billing api</span><span class="vol tnum">1,720<small>/mo</small></span></div>
+          <div class="sc-bar"><span class="kw">stripe checkout</span><span class="vol tnum">1,480<small>/mo</small></span></div>
+          <div class="sc-bar"><span class="kw">subscription billing</span><span class="vol tnum">980<small>/mo</small></span></div>
+          <div class="sc-bar"><span class="kw">payment gateway fees</span><span class="vol tnum">720<small>/mo</small></span></div>
+          <div class="sc-bar"><span class="kw">invoice generation api</span><span class="vol tnum">540<small>/mo</small></span></div>
+          <div class="sc-bar"><span class="kw">usage-based billing</span><span class="vol tnum">410<small>/mo</small></span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="note"><strong>annotation for reviewers</strong> &middot; schema.org/SoftwareApplication + AggregateRating from upvotes, og:image auto-generated from app icon + latest sample, og:title from hero, og:description from hero pitch. No manual SEO work per creator.</div>
+
+<!-- ============ WHAT IT DOES ============ -->
+<div class="what">
+  <div class="what-label">What it does</div>
+  <h2>Three things, nothing else.</h2>
+  <ul class="bullets">
+    <li><strong>Crawls the target URL</strong> and pulls the 20 keywords it actually ranks for, not what you hope it does.</li>
+    <li><strong>Clusters them by search intent</strong> so you stop writing pages that compete with themselves.</li>
+    <li><strong>Tells you the one page you should build next</strong> with an estimated traffic lift, not a 40-page report.</li>
+  </ul>
+</div>
+
+<!-- ============ INLINE RUN FORM ============ -->
+<div class="run-section">
+  <div class="run-inner">
+    <h2>Try it on any URL.</h2>
+    <p>Paste a domain. No protocol needed. No signup.</p>
+
+    <div class="run-form">
+      <div class="run-form-prefix">https://</div>
+      <input class="run-form-input" type="text" placeholder="your-website.com" />
+      <button class="run-form-btn">
+        Run this
+        <span class="kbd">&#8984; &crarr;</span>
+      </button>
+    </div>
+    <div class="run-helper">Takes 8 seconds &middot; no https:// typing</div>
+  </div>
+</div>
+
+<!-- ============ MORE SAMPLES ============ -->
+<div class="more-samples">
+  <div class="more-samples-head">
+    <h2>Five more runs from today.</h2>
+    <a class="more-samples-more" href="#">See all 12,384 &rarr;</a>
+  </div>
+  <div class="more-row">
+    <div class="ms-card">
+      <div class="ms-in">input <strong>vercel.com/docs</strong></div>
+      <h3 class="ms-text">Three clusters drive 67% of traffic.</h3>
+      <div class="ms-foot">2h ago &middot; @samwebperf</div>
+    </div>
+    <div class="ms-card">
+      <div class="ms-in">input <strong>linear.app</strong></div>
+      <h3 class="ms-text">"Project management" is the wrong head term.</h3>
+      <div class="ms-foot">5h ago &middot; @growth.sarah</div>
+    </div>
+    <div class="ms-card">
+      <div class="ms-in">input <strong>notion.so/templates</strong></div>
+      <h3 class="ms-text">Ranks #1 for 47 keywords. Long tail is deep.</h3>
+      <div class="ms-foot">8h ago &middot; @mira.dev</div>
+    </div>
+    <div class="ms-card">
+      <div class="ms-in">input <strong>resend.com</strong></div>
+      <h3 class="ms-text">"Transactional email" beats "email API" 3:1.</h3>
+      <div class="ms-foot">11h ago &middot; @kofi</div>
+    </div>
+    <div class="ms-card">
+      <div class="ms-in">input <strong>supabase.com</strong></div>
+      <h3 class="ms-text">Database clusters own the top, auth doesn't rank.</h3>
+      <div class="ms-foot">14h ago &middot; @ishaan</div>
+    </div>
+  </div>
+</div>
+
+<!-- ============ HOW TO USE: tri-interface card ============ -->
+<div class="how-use">
+  <div class="how-label">How to use it</div>
+  <h2>Three ways. Pick yours.</h2>
+
+  <div class="tri">
+    <div class="tri-card">
+      <div class="tri-head">
+        <span class="tri-badge">API</span>
+        <h3>From any language</h3>
+      </div>
+      <p class="tri-body">POST a JSON body. Get clustered keywords back. Rate-limited per key.</p>
+      <div class="tri-code"><span class="v">POST</span> api.floom.dev/apps/openkeyword/run</div>
+      <a class="tri-cta" href="#">Get API key</a>
+    </div>
+
+    <div class="tri-card">
+      <div class="tri-head">
+        <span class="tri-badge">MCP</span>
+        <h3>From your agent</h3>
+      </div>
+      <p class="tri-body">Works with Claude, Cursor, Windsurf, or any MCP-compatible agent.</p>
+      <div class="tri-code">mcp.floom.dev/apps/openkeyword</div>
+      <a class="tri-cta" href="#">Copy endpoint</a>
+    </div>
+
+    <div class="tri-card">
+      <div class="tri-head">
+        <span class="tri-badge">UI</span>
+        <h3>Right here</h3>
+      </div>
+      <p class="tri-body">Paste a URL into the form above. Results in 8 seconds. No signup needed.</p>
+      <div class="tri-code" style="color:var(--muted);">form at the top of this page</div>
+      <a class="tri-cta" href="#">Jump to form</a>
+    </div>
+  </div>
+</div>
+
+<!-- ============ CREATOR CARD ============ -->
+<div class="creator-section">
+  <div class="creator-card">
+    <div class="creator-av">FD</div>
+    <div class="creator-info">
+      <div class="name">Federico De Ponte</div>
+      <div class="bio">Building Floom. Previously SCAILE ($600k ARR).</div>
+      <div class="stats"><strong>11</strong> apps &middot; <strong>48,902</strong> total runs &middot; <strong>3,104</strong> upvotes</div>
+    </div>
+    <button class="creator-follow">Follow</button>
+  </div>
+</div>
+
+<!-- ============ SIMILAR APPS ============ -->
+<div class="similar">
+  <div class="similar-head">
+    <h2>Similar apps</h2>
+    <a class="similar-link" href="#">Browse all &rarr;</a>
+  </div>
+  <div class="similar-row">
+    <a class="sim-card" href="#">
+      <svg class="sim-icon" viewBox="0 0 32 32" fill="none">
+        <rect width="32" height="32" rx="8" fill="#0e0e0c"/>
+        <circle cx="13" cy="16" r="4.5" fill="none" stroke="#fafaf8" stroke-width="1.8"/>
+        <path d="M17 19 L22 24" stroke="#fafaf8" stroke-width="1.8" stroke-linecap="round"/>
+      </svg>
+      <div class="sim-name">OpenBacklink</div>
+      <div class="sim-desc">Discover who links to you and who should.</div>
+      <div class="sim-meta"><span>by @samwebperf</span><span>842 runs</span></div>
+    </a>
+    <a class="sim-card" href="#">
+      <svg class="sim-icon" viewBox="0 0 32 32" fill="none">
+        <rect width="32" height="32" rx="8" fill="#0e0e0c"/>
+        <rect x="8" y="10" width="16" height="2" fill="#fafaf8"/>
+        <rect x="8" y="15" width="10" height="2" fill="#fafaf8"/>
+        <rect x="8" y="20" width="13" height="2" fill="#fafaf8"/>
+      </svg>
+      <div class="sim-name">SitemapAudit</div>
+      <div class="sim-desc">Finds orphaned pages and broken structure.</div>
+      <div class="sim-meta"><span>by @growth.sarah</span><span>1.2k runs</span></div>
+    </a>
+    <a class="sim-card" href="#">
+      <svg class="sim-icon" viewBox="0 0 32 32" fill="none">
+        <rect width="32" height="32" rx="8" fill="#0e0e0c"/>
+        <path d="M8 22 L14 14 L18 18 L24 10" stroke="#3d2bff" stroke-width="2" fill="none" stroke-linecap="round"/>
+      </svg>
+      <div class="sim-name">Ranktrack</div>
+      <div class="sim-desc">Weekly position tracker with alerts on drop.</div>
+      <div class="sim-meta"><span>by @mira.dev</span><span>2.1k runs</span></div>
+    </a>
+    <a class="sim-card" href="#">
+      <svg class="sim-icon" viewBox="0 0 32 32" fill="none">
+        <rect width="32" height="32" rx="8" fill="#0e0e0c"/>
+        <circle cx="16" cy="16" r="8" fill="none" stroke="#fafaf8" stroke-width="1.8"/>
+        <path d="M16 8 L16 24 M8 16 L24 16" stroke="#fafaf8" stroke-width="1"/>
+      </svg>
+      <div class="sim-name">CompetitorGap</div>
+      <div class="sim-desc">What your rivals rank for that you don't.</div>
+      <div class="sim-meta"><span>by @kofi</span><span>680 runs</span></div>
+    </a>
+  </div>
+</div>
+
+<!-- ============ FOOTER ============ -->
+<div class="footer">
+  <div class="footer-left">
+    <div class="brand-mark">f</div>
+    <span>floom apps &middot; <span class="mono">MIT</span></span>
+  </div>
+  <div>
+    <a href="#">Source on GitHub</a>
+    <a href="#">Report a bug</a>
+    <a href="#">Privacy</a>
+  </div>
+</div>
+
+</body>
+</html>

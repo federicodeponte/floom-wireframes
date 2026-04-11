@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Invite  /  Make public  /  Floom apps</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #fafaf8;
+    --bg-soft: #f2f0ea;
+    --card: #ffffff;
+    --ink: #0e0e0c;
+    --ink-2: #27241f;
+    --muted: #6a665c;
+    --muted-2: #9a948a;
+    --line: #e8e4d8;
+    --line-2: #d8d2c2;
+    --accent: #3d2bff;
+    --accent-tint: #ece8ff;
+    --green: #1fbf4e;
+    --amber: #c2410c;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    font-family: 'Inter', system-ui, sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+    -webkit-font-smoothing: antialiased;
+    font-feature-settings: 'cv11', 'ss01', 'ss03';
+    line-height: 1.5;
+  }
+  .mono { font-family: 'JetBrains Mono', monospace; }
+
+  /* dimmed dashboard underneath (visual cue only) */
+  .scene {
+    min-height: 100vh;
+    display: flex; align-items: flex-start; justify-content: center;
+    padding: 88px 40px 120px;
+    background:
+      linear-gradient(rgba(250,250,248,.88), rgba(250,250,248,.88)),
+      repeating-linear-gradient(
+        45deg,
+        transparent 0 16px,
+        rgba(14,14,12,.03) 16px 18px
+      );
+  }
+
+  .panel {
+    width: 640px;
+    max-width: 100%;
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 22px;
+    box-shadow: 0 60px 120px -40px rgba(14,14,12,.18), 0 20px 60px -20px rgba(14,14,12,.08);
+    overflow: hidden;
+  }
+
+  .panel-head {
+    padding: 28px 36px 0;
+  }
+  .panel-crumb {
+    font-size: 11px; text-transform: uppercase; letter-spacing: 0.12em;
+    font-weight: 600; color: var(--muted); margin-bottom: 14px;
+  }
+  .panel-head h1 {
+    font-size: 36px;
+    font-weight: 700;
+    letter-spacing: -0.025em;
+    line-height: 1.05;
+    margin: 0;
+  }
+
+  .tabs {
+    display: flex;
+    gap: 32px;
+    padding: 28px 36px 0;
+    border-bottom: 1px solid var(--line);
+  }
+  .tab {
+    padding: 14px 0 16px;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--muted);
+    text-decoration: none;
+    cursor: pointer;
+    border-bottom: 2px solid transparent;
+    margin-bottom: -1px;
+  }
+  .tab.active {
+    color: var(--ink);
+    border-bottom-color: var(--ink);
+  }
+
+  .panel-body { padding: 36px; }
+
+  /* ============ INVITE TAB ============ */
+  .invite-row {
+    display: grid;
+    grid-template-columns: 1fr auto auto;
+    gap: 10px;
+    margin-bottom: 28px;
+  }
+  .invite-input {
+    padding: 16px 20px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    font-size: 14px;
+    color: var(--ink);
+    background: var(--bg-soft);
+    outline: none;
+  }
+  .invite-input:focus { border-color: var(--ink); background: var(--card); }
+  .invite-input::placeholder { color: var(--muted-2); }
+  .role-select {
+    padding: 16px 18px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    font-size: 14px;
+    font-weight: 600;
+    background: var(--bg-soft);
+    color: var(--ink);
+    cursor: pointer;
+    outline: none;
+  }
+  .invite-btn {
+    padding: 16px 24px;
+    background: var(--ink);
+    color: var(--bg);
+    border: none;
+    border-radius: 12px;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  .collab-label {
+    font-size: 11px; text-transform: uppercase; letter-spacing: 0.12em;
+    font-weight: 600; color: var(--muted); margin-bottom: 14px;
+  }
+  .collab-list { display: flex; flex-direction: column; }
+  .collab {
+    display: grid;
+    grid-template-columns: 40px 1fr auto auto;
+    gap: 14px;
+    align-items: center;
+    padding: 14px 0;
+    border-bottom: 1px solid var(--line);
+  }
+  .collab:last-child { border-bottom: none; }
+  .collab .av {
+    width: 40px; height: 40px; border-radius: 50%;
+    background: linear-gradient(135deg, #c2410c, #3d2bff);
+    display: grid; place-items: center;
+    color: white; font-size: 13px; font-weight: 700;
+  }
+  .collab .av.v2 { background: linear-gradient(135deg, #1fbf4e, #3d2bff); }
+  .collab .av.v3 { background: linear-gradient(135deg, #9a948a, #0e0e0c); }
+  .collab .name { font-size: 14px; font-weight: 600; letter-spacing: -0.005em; }
+  .collab .email { font-family: 'JetBrains Mono', monospace; font-size: 11px; color: var(--muted); margin-top: 2px; }
+  .role-pill {
+    padding: 5px 11px;
+    background: var(--bg-soft);
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--ink-2);
+  }
+  .remove {
+    font-size: 12px;
+    color: var(--muted);
+    text-decoration: none;
+    cursor: pointer;
+  }
+  .remove:hover { color: var(--ink); }
+
+  /* ============ MAKE PUBLIC TAB (second view, shown stacked) ============ */
+  .public-pane {
+    margin-top: 64px;
+    padding: 32px;
+    background: var(--bg-soft);
+    border: 1px dashed var(--line-2);
+    border-radius: 16px;
+  }
+  .public-pane .ann {
+    font-size: 10px;
+    font-family: 'JetBrains Mono', monospace;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    color: var(--muted-2);
+    margin-bottom: 14px;
+  }
+  .public-pane h2 {
+    font-size: 24px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    margin: 0 0 10px;
+  }
+  .public-pane p {
+    font-size: 14px;
+    color: var(--muted);
+    margin: 0 0 22px;
+    max-width: 460px;
+    line-height: 1.55;
+  }
+
+  .preview {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 24px 26px;
+    display: grid;
+    grid-template-columns: 44px 1fr auto;
+    gap: 16px;
+    align-items: center;
+    margin-bottom: 24px;
+  }
+  .preview .icon {
+    width: 44px; height: 44px;
+    background: var(--ink);
+    border-radius: 10px;
+    display: grid; place-items: center;
+  }
+  .preview .icon svg { width: 24px; height: 24px; }
+  .preview-info .name { font-size: 16px; font-weight: 700; letter-spacing: -0.01em; }
+  .preview-info .desc { font-size: 12px; color: var(--muted); margin-top: 3px; }
+  .preview-info .url { font-family: 'JetBrains Mono', monospace; font-size: 10px; color: var(--muted-2); margin-top: 8px; }
+  .preview-chip {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    padding: 5px 10px;
+    background: var(--bg-soft);
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+  }
+
+  .public-actions { display: flex; gap: 10px; }
+  .btn-primary {
+    padding: 14px 24px;
+    background: var(--ink);
+    color: var(--bg);
+    border: none;
+    border-radius: 10px;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .btn-secondary {
+    padding: 14px 22px;
+    background: transparent;
+    color: var(--ink);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+</style>
+</head>
+<body>
+
+<div class="scene">
+  <div class="panel">
+
+    <div class="panel-head">
+      <div class="panel-crumb">OpenKeyword &middot; Access</div>
+      <h1>Share this app</h1>
+    </div>
+
+    <div class="tabs">
+      <a class="tab active" href="#">Invite</a>
+      <a class="tab" href="#">Make public</a>
+    </div>
+
+    <div class="panel-body">
+
+      <!-- INVITE TAB ACTIVE -->
+      <div class="invite-row">
+        <input class="invite-input" type="email" placeholder="name@company.com or @handle" />
+        <select class="role-select">
+          <option>Run</option>
+          <option>View</option>
+          <option>Edit</option>
+        </select>
+        <button class="invite-btn">Invite</button>
+      </div>
+
+      <div class="collab-label">People with access (3)</div>
+      <div class="collab-list">
+        <div class="collab">
+          <div class="av">FD</div>
+          <div>
+            <div class="name">Federico De Ponte</div>
+            <div class="email">federico@floom.dev</div>
+          </div>
+          <div class="role-pill">Owner</div>
+          <div></div>
+        </div>
+        <div class="collab">
+          <div class="av v2">SW</div>
+          <div>
+            <div class="name">Sam Webperf</div>
+            <div class="email">sam@samwebperf.dev</div>
+          </div>
+          <div class="role-pill">Edit</div>
+          <a class="remove" href="#">Remove</a>
+        </div>
+        <div class="collab">
+          <div class="av v3">MD</div>
+          <div>
+            <div class="name">Mira Dev</div>
+            <div class="email">mira@mira.dev</div>
+          </div>
+          <div class="role-pill">Run</div>
+          <a class="remove" href="#">Remove</a>
+        </div>
+      </div>
+
+      <!-- MAKE PUBLIC TAB (second view, annotated) -->
+      <div class="public-pane">
+        <div class="ann">annotation &middot; second tab view shown in context</div>
+        <h2>Make this app public?</h2>
+        <p>It will appear in the Floom Marketplace, get its own landing page, and anyone will be able to run it. You stay the owner.</p>
+
+        <div class="preview">
+          <div class="icon">
+            <svg viewBox="0 0 24 24" fill="none">
+              <circle cx="10" cy="12" r="4" fill="#3d2bff"/>
+              <circle cx="16" cy="12" r="4" fill="none" stroke="#fafaf8" stroke-width="1.6"/>
+            </svg>
+          </div>
+          <div class="preview-info">
+            <div class="name">OpenKeyword</div>
+            <div class="desc">Paste any URL. Get the 20 keywords it ranks for, clustered by intent.</div>
+            <div class="url">floom.dev/a/openkeyword</div>
+          </div>
+          <div class="preview-chip">Preview</div>
+        </div>
+
+        <div class="public-actions">
+          <button class="btn-primary">Go public</button>
+          <button class="btn-secondary">Keep private</button>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+</body>
+</html>

@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Versions  /  OpenKeyword  /  Floom apps</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #fafaf8;
+    --bg-soft: #f2f0ea;
+    --card: #ffffff;
+    --ink: #0e0e0c;
+    --ink-2: #27241f;
+    --muted: #6a665c;
+    --muted-2: #9a948a;
+    --line: #e8e4d8;
+    --line-2: #d8d2c2;
+    --accent: #3d2bff;
+    --accent-tint: #ece8ff;
+    --green: #1fbf4e;
+    --amber: #c2410c;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    font-family: 'Inter', system-ui, sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+    -webkit-font-smoothing: antialiased;
+    font-feature-settings: 'cv11', 'ss01', 'ss03';
+    line-height: 1.5;
+  }
+  .mono { font-family: 'JetBrains Mono', monospace; }
+  .tnum { font-variant-numeric: tabular-nums; }
+
+  .top {
+    position: sticky; top: 0; z-index: 30;
+    background: rgba(250,250,248,.85);
+    backdrop-filter: saturate(180%) blur(14px);
+    border-bottom: 1px solid var(--line);
+  }
+  .top-inner {
+    max-width: 1200px; margin: 0 auto;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 16px 40px;
+  }
+  .top-left { display: flex; align-items: center; gap: 12px; }
+  .brand-mark {
+    width: 26px; height: 26px; border-radius: 7px;
+    background: var(--ink); color: var(--bg);
+    display: grid; place-items: center;
+    font-weight: 700; font-size: 12px; position: relative;
+  }
+  .brand-mark::after { content: ""; position: absolute; right: 3px; bottom: 3px; width: 4px; height: 4px; border-radius: 50%; background: var(--accent); }
+  .crumb { font-size: 13px; color: var(--muted); }
+  .crumb strong { color: var(--ink); font-weight: 600; }
+  .btn-ghost {
+    padding: 9px 14px;
+    background: transparent;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--ink-2);
+    text-decoration: none;
+  }
+
+  .page {
+    display: grid;
+    grid-template-columns: 1fr 420px;
+    min-height: calc(100vh - 66px);
+  }
+
+  /* ============ MAIN COLUMN ============ */
+  .main {
+    padding: 88px 40px 120px;
+  }
+  .main-inner {
+    max-width: 720px;
+    margin: 0 auto;
+  }
+  .eyebrow {
+    font-size: 11px; text-transform: uppercase; letter-spacing: 0.12em;
+    font-weight: 600; color: var(--muted); margin-bottom: 16px;
+  }
+  h1 {
+    font-size: 72px;
+    font-weight: 800;
+    letter-spacing: -0.04em;
+    line-height: 0.92;
+    margin: 0 0 22px;
+  }
+  .lede {
+    font-size: 19px;
+    color: var(--ink-2);
+    line-height: 1.55;
+    margin: 0 0 56px;
+    max-width: 560px;
+  }
+
+  /* ============ TIMELINE ============ */
+  .timeline {
+    display: flex; flex-direction: column;
+  }
+  .version {
+    position: relative;
+    padding: 26px 24px 26px 28px;
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    margin-bottom: 10px;
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    gap: 20px;
+    align-items: center;
+    cursor: pointer;
+    transition: background 0.15s;
+  }
+  .version:hover { background: var(--bg-soft); }
+  .version.live {
+    /* one exception: LIVE indicator as a 2px accent bar, status signal only */
+    border-left: 2px solid var(--green);
+    background: var(--card);
+  }
+  .version.live:hover { background: #f6fdf7; }
+  .version.selected {
+    border-color: var(--ink);
+    background: var(--bg-soft);
+  }
+
+  .v-num {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--ink);
+    min-width: 46px;
+    font-variant-numeric: tabular-nums;
+  }
+  .v-info .msg {
+    font-size: 15px;
+    font-weight: 600;
+    letter-spacing: -0.005em;
+    color: var(--ink);
+    margin-bottom: 4px;
+  }
+  .v-info .meta {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--muted);
+  }
+  .v-info .meta strong { color: var(--ink-2); font-weight: 600; }
+  .v-right { display: flex; align-items: center; gap: 18px; }
+  .v-spark { width: 90px; height: 30px; }
+  .v-pill {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    padding: 5px 10px;
+    border-radius: 6px;
+    min-width: 76px;
+    text-align: center;
+  }
+  .v-pill.live {
+    background: rgba(31,191,78,.12);
+    color: var(--green);
+    border: 1px solid rgba(31,191,78,.3);
+  }
+  .v-pill.preview {
+    background: var(--accent-tint);
+    color: var(--accent);
+    border: 1px solid rgba(61,43,255,.25);
+  }
+  .v-pill.draft {
+    background: var(--bg-soft);
+    color: var(--muted);
+    border: 1px solid var(--line);
+  }
+  .v-pill.archived {
+    background: var(--bg-soft);
+    color: var(--muted-2);
+    border: 1px solid var(--line);
+  }
+
+  /* ============ DRAWER ============ */
+  .drawer {
+    border-left: 1px solid var(--line);
+    background: var(--card);
+    padding: 88px 40px 120px;
+    position: sticky;
+    top: 66px;
+    height: calc(100vh - 66px);
+    overflow-y: auto;
+  }
+  .drawer-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    color: var(--muted-2);
+    margin-bottom: 14px;
+  }
+  .drawer h2 {
+    font-size: 28px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    margin: 0 0 8px;
+  }
+  .drawer .sub {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--muted);
+    margin-bottom: 24px;
+  }
+  .drawer-actions {
+    display: flex; gap: 8px;
+    margin-bottom: 36px;
+  }
+  .drawer-actions .btn {
+    padding: 10px 16px;
+    border-radius: 9px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    border: none;
+  }
+  .btn-promote { background: var(--ink); color: var(--bg); }
+  .btn-rollback { background: transparent; color: var(--ink); border: 1px solid var(--line); }
+  .btn-view { background: transparent; color: var(--ink-2); border: 1px solid var(--line); }
+
+  .diff-label {
+    font-size: 11px; text-transform: uppercase; letter-spacing: 0.12em;
+    font-weight: 600; color: var(--muted); margin-bottom: 14px;
+  }
+  .diff {
+    background: var(--bg-soft);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 18px 20px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    line-height: 1.8;
+    color: var(--ink-2);
+    overflow-x: auto;
+  }
+  .diff .hunk { color: var(--muted-2); }
+  .diff .add { color: var(--green); background: rgba(31,191,78,.05); display: block; }
+  .diff .rem { color: #c22f1c; background: rgba(194,47,28,.05); display: block; text-decoration: line-through; text-decoration-color: rgba(194,47,28,.3); }
+  .diff .ctx { color: var(--muted); display: block; }
+</style>
+</head>
+<body>
+
+<div class="top">
+  <div class="top-inner">
+    <div class="top-left">
+      <div class="brand-mark">f</div>
+      <div class="crumb">OpenKeyword &middot; <strong>Versions</strong></div>
+    </div>
+    <a class="btn-ghost" href="#">Back to app</a>
+  </div>
+</div>
+
+<div class="page">
+
+  <!-- MAIN TIMELINE -->
+  <div class="main">
+    <div class="main-inner">
+      <div class="eyebrow">12 versions</div>
+      <h1>History.</h1>
+      <p class="lede">Every change lives forever. Roll back to any version in one click.</p>
+
+      <div class="timeline">
+
+        <div class="version live">
+          <div class="v-num tnum">v12</div>
+          <div class="v-info">
+            <div class="msg">Better intent clustering, drop low-volume noise</div>
+            <div class="meta">today 14:22 &middot; <strong>Federico</strong> &middot; +84 &minus;22</div>
+          </div>
+          <div class="v-right">
+            <svg class="v-spark" viewBox="0 0 90 30"><path d="M0 24 L10 22 L20 18 L30 20 L40 14 L50 16 L60 10 L70 12 L80 6 L90 8" fill="none" stroke="#1fbf4e" stroke-width="1.5"/></svg>
+            <div class="v-pill live">Live</div>
+          </div>
+        </div>
+
+        <div class="version selected">
+          <div class="v-num tnum">v11</div>
+          <div class="v-info">
+            <div class="msg">Try fixing the "notion.so" edge case</div>
+            <div class="meta">2 days ago &middot; <strong>Federico</strong> &middot; +12 &minus;4</div>
+          </div>
+          <div class="v-right">
+            <svg class="v-spark" viewBox="0 0 90 30"><path d="M0 22 L10 20 L20 24 L30 18 L40 20 L50 14 L60 16 L70 12 L80 14 L90 10" fill="none" stroke="#3d2bff" stroke-width="1.5"/></svg>
+            <div class="v-pill preview">Preview</div>
+          </div>
+        </div>
+
+        <div class="version">
+          <div class="v-num tnum">v10</div>
+          <div class="v-info">
+            <div class="msg">Add semrush fallback when serpapi 429s</div>
+            <div class="meta">5 days ago &middot; <strong>Federico</strong> &middot; +156 &minus;18</div>
+          </div>
+          <div class="v-right">
+            <svg class="v-spark" viewBox="0 0 90 30"><path d="M0 16 L10 18 L20 14 L30 20 L40 12 L50 16 L60 10 L70 14 L80 8 L90 12" fill="none" stroke="#9a948a" stroke-width="1.5"/></svg>
+            <div class="v-pill archived">Archived</div>
+          </div>
+        </div>
+
+        <div class="version">
+          <div class="v-num tnum">v9</div>
+          <div class="v-info">
+            <div class="msg">Rough draft for weekly digest feature</div>
+            <div class="meta">1 week ago &middot; <strong>Federico</strong> &middot; +41 &minus;0</div>
+          </div>
+          <div class="v-right">
+            <svg class="v-spark" viewBox="0 0 90 30"><path d="M0 25 L10 23 L20 26 L30 22 L40 24 L50 20 L60 22 L70 19 L80 21 L90 18" fill="none" stroke="#d8d2c2" stroke-width="1.5"/></svg>
+            <div class="v-pill draft">Draft</div>
+          </div>
+        </div>
+
+        <div class="version">
+          <div class="v-num tnum">v8</div>
+          <div class="v-info">
+            <div class="msg">Reduce token count on the summary prompt</div>
+            <div class="meta">10 days ago &middot; <strong>Federico</strong> &middot; +6 &minus;24</div>
+          </div>
+          <div class="v-right">
+            <svg class="v-spark" viewBox="0 0 90 30"><path d="M0 14 L10 16 L20 12 L30 18 L40 14 L50 10 L60 12 L70 8 L80 10 L90 6" fill="none" stroke="#9a948a" stroke-width="1.5"/></svg>
+            <div class="v-pill archived">Archived</div>
+          </div>
+        </div>
+
+        <div class="version">
+          <div class="v-num tnum">v7</div>
+          <div class="v-info">
+            <div class="msg">Add JSON output format for MCP clients</div>
+            <div class="meta">2 weeks ago &middot; <strong>Sam Webperf</strong> &middot; +72 &minus;8</div>
+          </div>
+          <div class="v-right">
+            <svg class="v-spark" viewBox="0 0 90 30"><path d="M0 18 L10 20 L20 16 L30 22 L40 18 L50 14 L60 16 L70 12 L80 14 L90 10" fill="none" stroke="#9a948a" stroke-width="1.5"/></svg>
+            <div class="v-pill archived">Archived</div>
+          </div>
+        </div>
+
+        <div class="version">
+          <div class="v-num tnum">v6</div>
+          <div class="v-info">
+            <div class="msg">First public version</div>
+            <div class="meta">3 weeks ago &middot; <strong>Federico</strong> &middot; +480 &minus;212</div>
+          </div>
+          <div class="v-right">
+            <svg class="v-spark" viewBox="0 0 90 30"><path d="M0 24 L10 20 L20 22 L30 16 L40 18 L50 12 L60 14 L70 8 L80 10 L90 6" fill="none" stroke="#9a948a" stroke-width="1.5"/></svg>
+            <div class="v-pill archived">Archived</div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- DRAWER: v11 diff -->
+  <div class="drawer">
+    <div class="drawer-label">Version 11 &middot; diff vs live</div>
+    <h2>Try fixing the notion.so edge case</h2>
+    <div class="sub">2 days ago &middot; Federico &middot; commit <span>8b3f4c2</span></div>
+
+    <div class="drawer-actions">
+      <button class="btn btn-promote">Promote to live</button>
+      <button class="btn btn-rollback">Rollback here</button>
+      <button class="btn btn-view">Open</button>
+    </div>
+
+    <div class="diff-label">Changed</div>
+    <div class="diff">
+<span class="hunk">@@ run.py +47,12 @@</span>
+<span class="ctx">  def cluster_keywords(results, intent):</span>
+<span class="ctx">      groups = defaultdict(list)</span>
+<span class="rem">-     threshold = 0.65</span>
+<span class="add">+     threshold = 0.72  # notion.so was over-merging</span>
+<span class="ctx">      for kw, score in results:</span>
+<span class="add">+         if kw in SKIP_DOMAINS:</span>
+<span class="add">+             continue</span>
+<span class="ctx">          if score &gt; threshold:</span>
+<span class="ctx">              groups[intent].append(kw)</span>
+<span class="ctx">      return groups</span>
+    </div>
+  </div>
+
+</div>
+
+</body>
+</html>

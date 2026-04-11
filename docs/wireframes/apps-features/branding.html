@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Branding  /  OpenKeyword  /  Floom apps</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #fafaf8;
+    --bg-soft: #f2f0ea;
+    --card: #ffffff;
+    --ink: #0e0e0c;
+    --ink-2: #27241f;
+    --muted: #6a665c;
+    --muted-2: #9a948a;
+    --line: #e8e4d8;
+    --line-2: #d8d2c2;
+    --accent: #3d2bff;
+    --accent-tint: #ece8ff;
+    --green: #1fbf4e;
+    --amber: #c2410c;
+
+    /* app-level branding (what the user is editing) */
+    --app-accent: #c2410c;
+    --app-accent-tint: #fbe4ce;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    font-family: 'Inter', system-ui, sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+    -webkit-font-smoothing: antialiased;
+    font-feature-settings: 'cv11', 'ss01', 'ss03';
+    line-height: 1.5;
+  }
+  .mono { font-family: 'JetBrains Mono', monospace; }
+
+  .top {
+    position: sticky; top: 0; z-index: 30;
+    background: rgba(250,250,248,.85);
+    backdrop-filter: saturate(180%) blur(14px);
+    border-bottom: 1px solid var(--line);
+  }
+  .top-inner {
+    max-width: 1440px; margin: 0 auto;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 16px 40px;
+  }
+  .top-left { display: flex; align-items: center; gap: 12px; }
+  .brand-mark {
+    width: 26px; height: 26px; border-radius: 7px;
+    background: var(--ink); color: var(--bg);
+    display: grid; place-items: center;
+    font-weight: 700; font-size: 12px; position: relative;
+  }
+  .brand-mark::after { content: ""; position: absolute; right: 3px; bottom: 3px; width: 4px; height: 4px; border-radius: 50%; background: var(--accent); }
+  .crumb { font-size: 13px; color: var(--muted); }
+  .crumb strong { color: var(--ink); font-weight: 600; }
+  .top-right { display: flex; gap: 8px; }
+  .btn-ghost {
+    padding: 9px 14px;
+    background: transparent;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--ink-2);
+    text-decoration: none;
+  }
+  .btn-primary {
+    padding: 9px 18px;
+    background: var(--ink);
+    color: var(--bg);
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 700;
+    border: none;
+    cursor: pointer;
+  }
+
+  /* ============ SPLIT ============ */
+  .page {
+    display: grid;
+    grid-template-columns: 2fr 1fr;
+    min-height: calc(100vh - 66px);
+  }
+
+  /* ============ LEFT: LIVE PREVIEW ============ */
+  .preview-pane {
+    padding: 40px 48px 80px;
+    background: var(--bg);
+    border-right: 1px solid var(--line);
+  }
+  .preview-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    color: var(--muted);
+    margin-bottom: 14px;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .preview-label .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--green); box-shadow: 0 0 0 3px rgba(31,191,78,.18); }
+
+  .preview-frame {
+    background: #fff;
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    overflow: hidden;
+    box-shadow: 0 30px 80px -40px rgba(14,14,12,.15);
+  }
+  .pf-cover {
+    height: 180px;
+    background:
+      linear-gradient(180deg, rgba(14,14,12,.0) 50%, rgba(14,14,12,.4) 100%),
+      radial-gradient(circle at 70% 40%, var(--app-accent-tint), #fbe4ce);
+    position: relative;
+  }
+  .pf-cover::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background:
+      radial-gradient(circle at 30% 70%, rgba(194,65,12,.35), transparent 50%),
+      radial-gradient(circle at 80% 20%, rgba(194,65,12,.18), transparent 50%);
+    pointer-events: none;
+  }
+  .pf-body { padding: 32px 36px 36px; position: relative; }
+  .pf-logo {
+    width: 64px; height: 64px;
+    background: #fff;
+    border: 3px solid #fff;
+    border-radius: 16px;
+    margin-top: -56px;
+    margin-bottom: 20px;
+    display: grid; place-items: center;
+    box-shadow: 0 8px 24px -10px rgba(14,14,12,.2);
+  }
+  .pf-logo svg { width: 36px; height: 36px; }
+  .pf-title {
+    font-size: 40px;
+    font-weight: 800;
+    letter-spacing: -0.03em;
+    line-height: 0.98;
+    margin: 0 0 12px;
+  }
+  .pf-pitch {
+    font-size: 15px;
+    color: var(--muted);
+    margin: 0 0 24px;
+    max-width: 500px;
+  }
+  .pf-actions { display: flex; gap: 10px; margin-bottom: 24px; }
+  .pf-run {
+    padding: 12px 22px;
+    background: var(--app-accent);
+    color: #fff;
+    border: none;
+    border-radius: 10px;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .pf-upvote {
+    padding: 12px 18px;
+    background: #fff;
+    border: 1.5px solid var(--line);
+    border-radius: 10px;
+    font-size: 13px;
+    font-weight: 700;
+    display: flex; align-items: center; gap: 8px;
+    cursor: pointer;
+  }
+  .pf-upvote svg { width: 12px; height: 12px; color: var(--app-accent); }
+
+  .pf-stub {
+    background: var(--bg-soft);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 14px 18px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--muted);
+  }
+  .pf-stub strong { color: var(--ink); }
+
+  .preview-tag {
+    display: inline-block;
+    margin-top: 18px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    color: var(--muted-2);
+  }
+
+  /* ============ RIGHT: SETTINGS ============ */
+  .settings-pane {
+    padding: 40px 40px 80px;
+    background: var(--card);
+  }
+  .settings-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    color: var(--muted);
+    margin-bottom: 14px;
+  }
+  .settings-pane h1 {
+    font-size: 32px;
+    font-weight: 700;
+    letter-spacing: -0.025em;
+    margin: 0 0 40px;
+  }
+
+  .field { margin-bottom: 32px; }
+  .field-label {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--ink);
+    margin-bottom: 10px;
+  }
+  .field-sub {
+    font-size: 12px;
+    color: var(--muted);
+    line-height: 1.5;
+    margin-bottom: 14px;
+  }
+
+  /* color picker */
+  .swatches {
+    display: grid;
+    grid-template-columns: repeat(8, 1fr);
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+  .sw {
+    aspect-ratio: 1;
+    border-radius: 10px;
+    cursor: pointer;
+    position: relative;
+    border: 1px solid rgba(14,14,12,.08);
+  }
+  .sw.active {
+    box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--ink);
+  }
+  .custom-color-row {
+    display: flex; gap: 8px; align-items: center;
+  }
+  .custom-color-row .hex {
+    flex: 1;
+    padding: 12px 14px;
+    background: var(--bg-soft);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--ink);
+    outline: none;
+  }
+
+  /* upload dropzones */
+  .drop {
+    padding: 22px 20px;
+    background: var(--bg-soft);
+    border: 1.5px dashed var(--line-2);
+    border-radius: 12px;
+    text-align: center;
+    cursor: pointer;
+  }
+  .drop-title { font-size: 13px; font-weight: 600; color: var(--ink); margin-bottom: 4px; }
+  .drop-sub { font-size: 11px; color: var(--muted); font-family: 'JetBrains Mono', monospace; }
+
+  /* collapsible */
+  .expand {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 14px 18px;
+    background: var(--bg-soft);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--ink-2);
+    cursor: pointer;
+  }
+  .expand-sub {
+    font-size: 10px;
+    color: var(--muted);
+    font-family: 'JetBrains Mono', monospace;
+  }
+  .expand::after {
+    content: "+";
+    font-family: 'JetBrains Mono', monospace;
+    color: var(--muted-2);
+  }
+
+  .reset {
+    display: block;
+    margin: 40px auto 0;
+    padding: 11px 20px;
+    background: transparent;
+    border: none;
+    font-size: 12px;
+    color: var(--muted);
+    text-decoration: underline;
+    cursor: pointer;
+  }
+</style>
+</head>
+<body>
+
+<div class="top">
+  <div class="top-inner">
+    <div class="top-left">
+      <div class="brand-mark">f</div>
+      <div class="crumb">OpenKeyword &middot; <strong>Branding</strong></div>
+    </div>
+    <div class="top-right">
+      <a class="btn-ghost" href="#">Discard</a>
+      <button class="btn-primary">Save</button>
+    </div>
+  </div>
+</div>
+
+<div class="page">
+
+  <!-- LEFT: LIVE PREVIEW -->
+  <div class="preview-pane">
+    <div class="preview-label"><span class="dot"></span>Live preview &middot; floom.dev/a/openkeyword</div>
+
+    <div class="preview-frame">
+      <div class="pf-cover"></div>
+      <div class="pf-body">
+        <div class="pf-logo">
+          <svg viewBox="0 0 36 36" fill="none">
+            <circle cx="13" cy="18" r="6" fill="#c2410c"/>
+            <circle cx="23" cy="18" r="6" fill="none" stroke="#0e0e0c" stroke-width="2.2"/>
+          </svg>
+        </div>
+        <h2 class="pf-title">OpenKeyword</h2>
+        <p class="pf-pitch">Paste any URL. Get the 20 keywords it ranks for, clustered by intent.</p>
+        <div class="pf-actions">
+          <button class="pf-run">Try it</button>
+          <button class="pf-upvote">
+            <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2 3 13h6v9h6v-9h6z"/></svg>
+            1,284
+          </button>
+        </div>
+        <div class="pf-stub">Run form at top &middot; <strong>form preview</strong> stubbed</div>
+      </div>
+    </div>
+
+    <div class="preview-tag">Preview updates as you edit on the right.</div>
+  </div>
+
+  <!-- RIGHT: SETTINGS -->
+  <div class="settings-pane">
+    <div class="settings-label">Per-app branding</div>
+    <h1>Make it yours.</h1>
+
+    <div class="field">
+      <div class="field-label">Accent color</div>
+      <div class="field-sub">Used for the CTA button, upvote arrow, and cover tint.</div>
+      <div class="swatches">
+        <div class="sw" style="background:#0e0e0c"></div>
+        <div class="sw" style="background:#3d2bff"></div>
+        <div class="sw active" style="background:#c2410c"></div>
+        <div class="sw" style="background:#1fbf4e"></div>
+        <div class="sw" style="background:#c22f1c"></div>
+        <div class="sw" style="background:#e8a21c"></div>
+        <div class="sw" style="background:#7c3aed"></div>
+        <div class="sw" style="background:#0ea5e9"></div>
+      </div>
+      <div class="custom-color-row">
+        <input class="hex" type="text" value="#c2410c" />
+      </div>
+    </div>
+
+    <div class="field">
+      <div class="field-label">Cover image</div>
+      <div class="field-sub">Appears as a header on the app page. Landscape, 1600&times;400 recommended.</div>
+      <div class="drop">
+        <div class="drop-title">Drop an image here</div>
+        <div class="drop-sub">or click to upload &middot; PNG/JPG/WebP</div>
+      </div>
+    </div>
+
+    <div class="field">
+      <div class="field-label">Logo</div>
+      <div class="field-sub">Sits on top of the cover image. Square, 512&times;512 recommended.</div>
+      <div class="drop">
+        <div class="drop-title">Drop a square logo</div>
+        <div class="drop-sub">SVG preferred</div>
+      </div>
+    </div>
+
+    <div class="field">
+      <div class="field-label">Custom CSS</div>
+      <div class="field-sub">Power users only.</div>
+      <div class="expand">
+        <span>Advanced</span>
+        <span class="expand-sub">0 overrides</span>
+      </div>
+    </div>
+
+    <button class="reset">Reset to Floom default</button>
+  </div>
+
+</div>
+
+</body>
+</html>

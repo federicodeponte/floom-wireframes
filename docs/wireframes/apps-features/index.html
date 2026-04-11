@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<!--
+  Floom apps features wireframes  /  pattern references for the power-feature layer.
+
+  Saved to /opt/floom-apps/docs/wireframes/apps-features/ on branch apps-launch.
+
+  This wave is a SIBLING to apps-v2. apps-v2 shows the primary flows
+  (gallery, public app page, consumer form, private app page, iteration loop,
+  preview, sharing). apps-features shows everything that powers those flows:
+  tri-interface layout (API + MCP + UI), scheduling, invites + go-public,
+  rate limits, the novel test-mode-override pattern, versioning, per-app
+  branding, community signals (upvote/comment/star + agent comments),
+  SEO landing page, and AI search over the gallery.
+
+  The design system is inherited from apps-v2: warm #fafaf8 body, #3d2bff
+  reserved for one accent per screen, #1fbf4e for live, #c2410c for needs-setup,
+  Inter display 40-96px, JetBrains Mono for data, no emojis, no text-in-circles,
+  no colored left borders (one exception: the LIVE version indicator in versioning.html),
+  no gradient-per-card ornamentation.
+
+  One feature per file. One primary action per screen. Consumer simplicity.
+-->
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Floom apps features  /  Wireframes</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg:         #fafaf8;
+    --bg-soft:    #f2f0ea;
+    --card:       #ffffff;
+    --ink:        #0e0e0c;
+    --ink-2:      #27241f;
+    --muted:      #6a665c;
+    --muted-2:    #9a948a;
+    --line:       #e8e4d8;
+    --line-2:     #d8d2c2;
+    --accent:     #3d2bff;
+    --accent-tint:#ece8ff;
+    --green:      #1fbf4e;
+    --amber:      #c2410c;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+    -webkit-font-smoothing: antialiased;
+    font-feature-settings: 'cv11', 'ss01', 'ss03';
+    line-height: 1.5;
+  }
+  .mono { font-family: 'JetBrains Mono', ui-monospace, monospace; }
+
+  .wrap { max-width: 880px; margin: 0 auto; padding: 88px 40px 120px; }
+
+  .brand { display: flex; align-items: center; gap: 12px; margin-bottom: 64px; }
+  .brand-mark {
+    width: 36px; height: 36px; border-radius: 10px;
+    background: var(--ink); color: var(--bg);
+    display: grid; place-items: center;
+    font-weight: 700; font-size: 17px; letter-spacing: -0.02em;
+    position: relative;
+  }
+  .brand-mark::after {
+    content: ""; position: absolute; right: 5px; bottom: 5px;
+    width: 6px; height: 6px; border-radius: 50%; background: var(--accent);
+  }
+  .brand-name { font-weight: 600; font-size: 15px; letter-spacing: -0.01em; }
+  .brand-tag {
+    font-size: 11px; color: var(--muted); margin-left: 6px;
+    padding: 3px 9px; border: 1px solid var(--line); border-radius: 999px;
+    background: var(--card);
+  }
+
+  h1 {
+    font-weight: 700;
+    font-size: 64px;
+    line-height: 1.0;
+    letter-spacing: -0.035em;
+    margin: 0 0 24px;
+  }
+  h1 .accent { color: var(--accent); font-weight: 500; font-style: italic; }
+
+  .lede {
+    font-size: 19px;
+    color: var(--ink-2);
+    line-height: 1.55;
+    max-width: 640px;
+    margin: 0 0 48px;
+  }
+
+  .meta {
+    display: flex; gap: 32px; flex-wrap: wrap;
+    padding: 20px 24px;
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    margin-bottom: 88px;
+    font-size: 13px;
+    color: var(--muted);
+  }
+  .meta strong { color: var(--ink); font-weight: 600; }
+  .meta code {
+    font-family: 'JetBrains Mono', monospace;
+    background: var(--bg-soft);
+    padding: 1px 6px;
+    border-radius: 4px;
+    font-size: 12px;
+    color: var(--ink-2);
+  }
+
+  .label {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    font-weight: 600;
+    color: var(--muted);
+    margin-bottom: 18px;
+  }
+
+  .files { display: flex; flex-direction: column; gap: 2px; }
+  .file {
+    display: grid;
+    grid-template-columns: 36px 1fr auto;
+    align-items: center;
+    gap: 20px;
+    padding: 22px 4px;
+    border-bottom: 1px solid var(--line);
+    text-decoration: none;
+    color: inherit;
+    transition: background 0.15s;
+  }
+  .file:hover { background: var(--bg-soft); }
+  .file-num {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--muted-2);
+  }
+  .file-main { min-width: 0; }
+  .file-name {
+    font-size: 17px;
+    font-weight: 600;
+    letter-spacing: -0.015em;
+    margin-bottom: 4px;
+  }
+  .file-desc {
+    font-size: 13px;
+    color: var(--muted);
+    line-height: 1.5;
+  }
+  .file-arrow {
+    font-family: 'JetBrains Mono', monospace;
+    color: var(--muted-2);
+    font-size: 14px;
+  }
+
+  .footer {
+    margin-top: 96px;
+    padding-top: 32px;
+    border-top: 1px solid var(--line);
+    font-size: 12px;
+    color: var(--muted);
+    line-height: 1.7;
+  }
+  .footer a { color: var(--ink-2); text-decoration: underline; text-decoration-color: var(--line); }
+</style>
+</head>
+<body>
+
+<div class="wrap">
+
+  <div class="brand">
+    <div class="brand-mark">f</div>
+    <div class="brand-name">floom apps</div>
+    <div class="brand-tag">features wave</div>
+  </div>
+
+  <h1>power features, <span class="accent">at consumer level</span></h1>
+  <p class="lede">
+    Pattern references for the power layer underneath apps-v2. API + MCP + UI, scheduling, invites, rate limits, test mode, versioning, branding, community signals, SEO, AI search. One feature per file. One primary action per screen.
+  </p>
+
+  <div class="meta">
+    <div><strong>Design system</strong> inherited from <code>apps-v2/</code></div>
+    <div><strong>Goal</strong> ChatGPT-level simplicity</div>
+    <div><strong>Scope</strong> wireframes only, no code</div>
+  </div>
+
+  <div class="label">Files</div>
+
+  <div class="files">
+
+    <a class="file" href="app-landing-seo.html">
+      <div class="file-num">01</div>
+      <div class="file-main">
+        <div class="file-name">app-landing-seo.html</div>
+        <div class="file-desc">Per-app landing page for first-touch discovery. Hero, sample output, inline form, tri-interface card, creator, similar apps.</div>
+      </div>
+      <div class="file-arrow">&rarr;</div>
+    </a>
+
+    <a class="file" href="tri-interface-card.html">
+      <div class="file-num">02</div>
+      <div class="file-main">
+        <div class="file-name">tri-interface-card.html</div>
+        <div class="file-desc">The API + MCP + UI card in isolation. Three small cards, same rhythm. Reusable component.</div>
+      </div>
+      <div class="file-arrow">&rarr;</div>
+    </a>
+
+    <a class="file" href="schedule.html">
+      <div class="file-num">03</div>
+      <div class="file-main">
+        <div class="file-name">schedule.html</div>
+        <div class="file-desc">Scheduling for a single app. Cron presets, human translation, next-run countdown, pause toggle.</div>
+      </div>
+      <div class="file-arrow">&rarr;</div>
+    </a>
+
+    <a class="file" href="invite-public.html">
+      <div class="file-num">04</div>
+      <div class="file-main">
+        <div class="file-name">invite-public.html</div>
+        <div class="file-desc">Invite collaborators and make public. Two calm tabs, no red warnings.</div>
+      </div>
+      <div class="file-arrow">&rarr;</div>
+    </a>
+
+    <a class="file" href="rate-limits.html">
+      <div class="file-num">05</div>
+      <div class="file-main">
+        <div class="file-name">rate-limits.html</div>
+        <div class="file-desc">Owner-level protection. Three sliders, a live usage card, one save button.</div>
+      </div>
+      <div class="file-arrow">&rarr;</div>
+    </a>
+
+    <a class="file" href="test-mode-override.html">
+      <div class="file-num">06</div>
+      <div class="file-main">
+        <div class="file-name">test-mode-override.html</div>
+        <div class="file-desc">Owner funds testing, visitors try instantly, virality loop. Split owner/visitor view.</div>
+      </div>
+      <div class="file-arrow">&rarr;</div>
+    </a>
+
+    <a class="file" href="versioning.html">
+      <div class="file-num">07</div>
+      <div class="file-main">
+        <div class="file-name">versioning.html</div>
+        <div class="file-desc">Version timeline. State pills, usage sparklines, rollback in one click.</div>
+      </div>
+      <div class="file-arrow">&rarr;</div>
+    </a>
+
+    <a class="file" href="branding.html">
+      <div class="file-num">08</div>
+      <div class="file-main">
+        <div class="file-name">branding.html</div>
+        <div class="file-desc">Per-app accent color, cover image, logo. Live preview on the left, 4 settings on the right.</div>
+      </div>
+      <div class="file-arrow">&rarr;</div>
+    </a>
+
+    <a class="file" href="community-signals.html">
+      <div class="file-num">09</div>
+      <div class="file-main">
+        <div class="file-name">community-signals.html</div>
+        <div class="file-desc">Upvotes, comments, stars. Agent comments with subtle labels. Trending velocity chart.</div>
+      </div>
+      <div class="file-arrow">&rarr;</div>
+    </a>
+
+    <a class="file" href="ai-search.html">
+      <div class="file-num">10</div>
+      <div class="file-main">
+        <div class="file-name">ai-search.html</div>
+        <div class="file-desc">Natural-language search over the gallery. ChatGPT-style input, semantic match results, MCP endpoint for agents.</div>
+      </div>
+      <div class="file-arrow">&rarr;</div>
+    </a>
+
+  </div>
+
+  <div class="footer">
+    Sibling wave. See <a href="../apps-v2/index.html">../apps-v2/</a> for the primary flows. Branch <code class="mono">apps-launch</code>. Not shipping code.
+  </div>
+
+</div>
+
+</body>
+</html>

@@ -1,0 +1,504 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Test mode  /  OpenKeyword  /  Floom apps</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #fafaf8;
+    --bg-soft: #f2f0ea;
+    --card: #ffffff;
+    --ink: #0e0e0c;
+    --ink-2: #27241f;
+    --muted: #6a665c;
+    --muted-2: #9a948a;
+    --line: #e8e4d8;
+    --line-2: #d8d2c2;
+    --accent: #3d2bff;
+    --accent-tint: #ece8ff;
+    --green: #1fbf4e;
+    --amber: #c2410c;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    font-family: 'Inter', system-ui, sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+    -webkit-font-smoothing: antialiased;
+    font-feature-settings: 'cv11', 'ss01', 'ss03';
+    line-height: 1.5;
+  }
+  .mono { font-family: 'JetBrains Mono', monospace; }
+  .tnum { font-variant-numeric: tabular-nums; }
+
+  /* ============ HEADER ============ */
+  .hero-head {
+    max-width: 1400px;
+    margin: 0 auto;
+    padding: 88px 40px 56px;
+  }
+  .hero-head .eyebrow {
+    font-size: 11px; text-transform: uppercase; letter-spacing: 0.12em;
+    font-weight: 600; color: var(--muted); margin-bottom: 18px;
+  }
+  .hero-head h1 {
+    font-size: 84px;
+    font-weight: 800;
+    letter-spacing: -0.045em;
+    line-height: 0.9;
+    margin: 0 0 22px;
+    max-width: 860px;
+  }
+  .hero-head .lede {
+    font-size: 20px;
+    color: var(--ink-2);
+    line-height: 1.5;
+    max-width: 680px;
+    margin: 0 0 20px;
+  }
+  .hero-head .ann {
+    display: inline-block;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--ink-2);
+    padding: 8px 14px;
+    background: var(--accent-tint);
+    border-radius: 8px;
+  }
+  .hero-head .ann strong { color: var(--accent); font-weight: 700; }
+
+  /* ============ SPLIT ============ */
+  .split {
+    max-width: 1400px;
+    margin: 0 auto 96px;
+    padding: 0 40px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 32px;
+  }
+
+  .pane {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 22px;
+    padding: 36px 40px;
+    min-height: 720px;
+    display: flex; flex-direction: column;
+  }
+  .pane-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    color: var(--muted);
+    margin-bottom: 6px;
+  }
+  .pane h2 {
+    font-size: 32px;
+    font-weight: 700;
+    letter-spacing: -0.025em;
+    line-height: 1.1;
+    margin: 0 0 24px;
+  }
+
+  /* ============ LEFT: OWNER ============ */
+  .owner-toggle {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 18px 22px;
+    background: var(--bg-soft);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    margin-bottom: 32px;
+  }
+  .owner-toggle .text { font-size: 15px; font-weight: 600; }
+  .owner-toggle .text small { display: block; font-weight: 400; color: var(--muted); font-size: 12px; margin-top: 3px; }
+  .toggle {
+    width: 46px; height: 26px;
+    background: var(--ink);
+    border-radius: 999px;
+    position: relative;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+  .toggle::after {
+    content: "";
+    position: absolute;
+    top: 3px; right: 3px;
+    width: 20px; height: 20px;
+    background: #fff;
+    border-radius: 50%;
+  }
+
+  .field-label {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--ink);
+    margin-bottom: 8px;
+  }
+  .field-sub {
+    font-size: 12px;
+    color: var(--muted);
+    line-height: 1.5;
+    margin-bottom: 14px;
+  }
+  .section { margin-bottom: 28px; }
+
+  .secrets-list {
+    display: flex; flex-direction: column; gap: 2px;
+  }
+  .secret-check {
+    display: grid;
+    grid-template-columns: 22px 1fr auto;
+    gap: 12px;
+    padding: 13px 16px;
+    background: var(--bg-soft);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    align-items: center;
+    cursor: pointer;
+  }
+  .secret-check + .secret-check { margin-top: 6px; }
+  .check {
+    width: 18px; height: 18px;
+    border: 1.5px solid var(--muted-2);
+    border-radius: 5px;
+    background: var(--card);
+  }
+  .check.on {
+    background: var(--ink);
+    border-color: var(--ink);
+    position: relative;
+  }
+  .check.on::after {
+    content: "";
+    position: absolute;
+    left: 4px; top: 1px;
+    width: 5px; height: 10px;
+    border-right: 2px solid #fff;
+    border-bottom: 2px solid #fff;
+    transform: rotate(45deg);
+  }
+  .secret-key {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    color: var(--ink);
+  }
+  .secret-src {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    color: var(--muted-2);
+  }
+
+  .row-two {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+  .ns-input {
+    padding: 14px 16px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--ink);
+    background: var(--bg-soft);
+    outline: none;
+  }
+  .ns-sub { font-size: 11px; color: var(--muted); margin-top: 5px; font-family: 'JetBrains Mono', monospace; }
+
+  .stats-card {
+    background: var(--ink);
+    color: var(--bg);
+    border-radius: 14px;
+    padding: 22px 24px;
+    margin-top: auto;
+    position: relative;
+    overflow: hidden;
+  }
+  .stats-card::before {
+    content: ""; position: absolute; inset: 0;
+    background: radial-gradient(circle at 80% 20%, rgba(61,43,255,.4), transparent 50%);
+    pointer-events: none;
+  }
+  .stats-card > * { position: relative; z-index: 1; }
+  .stats-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    color: rgba(255,255,255,.6);
+    margin-bottom: 14px;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .stats-label .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--green); box-shadow: 0 0 0 3px rgba(31,191,78,.25); }
+  .stats-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 16px;
+  }
+  .stat-v {
+    font-size: 24px;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    color: #fff;
+    font-variant-numeric: tabular-nums;
+  }
+  .stat-k {
+    font-size: 10px;
+    color: rgba(255,255,255,.55);
+    margin-top: 3px;
+    font-family: 'JetBrains Mono', monospace;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+  }
+  .stat-highlight { color: var(--green) !important; }
+
+  .save-row {
+    display: flex; justify-content: flex-end;
+    margin-top: 20px;
+  }
+  .save-btn {
+    padding: 14px 26px;
+    background: var(--ink);
+    color: var(--bg);
+    border: none;
+    border-radius: 10px;
+    font-weight: 700;
+    font-size: 13px;
+    cursor: pointer;
+  }
+
+  /* ============ RIGHT: VISITOR ============ */
+  .pane-visitor {
+    background: var(--bg-soft);
+  }
+  .visitor-frame {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    padding: 36px 40px 40px;
+    flex: 1;
+    display: flex; flex-direction: column;
+  }
+  .visitor-banner {
+    display: flex; align-items: center; gap: 12px;
+    padding: 10px 14px;
+    background: var(--accent-tint);
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--accent);
+    margin-bottom: 28px;
+    align-self: flex-start;
+  }
+  .visitor-banner .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); }
+  .visitor-banner strong { font-weight: 700; }
+
+  .visitor-frame h3 {
+    font-size: 44px;
+    font-weight: 800;
+    letter-spacing: -0.035em;
+    line-height: 1.0;
+    margin: 0 0 12px;
+  }
+  .visitor-frame p {
+    font-size: 14px;
+    color: var(--muted);
+    margin: 0 0 32px;
+  }
+  .visitor-form {
+    background: var(--bg);
+    border: 1.5px solid var(--line);
+    border-radius: 14px;
+    padding: 7px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 20px;
+  }
+  .visitor-form .prefix { padding: 14px 0 14px 16px; font-size: 15px; color: var(--muted-2); }
+  .visitor-form input {
+    flex: 1;
+    padding: 14px 4px;
+    border: none;
+    background: transparent;
+    font-size: 15px;
+    font-weight: 500;
+    outline: none;
+  }
+  .visitor-form button {
+    padding: 14px 20px;
+    background: var(--ink);
+    color: var(--bg);
+    border: none;
+    border-radius: 9px;
+    font-weight: 700;
+    font-size: 13px;
+    cursor: pointer;
+  }
+  .visitor-counter {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 14px 18px;
+    background: var(--bg);
+    border: 1px dashed var(--line);
+    border-radius: 12px;
+    font-size: 12px;
+    color: var(--muted);
+    margin-top: auto;
+  }
+  .visitor-counter strong { color: var(--ink); font-weight: 700; }
+  .counter-cta {
+    padding: 7px 14px;
+    background: var(--ink);
+    color: var(--bg);
+    border: none;
+    border-radius: 7px;
+    font-size: 11px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .visitor-note {
+    margin-top: 22px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    color: var(--muted-2);
+    line-height: 1.7;
+  }
+  .visitor-note strong { color: var(--accent); font-weight: 700; }
+</style>
+</head>
+<body>
+
+<div class="hero-head">
+  <div class="eyebrow">Test mode</div>
+  <h1>Let strangers try it.<br>On your tab.</h1>
+  <p class="lede">
+    You override the secrets for a capped budget. Visitors run the real app, no signup. They see it work. They sign up.
+  </p>
+  <div class="ann"><strong>virality loop</strong> &middot; Owner funds testing &middot; Visitors try instantly &middot; Visitors become paying users</div>
+</div>
+
+<div class="split">
+
+  <!-- ============ LEFT: OWNER VIEW ============ -->
+  <div class="pane">
+    <div class="pane-label">Owner view</div>
+    <h2>Test mode settings</h2>
+
+    <div class="owner-toggle">
+      <div class="text">
+        Test mode
+        <small>Strangers can run this app for free up to your caps.</small>
+      </div>
+      <div class="toggle"></div>
+    </div>
+
+    <div class="section">
+      <div class="field-label">Secrets to override</div>
+      <p class="field-sub">Pick which of your secrets visitors can use. Anything unchecked stays private to you.</p>
+      <div class="secrets-list">
+        <label class="secret-check">
+          <div class="check on"></div>
+          <div>
+            <div class="secret-key">OPENAI_API_KEY</div>
+            <div class="secret-src">used by /run step 2</div>
+          </div>
+          <div class="secret-src">$0.02/call</div>
+        </label>
+        <label class="secret-check">
+          <div class="check on"></div>
+          <div>
+            <div class="secret-key">SERPAPI_KEY</div>
+            <div class="secret-src">used by /run step 1</div>
+          </div>
+          <div class="secret-src">$0.005/call</div>
+        </label>
+        <label class="secret-check">
+          <div class="check"></div>
+          <div>
+            <div class="secret-key">POSTMARK_TOKEN</div>
+            <div class="secret-src">used by /notify (disabled in test)</div>
+          </div>
+          <div class="secret-src">private</div>
+        </label>
+        <label class="secret-check">
+          <div class="check"></div>
+          <div>
+            <div class="secret-key">STRIPE_SECRET_KEY</div>
+            <div class="secret-src">used by /charge (disabled in test)</div>
+          </div>
+          <div class="secret-src">private</div>
+        </label>
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="row-two">
+        <div>
+          <div class="field-label">Monthly cap</div>
+          <p class="field-sub">App pauses test mode at the cap.</p>
+          <input class="ns-input" type="text" value="$50" />
+          <div class="ns-sub">~2,500 runs at $0.02 avg</div>
+        </div>
+        <div>
+          <div class="field-label">Per visitor</div>
+          <p class="field-sub">Rate-limited by IP + fingerprint.</p>
+          <input class="ns-input" type="text" value="5 runs" />
+          <div class="ns-sub">per 24 hours</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="stats-card">
+      <div class="stats-label"><span class="dot"></span>This week</div>
+      <div class="stats-grid">
+        <div><div class="stat-v tnum">47</div><div class="stat-k">visitors</div></div>
+        <div><div class="stat-v tnum">132</div><div class="stat-k">runs</div></div>
+        <div><div class="stat-v tnum">$12.40</div><div class="stat-k">spent</div></div>
+        <div><div class="stat-v stat-highlight tnum">23</div><div class="stat-k">signed up</div></div>
+      </div>
+    </div>
+
+    <div class="save-row"><button class="save-btn">Save</button></div>
+  </div>
+
+  <!-- ============ RIGHT: VISITOR VIEW ============ -->
+  <div class="pane pane-visitor">
+    <div class="pane-label">Visitor view &middot; what strangers see</div>
+    <h2>&nbsp;</h2>
+
+    <div class="visitor-frame">
+      <div class="visitor-banner">
+        <span class="dot"></span>
+        <span>Test mode &middot; <strong>5 free runs</strong> &middot; no signup</span>
+      </div>
+
+      <h3>OpenKeyword</h3>
+      <p>Paste any URL. Get the 20 keywords it ranks for.</p>
+
+      <div class="visitor-form">
+        <div class="prefix">https://</div>
+        <input type="text" placeholder="your-website.com" />
+        <button>Run this</button>
+      </div>
+
+      <div class="visitor-counter">
+        <div><strong class="tnum">4 runs</strong> left this week</div>
+        <button class="counter-cta">Sign up for unlimited</button>
+      </div>
+
+      <div class="visitor-note"><strong>annotation</strong> &middot; banner stays calm, counter updates after each run, no aggressive paywalls, signup inline at run 5.</div>
+    </div>
+  </div>
+
+</div>
+
+</body>
+</html>
