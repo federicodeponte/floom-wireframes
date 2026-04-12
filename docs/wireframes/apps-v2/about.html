@@ -1,0 +1,592 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>About  /  Floom apps v2</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #fafaf8;
+    --bg-soft: #f2f0ea;
+    --card: #ffffff;
+    --ink: #0e0e0c;
+    --ink-2: #27241f;
+    --muted: #6a665c;
+    --muted-2: #9a948a;
+    --line: #e8e4d8;
+    --accent: #3d2bff;
+    --accent-tint: #ece8ff;
+    --green: #1fbf4e;
+    --amber: #c2410c;
+    --amber-tint: #fbe4ce;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    font-family: 'Inter', system-ui, sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+    -webkit-font-smoothing: antialiased;
+    font-feature-settings: 'cv11', 'ss01', 'ss03';
+    line-height: 1.5;
+  }
+  .mono { font-family: 'JetBrains Mono', monospace; }
+  .tnum { font-variant-numeric: tabular-nums; }
+
+  /* NAV */
+  .nav {
+    position: sticky; top: 0; z-index: 50;
+    background: rgba(250,250,248,.85);
+    backdrop-filter: saturate(180%) blur(14px);
+    -webkit-backdrop-filter: saturate(180%) blur(14px);
+    border-bottom: 1px solid var(--line);
+  }
+  .nav-inner {
+    max-width: 1360px; margin: 0 auto;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 18px 40px;
+  }
+  .nav-left { display: flex; align-items: center; gap: 40px; }
+  .brand { display: flex; align-items: center; gap: 10px; text-decoration: none; color: inherit; }
+  .brand-mark {
+    width: 30px; height: 30px; border-radius: 8px;
+    background: var(--ink); color: var(--bg);
+    display: grid; place-items: center;
+    font-weight: 700; font-size: 14px;
+    position: relative;
+  }
+  .brand-mark::after { content:""; position:absolute; right:4px; bottom:4px; width:5px; height:5px; border-radius:50%; background:var(--accent); }
+  .brand-name { font-weight: 600; font-size: 14px; }
+  .nav-links { display: flex; gap: 28px; font-size: 14px; }
+  .nav-link { color: var(--muted); font-weight: 500; text-decoration: none; }
+  .nav-link:hover { color: var(--ink); }
+  .nav-link.active { color: var(--ink); position: relative; }
+  .nav-link.active::after { content: ""; position: absolute; left: 0; right: 0; bottom: -19px; height: 2px; background: var(--ink); }
+  .nav-right { display: flex; align-items: center; gap: 14px; }
+  .avatar { width: 32px; height: 32px; border-radius: 50%; background: linear-gradient(135deg,#0e0e0c,#3d2bff); color: white; display: grid; place-items: center; font-size: 12px; font-weight: 600; text-decoration: none; }
+  .btn {
+    display: inline-flex; align-items: center; gap: 8px;
+    padding: 14px 22px; border-radius: 10px;
+    font-weight: 600; font-size: 14px;
+    border: none; cursor: pointer; text-decoration: none;
+  }
+  .btn-ghost { background: transparent; color: var(--ink); border: 1px solid var(--line); }
+
+  /* PAGE */
+  .page { max-width: 1360px; margin: 0 auto; padding: 72px 40px 120px; }
+
+  /* HERO */
+  .about-hero {
+    text-align: center;
+    max-width: 760px;
+    margin: 0 auto 80px;
+  }
+  .about-hero .worlds-first {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    color: var(--muted);
+    display: block;
+    margin-bottom: 20px;
+  }
+  .about-hero h1 {
+    font-size: 52px; font-weight: 700; letter-spacing: -0.035em;
+    line-height: 1.1; margin: 0 0 20px;
+  }
+  .about-hero p {
+    font-size: 18px; color: var(--muted); line-height: 1.65; margin: 0;
+  }
+
+  /* WHY OPEN SOURCE */
+  .why-section {
+    margin-bottom: 80px;
+  }
+  .section-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 32px;
+  }
+  .why-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 48px;
+  }
+  .why-item-illo {
+    width: 72px; height: 72px;
+    margin-bottom: 20px;
+  }
+  .why-num {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    color: var(--muted-2);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    margin-bottom: 10px;
+  }
+  .why-title {
+    font-size: 16px; font-weight: 600; color: var(--ink);
+    letter-spacing: -0.01em; margin-bottom: 8px;
+  }
+  .why-body {
+    font-size: 14px; color: var(--muted); line-height: 1.65;
+  }
+
+  /* INSTALL FLOW */
+  .install-flow {
+    padding: 64px 0;
+    border-top: 1px solid var(--line);
+    margin-bottom: 80px;
+  }
+  .install-flow-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--muted);
+    margin-bottom: 12px;
+  }
+  .install-flow-title {
+    font-size: 28px;
+    font-weight: 700;
+    letter-spacing: -0.025em;
+    color: var(--ink);
+    margin: 0 0 48px;
+    line-height: 1.15;
+  }
+  .install-steps {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr auto 1fr;
+    gap: 0;
+    align-items: start;
+  }
+  .install-step {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    padding: 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    transition: box-shadow 200ms ease, transform 200ms ease;
+  }
+  .install-step:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 16px 40px -16px rgba(14,14,12,.14);
+  }
+  .install-step-num {
+    width: 26px; height: 26px; border-radius: 50%;
+    background: var(--ink); color: var(--bg);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px; font-weight: 700;
+    display: grid; place-items: center;
+    flex-shrink: 0;
+  }
+  .install-step-title { font-size: 14px; font-weight: 600; color: var(--ink); letter-spacing: -0.01em; }
+  .install-step-body { font-size: 12.5px; color: var(--muted); line-height: 1.5; }
+  .install-arrow {
+    display: flex; align-items: center; justify-content: center;
+    padding: 0 20px; padding-top: 50px; color: var(--line);
+  }
+  .install-url-pill {
+    display: flex; align-items: center; gap: 8px;
+    background: var(--bg-soft); border: 1px solid var(--line);
+    border-radius: 8px; padding: 8px 12px; margin-top: 4px;
+  }
+  .install-url-text {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px; color: var(--accent);
+    flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .install-copy-btn {
+    display: flex; align-items: center; gap: 4px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px; color: var(--muted);
+    background: var(--card); border: 1px solid var(--line);
+    border-radius: 5px; padding: 3px 8px; cursor: pointer;
+    white-space: nowrap; flex-shrink: 0;
+  }
+  .install-step-mock {
+    background: #1a1a1e; border-radius: 8px; padding: 12px; margin-top: 4px;
+  }
+  .install-step-mock-row {
+    display: flex; align-items: center; gap: 6px;
+    padding: 5px 8px; background: rgba(255,255,255,.04);
+    border-radius: 5px; margin-bottom: 4px;
+  }
+  .install-step-mock-row:last-child { margin-bottom: 0; }
+  .install-step-mock-key {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 9px; color: rgba(255,255,255,.35); min-width: 60px;
+  }
+  .install-step-mock-val {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px; color: rgba(255,255,255,.7);
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  .install-step-mock-val.accent-val { color: #a5b4ff; }
+  .install-step-tool {
+    background: #0f0f12; border: 1px solid rgba(61,43,255,.2);
+    border-radius: 8px; padding: 10px 12px; margin-top: 4px;
+  }
+  .install-step-tool-line {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px; color: rgba(255,255,255,.55); line-height: 1.6;
+  }
+  .install-step-tool-line .kw { color: #a5b4ff; }
+  .install-step-tool-line .str { color: #86efac; }
+  .install-step-tool-line .fn { color: #fbbf24; }
+
+  /* CLAUDE DEMO SECTION */
+  .claude-demo-section {
+    padding: 64px 0;
+    border-top: 1px solid var(--line);
+    margin-bottom: 80px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 72px;
+    align-items: center;
+  }
+  .claude-demo-text h2 {
+    font-size: 36px; font-weight: 700; letter-spacing: -0.03em;
+    line-height: 1.1; margin: 0 0 20px;
+  }
+  .claude-demo-text p {
+    font-size: 16px; color: var(--muted); line-height: 1.65; margin: 0 0 28px;
+  }
+
+  /* Claude Desktop Mock */
+  .claude-mock {
+    background: #1a1a1e; border-radius: 16px; overflow: hidden;
+    box-shadow: 0 0 0 1px rgba(255,255,255,.08), 0 32px 80px -20px rgba(0,0,0,.55), 0 8px 24px -8px rgba(61,43,255,.18);
+    font-size: 13px; position: relative;
+  }
+  .claude-mock::before {
+    content: ''; position: absolute; inset: 0;
+    background: linear-gradient(135deg, rgba(61,43,255,.06) 0%, transparent 50%);
+    pointer-events: none;
+  }
+  .claude-titlebar {
+    background: #0f0f12; padding: 10px 16px;
+    display: flex; align-items: center; gap: 7px;
+    border-bottom: 1px solid rgba(255,255,255,.06);
+  }
+  .claude-dot { width: 10px; height: 10px; border-radius: 50%; }
+  .claude-dot-r { background: #ff5f57; }
+  .claude-dot-y { background: #febc2e; }
+  .claude-dot-g { background: #28c840; }
+  .claude-titlebar-label {
+    margin-left: auto; font-family: 'JetBrains Mono', monospace;
+    font-size: 10px; color: rgba(255,255,255,.3); letter-spacing: 0.06em;
+  }
+  .claude-body { padding: 20px 20px 16px; display: flex; flex-direction: column; gap: 12px; }
+  .claude-msg { display: flex; gap: 10px; align-items: flex-start; }
+  .claude-msg-icon {
+    width: 26px; height: 26px; border-radius: 50%; flex-shrink: 0;
+    display: grid; place-items: center; font-size: 11px; font-weight: 700;
+  }
+  .claude-msg-icon.user-icon { background: linear-gradient(135deg, #3d2bff, #6d5bff); color: #fff; font-family: 'JetBrains Mono', monospace; }
+  .claude-msg-icon.claude-icon { background: #cc785c; color: #fff; }
+  .claude-bubble {
+    background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.08);
+    border-radius: 4px 12px 12px 12px; padding: 9px 13px;
+    font-size: 12.5px; color: rgba(255,255,255,.85); line-height: 1.5; max-width: 280px;
+  }
+  .claude-bubble.user-bubble {
+    background: rgba(61,43,255,.2); border-color: rgba(61,43,255,.3);
+    border-radius: 12px 4px 12px 12px; align-self: flex-end; margin-left: auto;
+  }
+  .claude-tool-call {
+    margin: 2px 0 4px 36px; background: rgba(0,0,0,.4);
+    border: 1px solid rgba(255,255,255,.07); border-radius: 8px; padding: 8px 12px;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .claude-tool-badge {
+    font-family: 'JetBrains Mono', monospace; font-size: 9px;
+    padding: 2px 6px; background: rgba(61,43,255,.35); border: 1px solid rgba(61,43,255,.4);
+    border-radius: 4px; color: #a5b4ff; text-transform: uppercase; letter-spacing: 0.06em; white-space: nowrap;
+  }
+  .claude-tool-text {
+    font-family: 'JetBrains Mono', monospace; font-size: 10.5px;
+    color: rgba(255,255,255,.5); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .claude-result-row {
+    margin: 0 0 4px 36px; background: rgba(31,191,78,.06);
+    border: 1px solid rgba(31,191,78,.18); border-radius: 8px; padding: 8px 12px;
+    font-size: 11.5px; color: rgba(255,255,255,.75); line-height: 1.4;
+  }
+  .claude-result-row strong {
+    color: #1fbf4e; font-size: 11px; font-family: 'JetBrains Mono', monospace;
+    display: block; margin-bottom: 4px; letter-spacing: 0.04em;
+  }
+  .claude-input-row {
+    border-top: 1px solid rgba(255,255,255,.06); padding: 10px 16px;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .claude-input-pill {
+    flex: 1; background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.1);
+    border-radius: 8px; padding: 7px 12px; font-size: 12px; color: rgba(255,255,255,.3);
+    font-family: 'JetBrains Mono', monospace;
+  }
+  .claude-send-btn {
+    width: 28px; height: 28px; border-radius: 6px;
+    background: rgba(61,43,255,.6); border: 1px solid rgba(61,43,255,.5);
+    display: grid; place-items: center;
+  }
+
+  /* RESPONSIVE */
+  @media (max-width: 900px) {
+    .nav-inner { padding: 14px 20px; }
+    .page { padding-left: 20px; padding-right: 20px; }
+    .why-grid { grid-template-columns: 1fr !important; gap: 24px !important; }
+    .install-steps { grid-template-columns: 1fr; }
+    .install-arrow { display: none; }
+    .claude-demo-section { grid-template-columns: 1fr; gap: 32px; }
+    .about-hero h1 { font-size: 36px; }
+  }
+  @media (max-width: 600px) {
+    .nav-inner { padding: 12px 16px; }
+    .page { padding-left: 16px; padding-right: 16px; }
+    .about-hero h1 { font-size: 28px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="nav">
+  <div class="nav-inner">
+    <div class="nav-left">
+      <a class="brand" href="gallery-public.html">
+        <div class="brand-mark">f</div>
+        <div class="brand-name">Floom</div>
+      </a>
+      <div class="nav-links">
+        <a class="nav-link" href="gallery-public.html">Marketplace</a>
+        <a class="nav-link" href="gallery-private.html">Yours</a>
+        <a class="nav-link active" href="about.html">About</a>
+      </div>
+    </div>
+    <div class="nav-right">
+      <a class="btn btn-ghost" href="https://github.com/floomhq/floom" target="_blank" style="text-decoration:none; padding: 10px 16px; font-size: 13px; border-radius: 8px; display: inline-flex; align-items: center; gap: 8px;">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M12 .3a12 12 0 0 0-3.8 23.38c.6.12.83-.26.83-.58v-2.01c-3.34.73-4.04-1.6-4.04-1.6-.54-1.38-1.32-1.75-1.32-1.75-1.08-.74.08-.73.08-.73 1.2.09 1.83 1.24 1.83 1.24 1.07 1.83 2.81 1.3 3.49 1 .11-.78.42-1.3.76-1.6-2.66-.3-5.47-1.33-5.47-5.93 0-1.31.47-2.38 1.24-3.22-.14-.3-.54-1.52.1-3.17 0 0 1-.32 3.3 1.23a11.5 11.5 0 0 1 6 0c2.28-1.55 3.29-1.23 3.29-1.23.64 1.65.24 2.87.12 3.17.77.84 1.24 1.91 1.24 3.22 0 4.61-2.81 5.63-5.48 5.92.43.37.81 1.1.81 2.22v3.29c0 .32.21.7.83.58A12 12 0 0 0 12 .3"/></svg>
+        Star on GitHub
+      </a>
+      <a class="avatar" href="gallery-private.html">FD</a>
+    </div>
+  </div>
+</div>
+
+<div class="page">
+
+  <!-- HERO -->
+  <div class="about-hero">
+    <span class="worlds-first">&middot; World&rsquo;s first &middot; Open source &middot;</span>
+    <h1>Why open source matters for<br><em style="font-weight: 500; color: var(--accent); font-style: italic;">agent infrastructure.</em></h1>
+    <p>Floom is the open-source app store for agents. No closed platform, no vendor lock-in. Your agents, your keys, your compute.</p>
+  </div>
+
+  <!-- WHY OPEN SOURCE 3-COL -->
+  <div class="why-section">
+    <div class="section-label">Why open source</div>
+    <div class="why-grid">
+
+      <!-- 01: Your agents. Your keys. -->
+      <div>
+        <svg class="why-item-illo" viewBox="0 0 72 72" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <rect x="8" y="28" width="30" height="8" rx="2.5" stroke="var(--ink)" stroke-width="1.5"/>
+          <rect x="8" y="40" width="30" height="8" rx="2.5" stroke="var(--ink)" stroke-width="1.5"/>
+          <circle cx="14" cy="32" r="1.5" fill="var(--green)"/>
+          <circle cx="14" cy="44" r="1.5" fill="var(--muted-2)"/>
+          <rect x="20" y="30.5" width="12" height="1.5" rx="0.75" fill="var(--line)"/>
+          <rect x="20" y="42.5" width="12" height="1.5" rx="0.75" fill="var(--line)"/>
+          <rect x="46" y="36" width="18" height="14" rx="3" stroke="var(--accent)" stroke-width="1.5" fill="var(--accent-tint)"/>
+          <path d="M50 36 V32 Q55 26 60 32 V36" stroke="var(--accent)" stroke-width="1.5" stroke-linecap="round" fill="none"/>
+          <circle cx="55" cy="43" r="2" fill="var(--accent)"/>
+          <path d="M38 36 L44 40" stroke="var(--muted-2)" stroke-width="1.2" stroke-dasharray="2 2" stroke-linecap="round"/>
+        </svg>
+        <div class="why-num">01</div>
+        <div class="why-title">Your agents. Your keys.</div>
+        <div class="why-body">Closed stores lock you in. Floom runs on your Docker if you want &mdash; your data, your agents, your compute.</div>
+      </div>
+
+      <!-- 02: Self-host or use ours. -->
+      <div>
+        <svg class="why-item-illo" viewBox="0 0 72 72" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <rect x="14" y="44" width="44" height="12" rx="3" stroke="var(--ink)" stroke-width="1.5" fill="var(--bg-soft)"/>
+          <rect x="18" y="30" width="36" height="12" rx="3" stroke="var(--ink)" stroke-width="1.5" fill="var(--bg-soft)"/>
+          <rect x="22" y="16" width="28" height="12" rx="3" stroke="var(--accent)" stroke-width="1.5" fill="var(--accent-tint)"/>
+          <rect x="18" y="48" width="10" height="1.5" rx="0.75" fill="var(--line)"/>
+          <rect x="31" y="48" width="6" height="1.5" rx="0.75" fill="var(--line)"/>
+          <rect x="22" y="34" width="10" height="1.5" rx="0.75" fill="var(--line)"/>
+          <rect x="35" y="34" width="6" height="1.5" rx="0.75" fill="var(--line)"/>
+          <rect x="26" y="20" width="8" height="1.5" rx="0.75" fill="var(--accent)"/>
+          <path d="M36 14 L36 8 M33 11 L36 8 L39 11" stroke="var(--muted-2)" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <div class="why-num">02</div>
+        <div class="why-title">Self-host or use ours.</div>
+        <div class="why-body">Fork the whole thing in one command. Or run on our free tier and never touch infrastructure. Either way, you own the outcome.</div>
+      </div>
+
+      <!-- 03: Every app speaks MCP. -->
+      <div>
+        <svg class="why-item-illo" viewBox="0 0 72 72" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <circle cx="36" cy="36" r="8" fill="var(--accent)" opacity="0.9"/>
+          <text x="36" y="40" text-anchor="middle" font-family="'JetBrains Mono',monospace" font-size="7" font-weight="700" fill="#fff">MCP</text>
+          <line x1="36" y1="28" x2="36" y2="12" stroke="var(--ink)" stroke-width="1.2" stroke-dasharray="2 2"/>
+          <line x1="28" y1="33" x2="14" y2="26" stroke="var(--ink)" stroke-width="1.2" stroke-dasharray="2 2"/>
+          <line x1="28" y1="40" x2="14" y2="50" stroke="var(--ink)" stroke-width="1.2" stroke-dasharray="2 2"/>
+          <line x1="44" y1="33" x2="58" y2="26" stroke="var(--ink)" stroke-width="1.2" stroke-dasharray="2 2"/>
+          <line x1="44" y1="40" x2="58" y2="50" stroke="var(--ink)" stroke-width="1.2" stroke-dasharray="2 2"/>
+          <rect x="28" y="6" width="16" height="10" rx="3" stroke="var(--ink)" stroke-width="1.2" fill="var(--card)"/>
+          <text x="36" y="13.5" text-anchor="middle" font-family="'JetBrains Mono',monospace" font-size="5" fill="var(--ink)">Claude</text>
+          <rect x="2" y="21" width="16" height="10" rx="3" stroke="var(--ink)" stroke-width="1.2" fill="var(--card)"/>
+          <text x="10" y="28.5" text-anchor="middle" font-family="'JetBrains Mono',monospace" font-size="4.5" fill="var(--ink)">Cursor</text>
+          <rect x="2" y="45" width="16" height="10" rx="3" stroke="var(--ink)" stroke-width="1.2" fill="var(--card)"/>
+          <text x="10" y="52.5" text-anchor="middle" font-family="'JetBrains Mono',monospace" font-size="4" fill="var(--ink)">Windsurf</text>
+          <rect x="54" y="21" width="16" height="10" rx="3" stroke="var(--ink)" stroke-width="1.2" fill="var(--card)"/>
+          <text x="62" y="28.5" text-anchor="middle" font-family="'JetBrains Mono',monospace" font-size="4.5" fill="var(--ink)">Continue</text>
+          <rect x="54" y="45" width="16" height="10" rx="3" stroke="var(--ink)" stroke-width="1.2" fill="var(--card)"/>
+          <text x="62" y="52.5" text-anchor="middle" font-family="'JetBrains Mono',monospace" font-size="4" fill="var(--ink)">Custom</text>
+        </svg>
+        <div class="why-num">03</div>
+        <div class="why-title">Every app speaks MCP.</div>
+        <div class="why-body">One interface, every agent. Install an app in Claude Desktop once; any agent that speaks MCP can run it.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- INSTALL FLOW DEMO -->
+  <div class="install-flow">
+    <div class="install-flow-label">How it works</div>
+    <h2 class="install-flow-title">From app store to running in 30 seconds.</h2>
+    <div class="install-steps">
+      <!-- Step 1 -->
+      <div class="install-step">
+        <div style="display:flex; align-items:center; gap:10px;">
+          <div class="install-step-num">1</div>
+          <div class="install-step-title">Copy the MCP URL</div>
+        </div>
+        <div class="install-step-body">Each app has a unique MCP endpoint. One URL, no config files.</div>
+        <div class="install-url-pill">
+          <span class="install-url-text">mcp.floom.dev/flyfast</span>
+          <button class="install-copy-btn">
+            <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+            Copy
+          </button>
+        </div>
+      </div>
+      <!-- Arrow -->
+      <div class="install-arrow">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+      </div>
+      <!-- Step 2 -->
+      <div class="install-step">
+        <div style="display:flex; align-items:center; gap:10px;">
+          <div class="install-step-num">2</div>
+          <div class="install-step-title">Paste into your agent</div>
+        </div>
+        <div class="install-step-body">Open Claude Desktop Settings &rarr; MCP Servers. Paste the URL.</div>
+        <div class="install-step-mock">
+          <div class="install-step-mock-row">
+            <span class="install-step-mock-key">name</span>
+            <span class="install-step-mock-val accent-val">"flyfast"</span>
+          </div>
+          <div class="install-step-mock-row">
+            <span class="install-step-mock-key">url</span>
+            <span class="install-step-mock-val" style="color:#86efac; font-size:9px;">mcp.floom.dev/flyfast</span>
+          </div>
+          <div class="install-step-mock-row">
+            <span class="install-step-mock-key">status</span>
+            <span class="install-step-mock-val" style="color:#1fbf4e;">connected</span>
+          </div>
+        </div>
+      </div>
+      <!-- Arrow -->
+      <div class="install-arrow">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+      </div>
+      <!-- Step 3 -->
+      <div class="install-step">
+        <div style="display:flex; align-items:center; gap:10px;">
+          <div class="install-step-num">3</div>
+          <div class="install-step-title">Your agent can use it</div>
+        </div>
+        <div class="install-step-body">Claude, Cursor, Windsurf &mdash; any agent that speaks MCP can now call the app.</div>
+        <div class="install-step-tool">
+          <div class="install-step-tool-line"><span class="kw">tool_call</span>(<span class="fn">flyfast_search</span>)</div>
+          <div class="install-step-tool-line">  origin: <span class="str">"BER"</span>, dest: <span class="str">"LIS"</span></div>
+          <div class="install-step-tool-line">  dates: <span class="str">"May 1-8"</span></div>
+          <div class="install-step-tool-line" style="color:#1fbf4e; margin-top:4px;">&rarr; 46 flights found (BER&rarr;LIS, May 1-8)</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- CLAUDE DESKTOP DEMO + COPY -->
+  <div class="claude-demo-section">
+    <div class="claude-demo-text">
+      <div class="section-label">In action</div>
+      <h2>Your agent finds and installs apps on demand.</h2>
+      <p>Just describe what you need. Floom searches 1,284 apps, recommends the best match, and installs it in one message. No config files. No settings panel.</p>
+      <a href="gallery-public.html" style="display:inline-flex; align-items:center; gap:8px; padding:14px 24px; background:var(--ink); color:var(--bg); border-radius:10px; font-weight:600; font-size:15px; text-decoration:none;">
+        Browse the marketplace
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+      </a>
+    </div>
+
+    <!-- Claude Desktop conversation mock -->
+    <div class="claude-mock">
+      <div class="claude-titlebar">
+        <div class="claude-dot claude-dot-r"></div>
+        <div class="claude-dot claude-dot-y"></div>
+        <div class="claude-dot claude-dot-g"></div>
+        <span class="claude-titlebar-label">Claude Desktop &mdash; New conversation</span>
+      </div>
+      <div class="claude-body">
+        <div class="claude-msg" style="justify-content:flex-end;">
+          <div class="claude-bubble user-bubble">Find me cheap flights from Berlin to Lisbon next week</div>
+          <div class="claude-msg-icon user-icon">FD</div>
+        </div>
+        <div class="claude-tool-call">
+          <span class="claude-tool-badge">MCP</span>
+          <span class="claude-tool-text">floom_search("flight search")</span>
+        </div>
+        <div class="claude-result-row">
+          <strong>floom_search &rarr; 3 results</strong>
+          FlyFast &middot; up to 100 combinations, BER&rarr;LIS from &euro;89<br/>
+          FlightScout &middot; price calendar, 6 airlines<br/>
+          TravelBot &middot; multi-city, flexible dates
+        </div>
+        <div class="claude-msg">
+          <div class="claude-msg-icon claude-icon" style="font-size:9px; font-weight:700; font-family:'JetBrains Mono',monospace; color:#fff; background:#cc785c;">C</div>
+          <div class="claude-bubble">
+            Found <strong style="color:#fff;">FlyFast</strong> &mdash; searches up to 100 flight combinations in one shot. 641 upvotes, 3.4k runs this week. Want me to install it?
+          </div>
+        </div>
+        <div class="claude-msg" style="justify-content:flex-end;">
+          <div class="claude-bubble user-bubble">Yes, install it</div>
+          <div class="claude-msg-icon user-icon">FD</div>
+        </div>
+        <div class="claude-tool-call">
+          <span class="claude-tool-badge">MCP</span>
+          <span class="claude-tool-text">floom_install("flyfast") &rarr; ready</span>
+        </div>
+      </div>
+      <div class="claude-input-row">
+        <div class="claude-input-pill">Reply to Claude&hellip;</div>
+        <div class="claude-send-btn">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="rgba(255,255,255,.8)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2 11 13"/><path d="M22 2 15 22 11 13 2 9l20-7z"/></svg>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+</body>
+</html>
