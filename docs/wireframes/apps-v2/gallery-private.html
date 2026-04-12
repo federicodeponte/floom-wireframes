@@ -736,16 +736,17 @@
 <div class="nav">
   <div class="nav-inner">
     <div class="nav-left">
-      <div class="brand">
+      <a class="brand" href="gallery-public.html" style="text-decoration:none; color:inherit;">
         <div class="brand-mark">f</div>
         <div class="brand-name">Floom</div>
+      </a>
+      <div class="nav-links">
+        <a class="nav-link" href="gallery-public.html">Marketplace</a>
+        <a class="nav-link active" href="gallery-private.html">Yours</a>
+        <a class="nav-link" href="about.html">About</a>
       </div>
     </div>
     <div class="nav-right">
-      <div class="search-pill">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
-        <span class="kbd" style="margin-left:auto;">&#8984; K</span>
-      </div>
       <button class="btn btn-primary" style="padding:9px 16px; font-size:13px;">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 5v14M5 12h14"/></svg>
         New app
@@ -755,12 +756,11 @@
   </div>
 </div>
 
-<!-- ============ STICKY CONTROL ROW ============ -->
+<!-- ============ STICKY VIEW TOGGLE ============ -->
 <div class="control-row-sticky">
   <div class="control-row">
-    <div class="scope-tabs">
-      <a class="scope-tab" href="gallery-public.html">Marketplace</a>
-      <a class="scope-tab active" href="gallery-private.html">Yours</a>
+    <div style="font-size: 13px; color: var(--muted);">
+      <span style="font-family: 'JetBrains Mono', monospace; font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase;">Yours</span>
     </div>
     <div class="view-toggle-right">
       <a class="view-link active" data-view="explore" href="#explore">Explore</a>

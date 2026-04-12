@@ -35,10 +35,10 @@
   .mono { font-family: 'JetBrains Mono', monospace; }
   .tnum { font-variant-numeric: tabular-nums; }
 
-  /* Minimal header. NO dashboard chrome. */
+  /* Shared nav */
   .top {
     position: sticky; top: 0; z-index: 30;
-    background: rgba(250,250,248,.8);
+    background: rgba(250,250,248,.85);
     backdrop-filter: saturate(180%) blur(14px);
     -webkit-backdrop-filter: saturate(180%) blur(14px);
     border-bottom: 1px solid var(--line);
@@ -48,24 +48,24 @@
     display: flex; align-items: center; justify-content: space-between;
     padding: 18px 40px;
   }
-  .top-left { display: flex; align-items: center; gap: 12px; font-size: 13px; color: var(--muted); }
+  .top-left { display: flex; align-items: center; gap: 32px; font-size: 13px; color: var(--muted); }
+  .brand { display: flex; align-items: center; gap: 10px; text-decoration: none; color: inherit; }
   .brand-mark {
-    width: 26px; height: 26px; border-radius: 7px;
+    width: 28px; height: 28px; border-radius: 7px;
     background: var(--ink); color: var(--bg);
     display: grid; place-items: center;
-    font-weight: 700; font-size: 12px;
+    font-weight: 700; font-size: 13px;
     position: relative;
   }
   .brand-mark::after { content:""; position:absolute; right:3px; bottom:3px; width:4px; height:4px; border-radius:50%; background:var(--accent); }
-  .top-left .url {
-    padding: 6px 12px;
-    background: var(--card);
-    border: 1px solid var(--line);
-    border-radius: 999px;
-    font-family: 'JetBrains Mono', monospace;
-    font-size: 11px;
-    color: var(--ink);
-  }
+  .brand-name { font-weight: 600; font-size: 14px; }
+  .nav-links { display: flex; gap: 28px; font-size: 14px; }
+  .nav-link { color: var(--muted); font-weight: 500; text-decoration: none; }
+  .nav-link:hover { color: var(--ink); }
+  .breadcrumb { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); }
+  .breadcrumb a { color: var(--muted); text-decoration: none; }
+  .breadcrumb a:hover { color: var(--ink); }
+  .breadcrumb .sep { color: var(--muted-2); }
   .top-right { display: flex; align-items: center; gap: 10px; }
   .btn {
     display: inline-flex; align-items: center; gap: 8px;
@@ -616,14 +616,24 @@
 </head>
 <body>
 
-<!-- Minimal top bar, NOT a dashboard nav -->
+<!-- Shared nav -->
 <div class="top">
   <div class="top-inner">
     <div class="top-left">
-      <div class="brand-mark">f</div>
-      <div class="url">fl.dev/a/openkeyword</div>
+      <a class="brand" href="gallery-public.html">
+        <div class="brand-mark">f</div>
+        <div class="brand-name">Floom</div>
+      </a>
+      <div class="nav-links">
+        <a class="nav-link" href="gallery-public.html">Marketplace</a>
+        <a class="nav-link" href="gallery-private.html">Yours</a>
+        <a class="nav-link" href="about.html">About</a>
+      </div>
     </div>
     <div class="top-right">
+      <div class="breadcrumb">
+        <a href="gallery-public.html">&larr; Back to Marketplace</a>
+      </div>
       <button class="btn btn-ghost">Remix</button>
       <button class="btn btn-primary">Sign in to save</button>
     </div>
