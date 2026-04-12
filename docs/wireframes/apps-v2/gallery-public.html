@@ -1176,12 +1176,13 @@
         <div class="brand-mark">f</div>
         <div class="brand-name">Floom</div>
       </a>
+      <div class="nav-links">
+        <a class="nav-link active" href="gallery-public.html">Marketplace</a>
+        <a class="nav-link" href="gallery-private.html">Yours</a>
+        <a class="nav-link" href="about.html">About</a>
+      </div>
     </div>
     <div class="nav-right">
-      <a class="search-pill" href="#" style="text-decoration:none;">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
-        <span class="kbd">&#8984; K</span>
-      </a>
       <a class="avatar" href="gallery-private.html" style="text-decoration:none;">FD</a>
     </div>
   </div>
@@ -1189,78 +1190,33 @@
 
 <div class="page" style="padding-top: 0; padding-bottom: 0;">
 
-  <!-- ============ HERO (split: text left, Claude mock right) ============ -->
-  <div class="hero-split">
-    <div class="hero-text-col">
-      <span class="worlds-first anim-fade-up-1">&middot; World&rsquo;s first &middot; Open source &middot;</span>
-      <h1 class="hero-header anim-fade-up-2" style="font-size: 52px; font-weight: 700; letter-spacing: -0.035em; line-height: 1.1; margin: 0 0 20px; max-width: 580px;">The open&#8209;source <em style="font-weight: 500; color: var(--accent); font-style: italic;">app&nbsp;store for agents.</em></h1>
-      <p class="anim-fade-up-3" style="font-size: 17px; color: var(--muted); line-height: 1.65; margin: 0 0 32px; max-width: 480px; font-weight: 400;">Install apps in Claude, Cursor, Windsurf, or any MCP agent. Try everything free. Remix anything.</p>
-      <div class="anim-fade-up-4" style="display: flex; gap: 12px; align-items: center; flex-wrap: wrap;">
-        <a class="btn btn-primary" href="#" style="padding: 14px 26px; font-size: 15px; border-radius: 10px;">Browse apps</a>
-        <a class="btn btn-ghost" href="#" style="padding: 14px 20px; font-size: 14px; display: flex; align-items: center; gap: 8px;">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M12 .3a12 12 0 0 0-3.8 23.38c.6.12.83-.26.83-.58v-2.01c-3.34.73-4.04-1.6-4.04-1.6-.54-1.38-1.32-1.75-1.32-1.75-1.08-.74.08-.73.08-.73 1.2.09 1.83 1.24 1.83 1.24 1.07 1.83 2.81 1.3 3.49 1 .11-.78.42-1.3.76-1.6-2.66-.3-5.47-1.33-5.47-5.93 0-1.31.47-2.38 1.24-3.22-.14-.3-.54-1.52.1-3.17 0 0 1-.32 3.3 1.23a11.5 11.5 0 0 1 6 0c2.28-1.55 3.29-1.23 3.29-1.23.64 1.65.24 2.87.12 3.17.77.84 1.24 1.91 1.24 3.22 0 4.61-2.81 5.63-5.48 5.92.43.37.81 1.1.81 2.22v3.29c0 .32.21.7.83.58A12 12 0 0 0 12 .3"/></svg>
-          Star on GitHub
-        </a>
-      </div>
-    </div>
+  <!-- ============ HERO: CENTERED SEARCH-AS-HERO ============ -->
+  <div style="text-align: center; padding: 72px 0 56px; max-width: 760px; margin: 0 auto;">
+    <span class="worlds-first anim-fade-up-1" style="display: block; margin-bottom: 18px;">&middot; World&rsquo;s first &middot; Open source &middot;</span>
+    <h1 class="anim-fade-up-2" style="font-size: 52px; font-weight: 700; letter-spacing: -0.035em; line-height: 1.1; margin: 0 0 18px;">The open&#8209;source <em style="font-weight: 500; color: var(--accent); font-style: italic;">app&nbsp;store for agents.</em></h1>
+    <p class="anim-fade-up-3" style="font-size: 17px; color: var(--muted); line-height: 1.6; margin: 0 0 40px; font-weight: 400;">Install apps in Claude, Cursor, Windsurf, or any agent. Try everything free.</p>
 
-    <!-- Claude Desktop conversation mock -->
-    <div class="hero-visual-col anim-fade-in">
-      <div class="claude-mock">
-        <div class="claude-titlebar">
-          <div class="claude-dot claude-dot-r"></div>
-          <div class="claude-dot claude-dot-y"></div>
-          <div class="claude-dot claude-dot-g"></div>
-          <span class="claude-titlebar-label">Claude Desktop &mdash; New conversation</span>
-        </div>
-        <div class="claude-body">
-          <!-- User message -->
-          <div class="claude-msg" style="justify-content:flex-end;">
-            <div class="claude-bubble user-bubble">Find me cheap flights from Berlin to Lisbon next week</div>
-            <div class="claude-msg-icon user-icon">FD</div>
-          </div>
-          <!-- Tool call -->
-          <div class="claude-tool-call">
-            <span class="claude-tool-badge">MCP</span>
-            <span class="claude-tool-text">floom_search("flight search")</span>
-          </div>
-          <!-- Tool result -->
-          <div class="claude-result-row">
-            <strong>floom_search &rarr; 3 results</strong>
-            FlyFast &middot; up to 100 combinations, BER&rarr;LIS from &euro;89<br/>
-            FlightScout &middot; price calendar, 6 airlines<br/>
-            TravelBot &middot; multi-city, flexible dates
-          </div>
-          <!-- Claude response -->
-          <div class="claude-msg">
-            <div class="claude-msg-icon claude-icon" style="font-size:9px; font-weight:700; font-family:'JetBrains Mono',monospace; color:#fff; background:#cc785c;">C</div>
-            <div class="claude-bubble">
-              Found <strong style="color:#fff;">FlyFast</strong> &mdash; searches up to 100 flight combinations in one shot. 641 upvotes, 3.4k runs this week. Want me to install it?
-            </div>
-          </div>
-          <!-- User confirms -->
-          <div class="claude-msg" style="justify-content:flex-end;">
-            <div class="claude-bubble user-bubble">Yes, install it</div>
-            <div class="claude-msg-icon user-icon">FD</div>
-          </div>
-          <!-- Install tool call -->
-          <div class="claude-tool-call">
-            <span class="claude-tool-badge">MCP</span>
-            <span class="claude-tool-text">floom_install("flyfast") &rarr; ready</span>
-          </div>
-        </div>
-        <div class="claude-input-row">
-          <div class="claude-input-pill">Reply to Claude&hellip;</div>
-          <div class="claude-send-btn">
-            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="rgba(255,255,255,.8)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2 11 13"/><path d="M22 2 15 22 11 13 2 9l20-7z"/></svg>
-          </div>
-        </div>
+    <!-- BIG SEARCH INPUT -->
+    <div class="anim-fade-up-4">
+      <a class="agent-search-input" href="#" id="search-input-hero" style="max-width: 680px; height: 68px; font-size: 19px; border-radius: 999px; box-shadow: 0 1px 0 rgba(14,14,12,.02), 0 20px 50px -28px rgba(14,14,12,.22); text-decoration: none;">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
+        <span class="placeholder" style="color: var(--muted-2); font-weight: 400; flex: 1; text-align: left;">Describe what you need&hellip;</span>
+        <span class="kbd">&#8984; K</span>
+      </a>
+
+      <!-- Search chips -->
+      <div class="agent-search-chips" style="justify-content: center; margin-top: 16px;">
+        <a class="agent-search-chip" href="#">search flights</a>
+        <a class="agent-search-chip" href="#">write blog posts</a>
+        <a class="agent-search-chip" href="#">scrape websites</a>
+        <a class="agent-search-chip" href="#">rank competitors</a>
+        <a class="agent-search-chip" href="#">summarize PDFs</a>
       </div>
     </div>
   </div>
 
-  <!-- ============ TRUST STRIP ============ -->
-  <div class="trust-strip anim-fade-in">
+  <!-- ============ TRUST STRIP (compact, one line) ============ -->
+  <div class="trust-strip anim-fade-in" style="margin-bottom: 48px;">
     <div class="trust-stat">
       <span class="trust-stat-num"><span class="live-dot"></span>1,284</span>
       <span class="trust-stat-label">Apps live now</span>
@@ -1280,22 +1236,18 @@
     <div class="trust-works-with">
       <span class="trust-works-label">Works with</span>
       <div class="trust-works-chips">
-        <!-- Claude Desktop -->
         <span class="trust-agent-chip">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="10" fill="#cc785c"/><path d="M8 12 Q12 7 16 12 Q12 17 8 12Z" fill="rgba(255,255,255,.9)"/></svg>
           Claude
         </span>
-        <!-- Cursor -->
         <span class="trust-agent-chip">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none"><rect width="24" height="24" rx="5" fill="#0e0e0c"/><path d="M7 12 L12 7 L17 12 L12 17Z" fill="#fafaf8"/></svg>
           Cursor
         </span>
-        <!-- Windsurf -->
         <span class="trust-agent-chip">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="10" fill="#3d2bff"/><path d="M6 16 Q10 8 18 8" stroke="#fff" stroke-width="2.5" stroke-linecap="round" fill="none"/></svg>
           Windsurf
         </span>
-        <!-- Continue -->
         <span class="trust-agent-chip">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none"><rect width="24" height="24" rx="5" fill="#1fbf4e"/><path d="M8 8 L16 12 L8 16Z" fill="#fff"/></svg>
           Continue
@@ -1305,179 +1257,15 @@
     </div>
   </div>
 
-  <!-- ============ WHY OPEN SOURCE (with inline SVG illustrations) ============ -->
-  <div style="padding-bottom: 64px;">
-    <div style="font-family: 'JetBrains Mono', monospace; font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); margin-bottom: 32px;">Why open source</div>
-    <div class="why-grid" style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 48px;">
-      <!-- 01: Your agents. Your keys. -->
-      <div>
-        <!-- Lock + server illustration -->
-        <svg class="why-item-illo" viewBox="0 0 72 72" fill="none" xmlns="http://www.w3.org/2000/svg">
-          <!-- Server rack -->
-          <rect x="8" y="28" width="30" height="8" rx="2.5" stroke="var(--ink)" stroke-width="1.5"/>
-          <rect x="8" y="40" width="30" height="8" rx="2.5" stroke="var(--ink)" stroke-width="1.5"/>
-          <circle cx="14" cy="32" r="1.5" fill="var(--green)"/>
-          <circle cx="14" cy="44" r="1.5" fill="var(--muted-2)"/>
-          <rect x="20" y="30.5" width="12" height="1.5" rx="0.75" fill="var(--line)"/>
-          <rect x="20" y="42.5" width="12" height="1.5" rx="0.75" fill="var(--line)"/>
-          <!-- Lock -->
-          <rect x="46" y="36" width="18" height="14" rx="3" stroke="var(--accent)" stroke-width="1.5" fill="var(--accent-tint)"/>
-          <path d="M50 36 V32 Q55 26 60 32 V36" stroke="var(--accent)" stroke-width="1.5" stroke-linecap="round" fill="none"/>
-          <circle cx="55" cy="43" r="2" fill="var(--accent)"/>
-          <!-- Connecting arrow -->
-          <path d="M38 36 L44 40" stroke="var(--muted-2)" stroke-width="1.2" stroke-dasharray="2 2" stroke-linecap="round"/>
-        </svg>
-        <div style="font-family: 'JetBrains Mono', monospace; font-size: 10px; color: var(--muted-2); letter-spacing: 0.08em; text-transform: uppercase; margin-bottom: 10px;">01</div>
-        <div style="font-size: 16px; font-weight: 600; color: var(--ink); letter-spacing: -0.01em; margin-bottom: 8px;">Your agents. Your keys.</div>
-        <div style="font-size: 14px; color: var(--muted); line-height: 1.65;">Closed stores lock you in. Floom runs on your Docker if you want &mdash; your data, your agents, your compute.</div>
-      </div>
-      <!-- 02: Self-host or use ours. -->
-      <div>
-        <!-- Stacked containers illustration -->
-        <svg class="why-item-illo" viewBox="0 0 72 72" fill="none" xmlns="http://www.w3.org/2000/svg">
-          <!-- Container stack -->
-          <rect x="14" y="44" width="44" height="12" rx="3" stroke="var(--ink)" stroke-width="1.5" fill="var(--bg-soft)"/>
-          <rect x="18" y="30" width="36" height="12" rx="3" stroke="var(--ink)" stroke-width="1.5" fill="var(--bg-soft)"/>
-          <rect x="22" y="16" width="28" height="12" rx="3" stroke="var(--accent)" stroke-width="1.5" fill="var(--accent-tint)"/>
-          <!-- Labels -->
-          <rect x="18" y="48" width="10" height="1.5" rx="0.75" fill="var(--line)"/>
-          <rect x="31" y="48" width="6" height="1.5" rx="0.75" fill="var(--line)"/>
-          <rect x="22" y="34" width="10" height="1.5" rx="0.75" fill="var(--line)"/>
-          <rect x="35" y="34" width="6" height="1.5" rx="0.75" fill="var(--line)"/>
-          <rect x="26" y="20" width="8" height="1.5" rx="0.75" fill="var(--accent)"/>
-          <!-- Cloud fork arrow up -->
-          <path d="M36 14 L36 8 M33 11 L36 8 L39 11" stroke="var(--muted-2)" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
-        </svg>
-        <div style="font-family: 'JetBrains Mono', monospace; font-size: 10px; color: var(--muted-2); letter-spacing: 0.08em; text-transform: uppercase; margin-bottom: 10px;">02</div>
-        <div style="font-size: 16px; font-weight: 600; color: var(--ink); letter-spacing: -0.01em; margin-bottom: 8px;">Self-host or use ours.</div>
-        <div style="font-size: 14px; color: var(--muted); line-height: 1.65;">Fork the whole thing in one command. Or run on our free tier and never touch infrastructure. Either way, you own the outcome.</div>
-      </div>
-      <!-- 03: Every app speaks MCP. -->
-      <div>
-        <!-- MCP network node illustration -->
-        <svg class="why-item-illo" viewBox="0 0 72 72" fill="none" xmlns="http://www.w3.org/2000/svg">
-          <!-- Center node -->
-          <circle cx="36" cy="36" r="8" fill="var(--accent)" opacity="0.9"/>
-          <text x="36" y="40" text-anchor="middle" font-family="'JetBrains Mono',monospace" font-size="7" font-weight="700" fill="#fff">MCP</text>
-          <!-- Spoke lines -->
-          <line x1="36" y1="28" x2="36" y2="12" stroke="var(--ink)" stroke-width="1.2" stroke-dasharray="2 2"/>
-          <line x1="28" y1="33" x2="14" y2="26" stroke="var(--ink)" stroke-width="1.2" stroke-dasharray="2 2"/>
-          <line x1="28" y1="40" x2="14" y2="50" stroke="var(--ink)" stroke-width="1.2" stroke-dasharray="2 2"/>
-          <line x1="44" y1="33" x2="58" y2="26" stroke="var(--ink)" stroke-width="1.2" stroke-dasharray="2 2"/>
-          <line x1="44" y1="40" x2="58" y2="50" stroke="var(--ink)" stroke-width="1.2" stroke-dasharray="2 2"/>
-          <!-- Peripheral nodes -->
-          <rect x="28" y="6" width="16" height="10" rx="3" stroke="var(--ink)" stroke-width="1.2" fill="var(--card)"/>
-          <text x="36" y="13.5" text-anchor="middle" font-family="'JetBrains Mono',monospace" font-size="5" fill="var(--ink)">Claude</text>
-          <rect x="2" y="21" width="16" height="10" rx="3" stroke="var(--ink)" stroke-width="1.2" fill="var(--card)"/>
-          <text x="10" y="28.5" text-anchor="middle" font-family="'JetBrains Mono',monospace" font-size="4.5" fill="var(--ink)">Cursor</text>
-          <rect x="2" y="45" width="16" height="10" rx="3" stroke="var(--ink)" stroke-width="1.2" fill="var(--card)"/>
-          <text x="10" y="52.5" text-anchor="middle" font-family="'JetBrains Mono',monospace" font-size="4" fill="var(--ink)">Windsurf</text>
-          <rect x="54" y="21" width="16" height="10" rx="3" stroke="var(--ink)" stroke-width="1.2" fill="var(--card)"/>
-          <text x="62" y="28.5" text-anchor="middle" font-family="'JetBrains Mono',monospace" font-size="4.5" fill="var(--ink)">Continue</text>
-          <rect x="54" y="45" width="16" height="10" rx="3" stroke="var(--ink)" stroke-width="1.2" fill="var(--card)"/>
-          <text x="62" y="52.5" text-anchor="middle" font-family="'JetBrains Mono',monospace" font-size="4" fill="var(--ink)">Custom</text>
-        </svg>
-        <div style="font-family: 'JetBrains Mono', monospace; font-size: 10px; color: var(--muted-2); letter-spacing: 0.08em; text-transform: uppercase; margin-bottom: 10px;">03</div>
-        <div style="font-size: 16px; font-weight: 600; color: var(--ink); letter-spacing: -0.01em; margin-bottom: 8px;">Every app speaks MCP.</div>
-        <div style="font-size: 14px; color: var(--muted); line-height: 1.65;">One interface, every agent. Install an app in Claude Desktop once; any agent that speaks MCP can run it.</div>
-      </div>
-    </div>
-  </div>
-
-  <!-- ============ INSTALL FLOW DEMO ============ -->
-  <div class="install-flow">
-    <div class="install-flow-label">How it works</div>
-    <h2 class="install-flow-title">From app store to running in 30 seconds.</h2>
-    <div class="install-steps">
-      <!-- Step 1 -->
-      <div class="install-step">
-        <div style="display:flex; align-items:center; gap:10px;">
-          <div class="install-step-num">1</div>
-          <div class="install-step-title">Copy the MCP URL</div>
-        </div>
-        <div class="install-step-body">Each app has a unique MCP endpoint. One URL, no config files.</div>
-        <div class="install-url-pill">
-          <span class="install-url-text">mcp.floom.dev/flyfast</span>
-          <button class="install-copy-btn">
-            <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
-            Copy
-          </button>
-        </div>
-      </div>
-      <!-- Arrow -->
-      <div class="install-arrow">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
-      </div>
-      <!-- Step 2 -->
-      <div class="install-step">
-        <div style="display:flex; align-items:center; gap:10px;">
-          <div class="install-step-num">2</div>
-          <div class="install-step-title">Paste into your agent</div>
-        </div>
-        <div class="install-step-body">Open Claude Desktop Settings &rarr; MCP Servers. Paste the URL.</div>
-        <div class="install-step-mock">
-          <div class="install-step-mock-row">
-            <span class="install-step-mock-key">name</span>
-            <span class="install-step-mock-val accent-val">"flyfast"</span>
-          </div>
-          <div class="install-step-mock-row">
-            <span class="install-step-mock-key">url</span>
-            <span class="install-step-mock-val" style="color:#86efac; font-size:9px;">mcp.floom.dev/flyfast</span>
-          </div>
-          <div class="install-step-mock-row">
-            <span class="install-step-mock-key">status</span>
-            <span class="install-step-mock-val" style="color:#1fbf4e;">connected</span>
-          </div>
-        </div>
-      </div>
-      <!-- Arrow -->
-      <div class="install-arrow">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
-      </div>
-      <!-- Step 3 -->
-      <div class="install-step">
-        <div style="display:flex; align-items:center; gap:10px;">
-          <div class="install-step-num">3</div>
-          <div class="install-step-title">Your agent can use it</div>
-        </div>
-        <div class="install-step-body">Claude, Cursor, Windsurf &mdash; any agent that speaks MCP can now call the app.</div>
-        <div class="install-step-tool">
-          <div class="install-step-tool-line"><span class="kw">tool_call</span>(<span class="fn">flyfast_search</span>)</div>
-          <div class="install-step-tool-line">  origin: <span class="str">"BER"</span>, dest: <span class="str">"LIS"</span></div>
-          <div class="install-step-tool-line">  dates: <span class="str">"May 1-8"</span></div>
-          <div class="install-step-tool-line" style="color:#1fbf4e; margin-top:4px;">&rarr; 46 flights found (BER&rarr;LIS, May 1-8)</div>
-        </div>
-      </div>
-    </div>
-  </div>
-
 </div><!-- /.page (hero section ends) -->
 
-<!-- ============ STICKY: SEARCH + CONTROL ROW ============ -->
+<!-- ============ STICKY: VIEW TOGGLE ============ -->
 <div class="search-control-sticky">
-  <div class="search-control-inner">
-
-    <!-- Agent-first search input (compact when sticky) -->
-    <a class="agent-search-input" href="#" id="search-input-bar">
-      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
-      <span class="placeholder">Describe what you need&hellip;</span>
-      <span class="search-inline-chips" style="display:flex; gap:6px; margin-left:auto; flex-shrink:0;">
-        <a class="agent-search-chip" href="#" style="font-size:12px; padding:5px 12px;">summarize PDFs</a>
-        <a class="agent-search-chip" href="#" style="font-size:12px; padding:5px 12px;">scrape any site</a>
-        <a class="agent-search-chip" href="#" style="font-size:12px; padding:5px 12px;">write blog posts</a>
-      </span>
-      <span class="kbd">&#8984; K</span>
-    </a>
-    <div class="agent-search-mcp" style="margin-top:8px;">
-      <span>Your agent can search too</span>
-      <a class="mcp-url" href="#">mcp.floom.dev/search</a>
-    </div>
-
-    <!-- Control row: Marketplace / Yours · · · Explore / Power (G) -->
-    <div class="control-row">
-      <div class="scope-tabs">
-        <a class="scope-tab active" href="gallery-public.html">Marketplace</a>
-        <a class="scope-tab" href="gallery-private.html">Yours</a>
+  <div class="search-control-inner" style="padding-bottom: 0;">
+    <!-- View toggle only: Explore / Power -->
+    <div class="control-row" style="border-top: none; margin-top: 0; padding: 10px 0;">
+      <div style="font-size: 13px; color: var(--muted);">
+        <span style="font-family: 'JetBrains Mono', monospace; font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase;">Marketplace</span>
       </div>
       <div class="view-toggle-right">
         <a class="view-link active" data-view="explore" href="#explore">Explore</a>
@@ -1529,40 +1317,54 @@
           <a class="btn btn-inverse-ghost" href="app-public.html">Preview</a>
         </div>
       </div>
-      <div class="hero-preview">
-        <div class="hero-preview-label">sample output &mdash; live flight results</div>
-        <div class="hero-preview-output" style="position: relative; overflow: hidden; max-height: 280px;">
-          <div style="font-family: 'JetBrains Mono', monospace; font-size: 11px; color: var(--muted); margin-bottom: 14px; letter-spacing: 0.04em;">BER &rarr; LIS &middot; May 1&ndash;8 &middot; 46 results</div>
-          <div style="display: flex; flex-direction: column; gap: 10px;">
-            <div style="display: flex; align-items: center; justify-content: space-between; padding: 10px 14px; background: var(--bg-soft); border-radius: 10px; border: 1px solid var(--line);">
-              <div>
-                <div style="font-size: 14px; font-weight: 600; letter-spacing: -0.01em;">BER &rarr; LIS</div>
-                <div style="font-size: 11px; color: var(--muted); font-family: 'JetBrains Mono', monospace; margin-top: 2px;">Ryanair &middot; May 7 &middot; 3h45m direct</div>
-              </div>
-              <div style="font-size: 18px; font-weight: 700; color: var(--accent);">&euro;112</div>
+      <div class="hero-preview" style="padding: 40px;">
+        <div class="hero-preview-label">See it in action &mdash; Claude Desktop</div>
+        <!-- Claude Desktop conversation mock (relocated from hero split) -->
+        <div class="claude-mock">
+          <div class="claude-titlebar">
+            <div class="claude-dot claude-dot-r"></div>
+            <div class="claude-dot claude-dot-y"></div>
+            <div class="claude-dot claude-dot-g"></div>
+            <span class="claude-titlebar-label">Claude Desktop &mdash; New conversation</span>
+          </div>
+          <div class="claude-body">
+            <div class="claude-msg" style="justify-content:flex-end;">
+              <div class="claude-bubble user-bubble">Find me cheap flights from Berlin to Lisbon next week</div>
+              <div class="claude-msg-icon user-icon">FD</div>
             </div>
-            <div style="display: flex; align-items: center; justify-content: space-between; padding: 10px 14px; background: var(--bg-soft); border-radius: 10px; border: 1px solid var(--line);">
-              <div>
-                <div style="font-size: 14px; font-weight: 600; letter-spacing: -0.01em;">BER &rarr; LIS</div>
-                <div style="font-size: 11px; color: var(--muted); font-family: 'JetBrains Mono', monospace; margin-top: 2px;">Wizz Air &middot; May 5 &middot; 5h10m (1 stop)</div>
-              </div>
-              <div style="font-size: 18px; font-weight: 700; color: var(--accent);">&euro;89</div>
+            <div class="claude-tool-call">
+              <span class="claude-tool-badge">MCP</span>
+              <span class="claude-tool-text">floom_search("flight search")</span>
             </div>
-            <div style="display: flex; align-items: center; justify-content: space-between; padding: 10px 14px; background: var(--bg-soft); border-radius: 10px; border: 1px solid var(--line);">
-              <div>
-                <div style="font-size: 14px; font-weight: 600; letter-spacing: -0.01em;">SXF &rarr; LIS</div>
-                <div style="font-size: 11px; color: var(--muted); font-family: 'JetBrains Mono', monospace; margin-top: 2px;">easyJet &middot; May 8 &middot; 4h20m direct</div>
+            <div class="claude-result-row">
+              <strong>floom_search &rarr; 3 results</strong>
+              FlyFast &middot; up to 100 combinations, BER&rarr;LIS from &euro;89<br/>
+              FlightScout &middot; price calendar, 6 airlines
+            </div>
+            <div class="claude-msg">
+              <div class="claude-msg-icon claude-icon" style="font-size:9px; font-weight:700; font-family:'JetBrains Mono',monospace; color:#fff; background:#cc785c;">C</div>
+              <div class="claude-bubble">
+                Found <strong style="color:#fff;">FlyFast</strong> &mdash; 641 upvotes, 3.4k runs this week. Want me to install it?
               </div>
-              <div style="font-size: 18px; font-weight: 700; color: var(--accent);">&euro;97</div>
+            </div>
+            <div class="claude-msg" style="justify-content:flex-end;">
+              <div class="claude-bubble user-bubble">Yes, install it</div>
+              <div class="claude-msg-icon user-icon">FD</div>
+            </div>
+            <div class="claude-tool-call">
+              <span class="claude-tool-badge">MCP</span>
+              <span class="claude-tool-text">floom_install("flyfast") &rarr; ready</span>
             </div>
           </div>
-          <!-- Fade gradient overlay to signal more content -->
-          <div style="position: absolute; bottom: 0; left: 0; right: 0; height: 80px; background: linear-gradient(to bottom, transparent, var(--bg)); display: flex; align-items: flex-end; padding-bottom: 4px;">
-            <a href="app-public.html" style="font-size: 12px; color: var(--accent); font-weight: 600; text-decoration: none; padding: 4px 0;">View all 46 results &rarr;</a>
+          <div class="claude-input-row">
+            <div class="claude-input-pill">Reply to Claude&hellip;</div>
+            <div class="claude-send-btn">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="rgba(255,255,255,.8)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2 11 13"/><path d="M22 2 15 22 11 13 2 9l20-7z"/></svg>
+            </div>
           </div>
         </div>
-        <div class="hero-preview-stats">
-          <span>flyfast_search &bull; 2.1s &bull; 46 results &bull; BER&rarr;LIS</span>
+        <div class="hero-preview-stats" style="margin-top: 16px;">
+          <span>flyfast_search &bull; 2.1s &bull; BER&rarr;LIS from &euro;89</span>
           <span style="color: var(--ink-2); font-weight: 600;">&uparrow; 641</span>
         </div>
       </div>
