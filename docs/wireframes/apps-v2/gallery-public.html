@@ -1216,26 +1216,26 @@
         <div class="claude-body">
           <!-- User message -->
           <div class="claude-msg" style="justify-content:flex-end;">
-            <div class="claude-bubble user-bubble">Find me an app to write a master&rsquo;s thesis in one prompt</div>
+            <div class="claude-bubble user-bubble">Find me cheap flights from Berlin to Lisbon next week</div>
             <div class="claude-msg-icon user-icon">FD</div>
           </div>
           <!-- Tool call -->
           <div class="claude-tool-call">
             <span class="claude-tool-badge">MCP</span>
-            <span class="claude-tool-text">floom_search("master's thesis writing")</span>
+            <span class="claude-tool-text">floom_search("flight search")</span>
           </div>
           <!-- Tool result -->
           <div class="claude-result-row">
             <strong>floom_search &rarr; 3 results</strong>
-            OpenPaper &middot; 40-page thesis, 0 hallucinated sources<br/>
-            Academic Writer Pro &middot; Chicago/APA auto-formatter<br/>
-            ResearchBot &middot; Sources from 12 academic DBs
+            FlyFast &middot; up to 100 combinations, BER&rarr;LIS from &euro;89<br/>
+            FlightScout &middot; price calendar, 6 airlines<br/>
+            TravelBot &middot; multi-city, flexible dates
           </div>
           <!-- Claude response -->
           <div class="claude-msg">
             <div class="claude-msg-icon claude-icon" style="font-size:9px; font-weight:700; font-family:'JetBrains Mono',monospace; color:#fff; background:#cc785c;">C</div>
             <div class="claude-bubble">
-              Found <strong style="color:#fff;">OpenPaper</strong> &mdash; it generates 40-page theses in ~5 min with zero hallucinated citations. 892 upvotes, 1.2k runs this week. Want me to install it?
+              Found <strong style="color:#fff;">FlyFast</strong> &mdash; searches up to 100 flight combinations in one shot. 641 upvotes, 3.4k runs this week. Want me to install it?
             </div>
           </div>
           <!-- User confirms -->
@@ -1246,7 +1246,7 @@
           <!-- Install tool call -->
           <div class="claude-tool-call">
             <span class="claude-tool-badge">MCP</span>
-            <span class="claude-tool-text">floom_install("openpaper") &rarr; ready</span>
+            <span class="claude-tool-text">floom_install("flyfast") &rarr; ready</span>
           </div>
         </div>
         <div class="claude-input-row">
@@ -1397,7 +1397,7 @@
         </div>
         <div class="install-step-body">Each app has a unique MCP endpoint. One URL, no config files.</div>
         <div class="install-url-pill">
-          <span class="install-url-text">mcp.floom.dev/openpaper</span>
+          <span class="install-url-text">mcp.floom.dev/flyfast</span>
           <button class="install-copy-btn">
             <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
             Copy
@@ -1418,11 +1418,11 @@
         <div class="install-step-mock">
           <div class="install-step-mock-row">
             <span class="install-step-mock-key">name</span>
-            <span class="install-step-mock-val accent-val">"openpaper"</span>
+            <span class="install-step-mock-val accent-val">"flyfast"</span>
           </div>
           <div class="install-step-mock-row">
             <span class="install-step-mock-key">url</span>
-            <span class="install-step-mock-val" style="color:#86efac; font-size:9px;">mcp.floom.dev/openpaper</span>
+            <span class="install-step-mock-val" style="color:#86efac; font-size:9px;">mcp.floom.dev/flyfast</span>
           </div>
           <div class="install-step-mock-row">
             <span class="install-step-mock-key">status</span>
@@ -1442,10 +1442,10 @@
         </div>
         <div class="install-step-body">Claude, Cursor, Windsurf &mdash; any agent that speaks MCP can now call the app.</div>
         <div class="install-step-tool">
-          <div class="install-step-tool-line"><span class="kw">tool_call</span>(<span class="fn">openpaper_write</span>)</div>
-          <div class="install-step-tool-line">  topic: <span class="str">"Neural Scaling Laws"</span></div>
-          <div class="install-step-tool-line">  pages: <span class="str">40</span>, apa: <span class="str">true</span></div>
-          <div class="install-step-tool-line" style="color:#1fbf4e; margin-top:4px;">&rarr; thesis.pdf (4m 52s)</div>
+          <div class="install-step-tool-line"><span class="kw">tool_call</span>(<span class="fn">flyfast_search</span>)</div>
+          <div class="install-step-tool-line">  origin: <span class="str">"BER"</span>, dest: <span class="str">"LIS"</span></div>
+          <div class="install-step-tool-line">  dates: <span class="str">"May 1-8"</span></div>
+          <div class="install-step-tool-line" style="color:#1fbf4e; margin-top:4px;">&rarr; 46 flights found (BER&rarr;LIS, May 1-8)</div>
         </div>
       </div>
     </div>
@@ -1491,25 +1491,26 @@
 
 <div class="page" style="padding-top: 32px;">
 
-    <!-- Featured: OpenPaper -->
+    <!-- Featured: FlyFast -->
     <div class="hero-card">
       <div class="hero-cover">
         <div class="hero-badge"><span class="dot"></span>Featured this week</div>
         <div style="display:flex; align-items:center; gap:16px; margin-bottom:14px; position:relative; z-index:1;">
-          <!-- OpenPaper bespoke icon: open book + sparkle -->
+          <!-- FlyFast bespoke icon: plane + speed lines -->
           <svg width="52" height="52" viewBox="0 0 52 52" fill="none">
             <rect width="52" height="52" rx="12" fill="rgba(255,255,255,.1)" stroke="rgba(255,255,255,.18)" stroke-width="1"/>
-            <!-- Book pages -->
-            <path d="M14 16 L26 18 L26 38 L14 36 Z" fill="rgba(255,255,255,.85)"/>
-            <path d="M38 16 L26 18 L26 38 L38 36 Z" fill="rgba(255,255,255,.65)"/>
-            <path d="M26 18 L26 38" stroke="rgba(0,0,0,.15)" stroke-width="1"/>
-            <!-- Sparkle -->
-            <path d="M38 10 L39.2 13.2 L42 14 L39.2 14.8 L38 18 L36.8 14.8 L34 14 L36.8 13.2 Z" fill="#ffd166"/>
+            <!-- Plane body -->
+            <path d="M26 14 L38 28 L26 25 L14 28 Z" fill="rgba(255,255,255,.9)"/>
+            <path d="M22 25 L20 36 L26 32 L32 36 L30 25" fill="rgba(255,255,255,.6)"/>
+            <!-- Speed lines -->
+            <line x1="8" y1="22" x2="16" y2="22" stroke="rgba(255,255,255,.4)" stroke-width="1.5" stroke-linecap="round"/>
+            <line x1="6" y1="26" x2="14" y2="26" stroke="rgba(255,255,255,.3)" stroke-width="1.5" stroke-linecap="round"/>
+            <line x1="8" y1="30" x2="15" y2="30" stroke="rgba(255,255,255,.2)" stroke-width="1.5" stroke-linecap="round"/>
           </svg>
-          <h2 style="margin:0;">OpenPaper</h2>
+          <h2 style="margin:0;">FlyFast</h2>
         </div>
         <p class="hero-tagline">
-          Write a master&rsquo;s thesis in one prompt (40 pages, 5 min, 0 hallucinated sources)
+          Search flights like you would text a friend (up to 100 combinations from one search)
         </p>
         <div class="hero-creator">
           <!-- Bespoke creator glyph: geometric initials, not text-in-circle gradient -->
@@ -1520,7 +1521,7 @@
           </svg>
           <div>
             <div class="creator-name">Federico De Ponte</div>
-            <div class="creator-meta">Generated 1,247 drafts this week</div>
+            <div class="creator-meta">12,847 searches this week</div>
           </div>
         </div>
         <div class="hero-actions">
@@ -1529,21 +1530,40 @@
         </div>
       </div>
       <div class="hero-preview">
-        <div class="hero-preview-label">sample output &mdash; actual generated thesis</div>
+        <div class="hero-preview-label">sample output &mdash; live flight results</div>
         <div class="hero-preview-output" style="position: relative; overflow: hidden; max-height: 280px;">
-          <h4>The Role of Neural Scaling Laws in Modern AI Research</h4>
-          <p style="font-size: 12px; color: var(--muted); font-family: 'JetBrains Mono', monospace; margin: 0 0 14px; letter-spacing: 0.04em;">ABSTRACT</p>
-          <p>This thesis investigates the empirical relationship between model scale and downstream capability in large language models. Drawing on Hoffmann et al. (2022), Kaplan et al. (2020), and Brown et al. (2020), we demonstrate that compute-optimal training requires proportional scaling of parameters and training tokens&mdash;a finding with significant implications for resource allocation in AI research.</p>
-          <p>Chapter 1 establishes the theoretical framework for neural scaling, introducing the foundational power-law relationships first characterized by Rosenfeld et al. (2019). We extend this analysis to include emergent capabilities, examining the discontinuous performance jumps observed at critical parameter thresholds.</p>
-          <p style="color: var(--muted); font-size: 13.5px;">Chapter 2 presents a systematic review of 47 studies&hellip;</p>
+          <div style="font-family: 'JetBrains Mono', monospace; font-size: 11px; color: var(--muted); margin-bottom: 14px; letter-spacing: 0.04em;">BER &rarr; LIS &middot; May 1&ndash;8 &middot; 46 results</div>
+          <div style="display: flex; flex-direction: column; gap: 10px;">
+            <div style="display: flex; align-items: center; justify-content: space-between; padding: 10px 14px; background: var(--bg-soft); border-radius: 10px; border: 1px solid var(--line);">
+              <div>
+                <div style="font-size: 14px; font-weight: 600; letter-spacing: -0.01em;">BER &rarr; LIS</div>
+                <div style="font-size: 11px; color: var(--muted); font-family: 'JetBrains Mono', monospace; margin-top: 2px;">Ryanair &middot; May 7 &middot; 3h45m direct</div>
+              </div>
+              <div style="font-size: 18px; font-weight: 700; color: var(--accent);">&euro;112</div>
+            </div>
+            <div style="display: flex; align-items: center; justify-content: space-between; padding: 10px 14px; background: var(--bg-soft); border-radius: 10px; border: 1px solid var(--line);">
+              <div>
+                <div style="font-size: 14px; font-weight: 600; letter-spacing: -0.01em;">BER &rarr; LIS</div>
+                <div style="font-size: 11px; color: var(--muted); font-family: 'JetBrains Mono', monospace; margin-top: 2px;">Wizz Air &middot; May 5 &middot; 5h10m (1 stop)</div>
+              </div>
+              <div style="font-size: 18px; font-weight: 700; color: var(--accent);">&euro;89</div>
+            </div>
+            <div style="display: flex; align-items: center; justify-content: space-between; padding: 10px 14px; background: var(--bg-soft); border-radius: 10px; border: 1px solid var(--line);">
+              <div>
+                <div style="font-size: 14px; font-weight: 600; letter-spacing: -0.01em;">SXF &rarr; LIS</div>
+                <div style="font-size: 11px; color: var(--muted); font-family: 'JetBrains Mono', monospace; margin-top: 2px;">easyJet &middot; May 8 &middot; 4h20m direct</div>
+              </div>
+              <div style="font-size: 18px; font-weight: 700; color: var(--accent);">&euro;97</div>
+            </div>
+          </div>
           <!-- Fade gradient overlay to signal more content -->
           <div style="position: absolute; bottom: 0; left: 0; right: 0; height: 80px; background: linear-gradient(to bottom, transparent, var(--bg)); display: flex; align-items: flex-end; padding-bottom: 4px;">
-            <a href="app-public.html" style="font-size: 12px; color: var(--accent); font-weight: 600; text-decoration: none; padding: 4px 0;">View full 40-page output &rarr;</a>
+            <a href="app-public.html" style="font-size: 12px; color: var(--accent); font-weight: 600; text-decoration: none; padding: 4px 0;">View all 46 results &rarr;</a>
           </div>
         </div>
         <div class="hero-preview-stats">
-          <span>claude-opus-4 &bull; 4m 52s &bull; $0.18 &bull; 87 citations</span>
-          <span style="color: var(--ink-2); font-weight: 600;">&uparrow; 892</span>
+          <span>flyfast_search &bull; 2.1s &bull; 46 results &bull; BER&rarr;LIS</span>
+          <span style="color: var(--ink-2); font-weight: 600;">&uparrow; 641</span>
         </div>
       </div>
     </div>
