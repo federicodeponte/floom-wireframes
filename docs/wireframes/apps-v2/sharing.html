@@ -33,6 +33,7 @@
     line-height: 1.5;
     min-height: 100vh;
   }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 4px; }
   .mono { font-family: 'JetBrains Mono', monospace; }
 
   /* Faded background (simulated owner cockpit behind) */
@@ -353,6 +354,12 @@
   .analytics-body strong { color: var(--ink); display: block; font-size: 13px; font-weight: 600; margin-bottom: 2px; }
   .analytics-chart {
     width: 110px;
+  }
+
+  @media (max-width: 600px) {
+    .modal { max-width: 100%; margin: 0; border-radius: 16px 16px 0 0; position: fixed; bottom: 0; left: 0; right: 0; max-height: 90vh; overflow-y: auto; }
+    .modal-wrap { align-items: flex-end; }
+    .shares { grid-template-columns: 1fr 1fr; gap: 8px; }
   }
 </style>
 </head>

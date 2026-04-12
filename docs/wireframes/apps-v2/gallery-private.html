@@ -35,6 +35,7 @@
     font-feature-settings: 'cv11', 'ss01', 'ss03';
     line-height: 1.5;
   }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 4px; }
   .mono { font-family: 'JetBrains Mono', ui-monospace, monospace; }
   .tnum { font-variant-numeric: tabular-nums; }
 
@@ -275,7 +276,7 @@
     display: flex;
     flex-direction: column;
     min-height: 180px;
-    transition: transform 200ms ease, box-shadow 200ms ease;
+    transition: transform 150ms ease, box-shadow 150ms ease;
     cursor: pointer;
   }
   .recent:hover {
@@ -342,7 +343,9 @@
     display: flex; flex-direction: column;
     position: relative;
     overflow: hidden;
+    transition: box-shadow 150ms ease;
   }
+  .card-big:hover { box-shadow: 0 1px 0 rgba(14,14,12,.02), 0 20px 40px -20px rgba(14,14,12,.15); }
   .card-big-top {
     display: flex; justify-content: space-between; align-items: flex-start;
     margin-bottom: 22px;
@@ -399,7 +402,9 @@
     padding: 22px 24px;
     display: flex; flex-direction: column;
     min-height: 220px;
+    transition: box-shadow 150ms ease;
   }
+  .card-med:hover { box-shadow: 0 1px 0 rgba(14,14,12,.02), 0 20px 40px -20px rgba(14,14,12,.15); }
   .card-med-glyph { width: 34px; height: 34px; margin-bottom: 16px; }
   .card-med-name {
     font-size: 17px; font-weight: 600; letter-spacing: -0.015em;
@@ -561,7 +566,7 @@
     padding: 13px 22px;
     border-bottom: 1px solid var(--line);
     cursor: pointer;
-    transition: background 120ms;
+    transition: background 150ms;
   }
   .power-row:last-child { border-bottom: none; }
   .power-row:hover { background: var(--bg-soft); }

@@ -33,6 +33,7 @@
     font-feature-settings: 'cv11', 'ss01', 'ss03';
     line-height: 1.5;
   }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 4px; }
   .mono { font-family: 'JetBrains Mono', monospace; }
 
   .wrap {
@@ -374,6 +375,16 @@
     align-items: center;
     gap: 6px;
     font-weight: 500;
+  }
+
+  @media (max-width: 900px) {
+    .wrap { padding: 48px 20px 80px; }
+    .mini-demo { grid-template-columns: 1fr; }
+    .mini-bad, .mini-good { max-width: 100%; }
+  }
+  @media (max-width: 600px) {
+    .wrap { padding: 32px 16px 64px; }
+    h1 { font-size: 36px; }
   }
 
 </style>

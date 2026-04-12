@@ -17,6 +17,7 @@
     --muted: #6a665c;
     --muted-2: #9a948a;
     --line: #e8e4d8;
+    --line-2: #d8d2c2;
     --accent: #3d2bff;
     --accent-tint: #ece8ff;
     --green: #1fbf4e;
@@ -33,6 +34,7 @@
     font-feature-settings: 'cv11', 'ss01', 'ss03';
     line-height: 1.5;
   }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 4px; }
   .mono { font-family: 'JetBrains Mono', monospace; }
   .tnum { font-variant-numeric: tabular-nums; }
 
@@ -494,7 +496,7 @@
     display: flex;
     flex-direction: column;
     gap: 12px;
-    transition: box-shadow 200ms ease, transform 200ms ease;
+    transition: box-shadow 150ms ease, transform 150ms ease;
   }
   .install-step:hover {
     transform: translateY(-2px);
@@ -622,6 +624,19 @@
     .trust-works-with { margin-left: 0; padding-left: 0; border-left: none; }
     .install-steps { grid-template-columns: 1fr; }
     .install-arrow { display: none; }
+    .nav-inner { padding: 14px 20px; }
+    .page { padding-left: 20px; padding-right: 20px; }
+    .cat-grid { grid-template-columns: 1fr; }
+    .new-grid { grid-template-columns: 1fr 1fr; }
+  }
+  @media (max-width: 600px) {
+    .nav-inner { padding: 12px 16px; }
+    .page { padding-left: 16px; padding-right: 16px; }
+    .search-control-inner { padding: 0 16px; }
+    .hero-header h1 { font-size: 38px; }
+    .new-grid { grid-template-columns: 1fr; }
+    .hero-badge-row { flex-wrap: wrap; gap: 8px; }
+    .trust-strip { display: none; }
   }
 
   .worlds-first {
@@ -702,8 +717,9 @@
     color: var(--ink-2);
     text-decoration: none;
     font-weight: 500;
+    transition: background 150ms ease, color 150ms ease, border-color 150ms ease;
   }
-  .agent-search-chip:hover { background: var(--card); color: var(--ink); }
+  .agent-search-chip:hover { background: var(--card); color: var(--ink); border-color: var(--line-2); }
   .agent-search-mcp {
     margin-top: 20px;
     display: flex; align-items: center; gap: 10px;
@@ -846,7 +862,7 @@
     display: flex; flex-direction: column;
     min-height: 220px;
     position: relative;
-    transition: transform 200ms ease, box-shadow 200ms ease;
+    transition: transform 150ms ease, box-shadow 150ms ease;
     text-decoration: none;
     color: inherit;
   }
@@ -908,8 +924,9 @@
     color: var(--muted);
     cursor: pointer;
     text-decoration: none;
+    transition: color 150ms ease, border-color 150ms ease, background 150ms ease;
   }
-  .chip:hover { color: var(--ink); }
+  .chip:hover { color: var(--ink); border-color: var(--line-2); }
   .chip.active {
     background: var(--ink);
     color: var(--bg);
@@ -930,7 +947,9 @@
     display: flex;
     gap: 32px;
     align-items: center;
+    transition: box-shadow 150ms ease, transform 150ms ease;
   }
+  .cat-wide:hover { transform: translateY(-2px); box-shadow: 0 20px 40px -20px rgba(14,14,12,.15); }
   .cat-wide-glyph { width: 64px; height: 64px; flex-shrink: 0; }
   .cat-wide-name { font-size: 22px; font-weight: 700; letter-spacing: -0.02em; margin: 0 0 6px; }
   .cat-wide-desc { font-size: 14px; color: var(--muted); line-height: 1.5; margin: 0 0 16px; }
@@ -946,7 +965,9 @@
     padding: 22px 24px;
     display: flex; flex-direction: column;
     min-height: 180px;
+    transition: box-shadow 150ms ease, transform 150ms ease;
   }
+  .cat-small:hover { transform: translateY(-2px); box-shadow: 0 20px 40px -20px rgba(14,14,12,.15); }
   .cat-small-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
   .cat-small-glyph { width: 32px; height: 32px; }
   .cat-small-up { font-family: 'JetBrains Mono', monospace; font-size: 11px; color: var(--ink); font-weight: 600; display: flex; align-items: center; gap: 4px; }
@@ -1052,7 +1073,7 @@
     padding: 13px 22px;
     border-bottom: 1px solid var(--line);
     cursor: pointer;
-    transition: background 120ms;
+    transition: background 150ms;
     text-decoration: none;
     color: inherit;
   }
@@ -1372,7 +1393,7 @@
 
     <!-- Secondary featured: FlyFast + OpenSlides -->
     <div class="featured-secondary-grid" style="display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin-top: 18px;">
-      <a href="app-public.html" style="text-decoration: none; color: inherit; background: var(--card); border: 1px solid var(--line); border-radius: 20px; padding: 32px 36px; display: flex; flex-direction: column; gap: 10px; transition: box-shadow 200ms ease;" onmouseover="this.style.boxShadow='0 20px 40px -20px rgba(14,14,12,.15)'" onmouseout="this.style.boxShadow=''">
+      <a href="app-public.html" style="text-decoration: none; color: inherit; background: var(--card); border: 1px solid var(--line); border-radius: 20px; padding: 32px 36px; display: flex; flex-direction: column; gap: 10px; transition: box-shadow 150ms ease;" onmouseover="this.style.boxShadow='0 20px 40px -20px rgba(14,14,12,.15)'" onmouseout="this.style.boxShadow=''">
         <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 4px;">
           <div style="width: 10px; height: 10px; border-radius: 50%; background: var(--green);"></div>
           <span style="font-family: 'JetBrains Mono', monospace; font-size: 10px; text-transform: uppercase; letter-spacing: 0.1em; color: var(--muted);">Featured</span>
@@ -1385,7 +1406,7 @@
           <span style="margin-left: auto; font-family: 'JetBrains Mono', monospace; display: flex; align-items: center; gap: 4px;"><svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2 3 13h6v9h6v-9h6L12 2z"/></svg>641</span>
         </div>
       </a>
-      <a href="app-public.html" style="text-decoration: none; color: inherit; background: var(--card); border: 1px solid var(--line); border-radius: 20px; padding: 32px 36px; display: flex; flex-direction: column; gap: 10px; transition: box-shadow 200ms ease;" onmouseover="this.style.boxShadow='0 20px 40px -20px rgba(14,14,12,.15)'" onmouseout="this.style.boxShadow=''">
+      <a href="app-public.html" style="text-decoration: none; color: inherit; background: var(--card); border: 1px solid var(--line); border-radius: 20px; padding: 32px 36px; display: flex; flex-direction: column; gap: 10px; transition: box-shadow 150ms ease;" onmouseover="this.style.boxShadow='0 20px 40px -20px rgba(14,14,12,.15)'" onmouseout="this.style.boxShadow=''">
         <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 4px;">
           <div style="width: 10px; height: 10px; border-radius: 50%; background: var(--green);"></div>
           <span style="font-family: 'JetBrains Mono', monospace; font-size: 10px; text-transform: uppercase; letter-spacing: 0.1em; color: var(--muted);">Featured</span>
